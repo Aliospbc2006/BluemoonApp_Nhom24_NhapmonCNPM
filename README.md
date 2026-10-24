@@ -37,7 +37,11 @@ Product Backlog, Sprint Backlog và danh sách task nằm trên bảng GitHub Pr
 - Không push thẳng lên `main`. Mọi thay đổi đi qua nhánh và Pull Request.
 - Tên nhánh: `docs/mo-ta`, `feature/US-xx-mo-ta`, `fix/mo-ta`, `chore/mo-ta`.
 - Tên commit: `loại: mô tả ngắn [#số-issue]`, loại gồm `docs`, `feat`, `fix`, `test`, `chore`.
-- Mỗi PR cần được một thành viên khác Approve. Scrum Master merge bằng "Create a merge commit".
+- Kéo `main` mới nhất về (`git pull origin main`) trước khi tạo nhánh và trước khi tạo PR, để giảm xung đột.
+- Mỗi PR cần được một thành viên khác Approve. Người tạo PR không tự merge khi chưa có Approve. Scrum Master merge bằng "Create a merge commit".
+- Xung đột do người tạo PR tự giải quyết; cần giúp thì nhờ Scrum Master.
+- Không `force push` lên `main`.
+- File mẫu của giảng viên giữ nguyên bản gốc, chỉ làm việc trên bản sao.
 - File Excel và PDF là file nhị phân: mỗi file chỉ một người sửa tại một thời điểm.
 - Không đưa mật khẩu, thông tin đăng nhập hay dữ liệu thật vào repo. Cấu hình kết nối cơ sở dữ liệu dùng file mẫu `*.example`.
 
