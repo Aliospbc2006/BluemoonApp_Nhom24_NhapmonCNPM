@@ -1,0 +1,39 @@
+# File khóa của Office khi đang mở (không bao giờ đưa vào repo)
+~$*
+.~lock.*
+
+# Java / build
+*.class
+*.jar
+*.war
+target/
+build/
+out/
+bin/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+nbproject/
+
+# Cấu hình cục bộ và thông tin đăng nhập (chỉ commit file mẫu *.example)
+*.local.properties
+application-local.*
+config.properties
+db.properties
+.env
+.env.*
+!*.example
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dữ liệu thật (chỉ dùng dữ liệu giả để trình diễn)
+*.dump
+*.bak
