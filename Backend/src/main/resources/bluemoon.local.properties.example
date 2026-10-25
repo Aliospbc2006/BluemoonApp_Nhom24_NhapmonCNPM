@@ -9,6 +9,12 @@ db.user=root
 db.password=
 # <<< [S1-T03] kết thúc
 
+# >>> [S1-T08] bắt đầu: tài khoản quản trị ban đầu
+# --- [S1-T08] Tài khoản quản trị ban đầu (chỉ dùng khi bảng accounts còn trống) ---
+admin.username=admin
+# Đặt mật khẩu của bạn ở đây (tối thiểu bằng độ dài tối thiểu bên dưới). Không có giá trị mặc định.
+admin.password=
+# <<< [S1-T08] kết thúc
 
 
 
