@@ -13,6 +13,8 @@
 - [ ] Không có mật khẩu, thông tin đăng nhập hay dữ liệu thật
 - [ ] Không có file khóa `~$*.xlsx`
 - [ ] Tên nhánh và tên commit đúng quy ước (có `[#số-issue]` nếu có Issue)
+- [ ] Đã kéo `main` mới nhất và giải quyết xung đột (nếu có)
+- [ ] Chưa merge: chờ Approve của người khác (không phải người tạo PR)
 
 ## Reviewer
 
