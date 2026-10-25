@@ -1,0 +1,96 @@
+package vn.bluemoon.ui;
+
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.util.HashMap;
+import java.util.Map;
+
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
+
+import vn.bluemoon.app.AppContext;
+import vn.bluemoon.service.Permission;
+import vn.bluemoon.service.Session;
+
+/**
+ * [S1-T04] Cửa sổ chính: thanh menu và các màn hình Hộ gia đình / Nhân khẩu / Khoản thu / Tìm kiếm / Thống kê
+ * (Khoản thu, Tìm kiếm, Thống kê là chỗ giữ chỗ cho sprint sau).
+ * [S1-T48] Menu chỉ hiện chức năng mà vai trò được phép (AC-US05). Đây chỉ là lớp tiện dụng: việc chặn thật nằm ở tầng service.
+ * [S1-T15] Menu Đổi mật khẩu. [S1-T46] Menu Quản lý tài khoản (chỉ Quản trị hệ thống).
+ */
+final class MainFrame extends JFrame {
+
+    // >>> [S1-T04] bắt đầu: cửa sổ chính, thanh menu
+    private final AppContext context;
+    private final CardLayout cards = new CardLayout();
+    private final JPanel content = new JPanel(cards);
+    private final Map<String, Reloadable> reloadables = new HashMap<>();
+
+    MainFrame(AppContext context, Runnable onLogout) {
+        super("BlueMoon - Quản lý chung cư");
+        this.context = context;
+        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        Session session = context.session.requireLogin();
+
+        JMenuBar bar = new JMenuBar();
+        bar.add(systemMenu(session, onLogout));
+        JMenu functions = new JMenu("Chức năng");
+        // <<< [S1-T04] kết thúc
+
+        // >>> [S1-T04] bắt đầu: thanh trạng thái và màn hình đầu tiên khi mở
+        bar.add(functions);
+        setJMenuBar(bar);
+
+        JLabel status = new JLabel("  Xin chào, " + session.fullName() + " (" + session.role().label() + ")");
+        getContentPane().add(content, BorderLayout.CENTER);
+        getContentPane().add(status, BorderLayout.SOUTH);
+
+        setSize(960, 600);
+        setLocationRelativeTo(null);
+        if (session.can(Permission.HOUSEHOLD_VIEW)) {
+            show("households");
+        } else {
+            show("stats");
+        }
+    }
+    // <<< [S1-T04] kết thúc
+
+        // >>> [S1-T04] bắt đầu: đăng xuất, thoát và chuyển màn hình
+        menu.addSeparator();
+        JMenuItem logout = new JMenuItem("Đăng xuất");
+        logout.addActionListener(e -> onLogout.run());
+        menu.add(logout);
+        JMenuItem exit = new JMenuItem("Thoát");
+        exit.addActionListener(e -> {
+            context.auth.logout();
+            dispose();
+            System.exit(0);
+        });
+        menu.add(exit);
+        return menu;
+    }
+
+    private void addScreen(JMenu menu, String key, String title, JPanel panel, Reloadable reloadable) {
+        content.add(panel, key);
+        if (reloadable != null) {
+            reloadables.put(key, reloadable);
+        }
+        JMenuItem item = new JMenuItem(title);
+        item.addActionListener(e -> show(key));
+        menu.add(item);
+    }
+
+    private void show(String key) {
+        Reloadable reloadable = reloadables.get(key);
+        if (reloadable != null) {
+            reloadable.reload();
+        }
+        cards.show(content, key);
+    }
+    // <<< [S1-T04] kết thúc
+}
