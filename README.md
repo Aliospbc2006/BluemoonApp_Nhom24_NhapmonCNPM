@@ -1,56 +1,57 @@
-# BlueMoon v1.0: Phần mềm quản lý chung cư (Nhóm 24, IT4080)
+# BlueMoon v1.0 – Mã nguồn Sprint 1 (Nhóm 24, IT4080)
 
-Repo nộp bài của Nhóm 24, môn Nhập môn Công nghệ phần mềm. Dự án xây dựng phần mềm desktop quản lý hộ gia đình, nhân khẩu và các khoản thu phí cho Ban quản trị chung cư BlueMoon (khách hàng giả định: Công ty ABC). Công nghệ: Java (ứng dụng desktop), cơ sở dữ liệu MySQL. Phạm vi và kế hoạch xem ở `01 - Tai lieu du an/2. Ke hoach du an phan mem/Project_Charter.pdf`.
+> **Trạng thái:** bản nháp mã nguồn viết theo yêu cầu của Scrum Master (Châu Tuấn). Backend có kiểm thử tự động (xem `docs/Ket_Qua_Kiem_Thu_S1.md`); **giao diện Swing mới được biên dịch, chưa chạy thử bằng tay**; **chưa chạy trên MySQL thật** (kiểm thử dùng H2 chế độ MySQL).
+>
+> Công nghệ **Java + MySQL** do nhóm chốt. Việc chọn **Swing** và cấu trúc **Maven nhiều module** là lựa chọn của người viết mã vì nhóm chưa quy định; nhóm có thể đổi.
 
-## Nhóm thực hiện
+Mỗi đoạn mã có chú thích `[S1-Txx]` cho biết thuộc task nào trong Sprint 1. File có code của nhiều task được chia vùng: mỗi vùng mở bằng dòng `>>> [S1-Txx] bắt đầu: ...` và đóng bằng dòng `<<< [S1-Txx] kết thúc` (SQL dùng `--`, file cấu hình dùng `#`); tìm `>>> [S1-T20]` là ra đoạn của task T20. Bảng task ↔ file và thứ tự commit nằm ở `docs/12_Mo_Ta_Task_Theo_Sprint.md` (thư mục `docs` của repo gốc).
 
-| Thành viên | Vai trò | GitHub | Phụ trách chính |
-| --- | --- | --- | --- |
-| Thanh Tuấn | Product Owner | `GreentunaNTT` | Product Backlog, nghiệm thu, kế hoạch phát hiện yêu cầu |
-| Châu Tuấn | Scrum Master | `Aliospbc2006` | Quản trị repo và bảng công việc, Project Charter, kiểm thử |
-| Thành Nam | Developer | `vothanhnamnn` | Khung dự án, đăng nhập, phân quyền, biến động nhân khẩu |
-| Đức Quang | Developer | `BlueKevin66-code` | Cơ sở dữ liệu, khóa tài khoản, Product Backlog và Sprint Plan |
-| Mạnh Trường | Developer | `truonglm16375` | Hộ gia đình, đổi mật khẩu, báo cáo phỏng vấn, quản lý rủi ro |
-| Tiến Thành | Developer | `thenggne` | Giao diện, As-Is/To-Be, WBS và Gantt Chart |
-
-## Cấu trúc repo
+## Cấu trúc
 
 | Thư mục | Nội dung |
-| --- | --- |
-| `01 - Tai lieu du an/1. Ke hoach phat hieu yeu cau BTL (Elicitation)/` | Kế hoạch phát hiện yêu cầu, biên bản phỏng vấn, báo cáo phỏng vấn, yêu cầu thô, As-Is/To-Be, Epic và User Story, Product Backlog và Sprint Plan, phân công thành viên |
-| `01 - Tai lieu du an/2. Ke hoach du an phan mem/` | Project Charter, WBS, Gantt Chart, Kế hoạch quản lý rủi ro |
-| `02 - Phan tich yeu cau/` | Tài liệu phân tích yêu cầu |
-| `03 - Thiet ke/` | Tài liệu thiết kế |
-| `Backend/` | Mã nguồn xử lý nghiệp vụ và truy cập dữ liệu (`src/main`, `src/test`, `sample-data`) |
-| `Frontend/` | Mã nguồn giao diện người dùng (`src`, `public`) |
-| `Database/` | Script MySQL: tạo bảng, nạp dữ liệu |
-| `04 - Lap trinh/` | Gói nộp cuối kỳ: file nén mã nguồn và file database cuối cùng (xuất từ `Backend/`, `Frontend/`, `Database/`) |
-| `05 - Kiem thu/` | Biên bản kiểm thử, hướng dẫn sử dụng và cài đặt |
-| `06 - Ket qua BTL cuoi cung/` | Báo cáo tổng kết, slide bảo vệ |
+|---|---|
+| `Database/` | Script SQL: `01`–`05` tạo bảng (chạy lại nhiều lần an toàn), `90_du_lieu_gia.sql` dữ liệu giả để demo |
+| `Backend/` | Cấu hình, truy cập CSDL (JDBC), DAO, service (nghiệp vụ + phân quyền), kiểm thử JUnit |
+| `Frontend/` | Giao diện Swing (`vn.bluemoon.ui`), đóng gói thành `Frontend/target/bluemoon.jar` |
 
-## Quản lý công việc
+Script SQL được đóng gói vào jar của Backend, nên chỉ có **một nguồn** là thư mục `Database/`.
 
-Product Backlog, Sprint Backlog và danh sách task nằm trên bảng GitHub Project "BlueMoon v1.0 - Nhóm 24" của repo này (tab Projects), gồm 5 cột: Product Backlog, Sprint Backlog, Todo, Review, Done. Mỗi story và mỗi task là một Issue; tiêu đề có mã dạng `[US-xx]` và `[S1-Txx]`.
+## Cách chạy
 
-## Quy tắc làm việc
+Yêu cầu: JDK 17 trở lên, MySQL 8.
 
-- Không push thẳng lên `main`. Mọi thay đổi đi qua nhánh và Pull Request.
-- Tên nhánh: `docs/mo-ta`, `feature/US-xx-mo-ta`, `fix/mo-ta`, `chore/mo-ta`.
-- Tên commit: `loại: mô tả ngắn [#số-issue]`, loại gồm `docs`, `feat`, `fix`, `test`, `chore`.
-- Kéo `main` mới nhất về (`git pull origin main`) trước khi tạo nhánh và trước khi tạo PR, để giảm xung đột.
-- Mỗi PR cần được một thành viên khác Approve. Người tạo PR không tự merge khi chưa có Approve. Scrum Master merge bằng "Create a merge commit".
-- Xung đột do người tạo PR tự giải quyết; cần giúp thì nhờ Scrum Master.
-- Không `force push` lên `main`.
-- File mẫu của giảng viên giữ nguyên bản gốc, chỉ làm việc trên bản sao.
-- File Excel và PDF là file nhị phân: mỗi file chỉ một người sửa tại một thời điểm.
-- Không đưa mật khẩu, thông tin đăng nhập hay dữ liệu thật vào repo. Cấu hình kết nối cơ sở dữ liệu dùng file mẫu `*.example`.
+1. Tạo CSDL rỗng (bảng sẽ được ứng dụng tự tạo khi khởi động):
+   ```sql
+   CREATE DATABASE bluemoon CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+2. Sao chép `Backend/src/main/resources/bluemoon.local.properties.example` thành `bluemoon.local.properties` **ở thư mục bạn chạy lệnh `java -jar`** (hoặc dùng `-Dbluemoon.config=<đường-dẫn>`), rồi điền:
+   - `db.user`, `db.password` của MySQL trên máy bạn;
+   - `admin.password` – mật khẩu tài khoản quản trị đầu tiên (tối thiểu 8 ký tự). **Không có mật khẩu mặc định.**
 
-## Cách chạy ứng dụng
+   File `bluemoon.local.properties` đã nằm trong `.gitignore`. **Không commit mật khẩu thật.**
+3. Build (không cần cài Maven, đã có Maven Wrapper):
+   ```
+   ./mvnw package          # Windows: mvnw.cmd package
+   ```
+4. Chạy:
+   ```
+   java -jar Frontend/target/bluemoon.jar
+   ```
+   Thêm `--demo` để nạp dữ liệu giả (5 hộ, 10 nhân khẩu) khi CSDL còn trống; nạp lần hai sẽ bị từ chối để không nhân đôi.
 
-Sẽ bổ sung khi có khung dự án (task `[S1-T02]`). Mỗi thư mục `Backend/`, `Frontend/`, `Database/` có README riêng. Khi hoàn thành, mục này gồm:
+Chạy kiểm thử: `./mvnw test`.
 
-1. Yêu cầu cài đặt (phiên bản Java, MySQL, Node nếu dùng).
-2. Tạo database: chạy các script trong `Database/` theo thứ tự.
-3. Cấu hình kết nối: sao chép file mẫu `*.example` thành file cấu hình cục bộ và điền thông tin của máy bạn.
-4. Chạy Backend, rồi chạy Frontend.
-5. Tài khoản quản trị ban đầu và dữ liệu giả để dùng thử.
+## Các giá trị đề xuất, chờ Product Owner xác nhận
+
+Những điểm yêu cầu chưa được PO chốt, mã dùng giá trị tạm (đổi được trong file cấu hình / một chỗ trong mã):
+
+- Khóa tài khoản sau **5** lần sai liên tiếp trong **15** phút; mật khẩu tối thiểu **8** ký tự (`auth.*` trong file cấu hình).
+- Ma trận vai trò (OQ-04): Quản trị hệ thống làm được tất cả; Thủ quỹ chỉ xem hộ/nhân khẩu, tra khoản thu, ghi nhận thanh toán.
+- Tài khoản đang bị khóa nhận thông báo riêng (khác thông báo đăng nhập sai chung). Việc này cho phép đoán được tên đăng nhập hợp lệ sau 5 lần sai; PO cần quyết định có chấp nhận không.
+- Quy tắc loại biến động (OQ-13) và việc có cho xóa nhân khẩu hay không (OQ-14: hiện **không có** chức năng xóa).
+
+## Bảo mật
+
+- Mật khẩu băm bằng PBKDF2-HMAC-SHA256, muối ngẫu nhiên 16 byte cho mỗi tài khoản; không lưu hay ghi log mật khẩu thật.
+- Không có tài khoản hay mật khẩu mặc định; quản trị ban đầu chỉ tạo từ file cấu hình cục bộ.
+- Mọi chức năng kiểm tra quyền ở tầng service, không chỉ ẩn nút trên giao diện.

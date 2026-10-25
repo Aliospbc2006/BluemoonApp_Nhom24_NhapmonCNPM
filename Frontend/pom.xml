@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- [S1-T02] Mô-đun Frontend: giao diện Swing, phụ thuộc Backend. -->
+<!-- [S1-T04] Đóng gói thành một file chạy được: java -jar Frontend/target/bluemoon.jar -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- >>> [S1-T02] bắt đầu: khai báo module Frontend phụ thuộc Backend -->
+    <parent>
+        <groupId>vn.bluemoon</groupId>
+        <artifactId>bluemoon</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>bluemoon-frontend</artifactId>
+    <name>BlueMoon Frontend</name>
+    <description>Giao diện desktop (Swing)</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>vn.bluemoon</groupId>
+            <artifactId>bluemoon-backend</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+    <!-- <<< [S1-T02] kết thúc -->
+
+</project>

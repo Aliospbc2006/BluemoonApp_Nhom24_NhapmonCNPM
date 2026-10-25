@@ -1,0 +1,73 @@
+package vn.bluemoon.ui;
+
+import java.util.Arrays;
+
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+
+import vn.bluemoon.app.AppContext;
+import vn.bluemoon.db.DataAccessException;
+import vn.bluemoon.db.SchemaLoader;
+
+/**
+ * [S1-T02][S1-T04] Điểm vào của ứng dụng desktop: nạp cấu hình, tạo bảng, tạo quản trị ban đầu, rồi mở màn hình đăng nhập.
+ * Tham số --demo nạp dữ liệu giả ([S1-T26]) khi cơ sở dữ liệu còn trống.
+ */
+public final class App {
+
+    // >>> [S1-T02][S1-T04] bắt đầu: điểm vào ứng dụng: nạp cấu hình, tạo bảng, mở đăng nhập
+    private static AppContext context;
+    private static LoginFrame loginFrame;
+    private static MainFrame mainFrame;
+
+    private App() {
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> start(Arrays.asList(args).contains("--demo")));
+    }
+
+    private static void start(boolean loadDemo) {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception ignored) {
+            // dùng giao diện mặc định của Swing
+        }
+        try {
+            context = AppContext.fromLocalConfig();
+            context.initialiseDatabase();
+            if (loadDemo) {
+                SchemaLoader.loadDemoData(context.database);  // [S1-T26] nạp dữ liệu giả khi chạy với --demo
+            }
+        } catch (DataAccessException e) {
+            fatal("Không kết nối được cơ sở dữ liệu MySQL.\n"
+                    + "Hãy kiểm tra MySQL đã chạy, đã tạo database \"bluemoon\" và file bluemoon.local.properties đúng thông tin.\n\n"
+                    + "Chi tiết kỹ thuật: " + rootMessage(e));
+            return;
+        } catch (RuntimeException e) {
+            fatal(e.getMessage());
+            return;
+        }
+        Ui.onSessionLost(App::showLogin);
+        showLogin();
+    }
+    // <<< [S1-T02][S1-T04] kết thúc
+
+
+
+    // >>> [S1-T02] bắt đầu: báo lỗi khởi động
+    private static void fatal(String message) {
+        JOptionPane.showMessageDialog(null, message, "BlueMoon - không khởi động được", JOptionPane.ERROR_MESSAGE);
+        System.exit(1);
+    }
+
+    private static String rootMessage(Throwable error) {
+        Throwable root = error;
+        while (root.getCause() != null) {
+            root = root.getCause();
+        }
+        return root.getMessage();
+    }
+    // <<< [S1-T02] kết thúc
+}
