@@ -71,6 +71,18 @@ public final class AppConfig {
     }
     // <<< [S1-T03] kết thúc
 
+    // >>> [S1-T08] bắt đầu: tài khoản quản trị ban đầu từ file cục bộ (không có mật khẩu mặc định)
+    /** [S1-T08] Tên tài khoản quản trị ban đầu. */
+    public String adminUsername() {
+        return props.getProperty("admin.username", "admin").trim();
+    }
+
+    /** [S1-T08] Mật khẩu quản trị ban đầu; rỗng nếu chưa cấu hình. */
+    public Optional<String> adminPassword() {
+        String value = props.getProperty("admin.password", "");
+        return value.isEmpty() ? Optional.empty() : Optional.of(value);
+    }
+    // <<< [S1-T08] kết thúc
 
     // >>> [S1-T07][S1-T12][S1-T16] bắt đầu: authPolicy(): số vòng PBKDF2, giới hạn đăng nhập sai và thời gian khóa, độ dài mật khẩu tối thiểu
     /** [S1-T12][S1-T16][S1-T07] Chính sách đăng nhập và mật khẩu. */

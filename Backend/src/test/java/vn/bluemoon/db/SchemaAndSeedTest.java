@@ -49,6 +49,33 @@ class SchemaAndSeedTest {
     }
     // <<< [S1-T03][S1-T06] kết thúc
 
+    // >>> [S1-T08] bắt đầu: kiểm thử tạo tài khoản quản trị ban đầu
+    @Test
+    @DisplayName("T08: chưa có tài khoản và chưa cấu hình mật khẩu thì báo lỗi rõ ràng, không tạo tài khoản mặc định")
+    void seeding_without_configured_password_fails_clearly() {
+        Database db = emptyDatabase();
+        SchemaLoader.createSchema(db);
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> AdminSeeder.seedIfEmpty(db, new AccountDao(), new PasswordHasher(1000), AppConfig.of(Map.of())));
+        assertTrue(e.getMessage().contains("admin.password"));
+        assertEquals(0L, db.read(c -> new AccountDao().count(c)).longValue());
+    }
+
+    @Test
+    @DisplayName("T08: tạo quản trị đúng một lần, lần sau không đụng tới; mật khẩu quá ngắn bị từ chối")
+    void seeding_happens_once_and_enforces_min_length() {
+        Database db = emptyDatabase();
+        SchemaLoader.createSchema(db);
+        PasswordHasher hasher = new PasswordHasher(1000);
+        assertThrows(IllegalStateException.class, () -> AdminSeeder.seedIfEmpty(db, new AccountDao(), hasher,
+                AppConfig.of(Map.of("admin.password", "ngan"))));
+        AppConfig config = AppConfig.of(Map.of("admin.password", "MatKhau#Quantri1", "admin.username", "Quan.Tri"));
+        assertTrue(AdminSeeder.seedIfEmpty(db, new AccountDao(), hasher, config));
+        assertFalse(AdminSeeder.seedIfEmpty(db, new AccountDao(), hasher, config));
+        assertEquals(1L, db.read(c -> new AccountDao().count(c)).longValue());
+        assertTrue(db.read(c -> new AccountDao().findByUsername(c, "quan.tri")).isPresent());
+    }
+    // <<< [S1-T08] kết thúc
 
     // >>> [S1-T03][S1-T08][S1-T13] bắt đầu: kiểm thử file cấu hình mẫu không chứa mật khẩu
     @Test
