@@ -1,0 +1,91 @@
+package vn.bluemoon.db;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * [S1-T03] Chạy các script SQL trong thư mục Database (được đóng gói vào /db của jar) theo thứ tự đặt tên.
+ * Quy ước: tên file "NN_ten.sql"; mỗi câu lệnh kết thúc bằng dấu chấm phẩy ở cuối dòng; chỉ dùng chú thích cả dòng "-- ".
+ * Không dùng dấu chấm phẩy bên trong chuỗi ký tự.
+ */
+public final class SchemaLoader {
+
+    // >>> [S1-T03] bắt đầu: danh sách script tạo bảng theo thứ tự (mỗi script ghi task của bảng ở cuối dòng)
+    /** Thứ tự tạo bảng. Mỗi script dùng CREATE TABLE IF NOT EXISTS nên chạy lại an toàn. */
+    public static final List<String> SCHEMA_SCRIPTS = List.of(
+            "01_tai_khoan.sql",          // [S1-T06]
+            "02_ho_gia_dinh.sql",        // [S1-T18]
+            "03_nhan_khau.sql",          // [S1-T22]
+            "04_bien_dong.sql",          // [S1-T37]
+            "05_tam_tru_tam_vang.sql");  // [S1-T41]
+            // <<< [S1-T03] kết thúc
+
+
+    // >>> [S1-T03] bắt đầu: createSchema: chạy lần lượt các script tạo bảng
+    private SchemaLoader() {
+    }
+
+    public static void createSchema(Database db) {
+        for (String script : SCHEMA_SCRIPTS) {
+            run(db, script);
+        }
+    }
+    // <<< [S1-T03] kết thúc
+
+
+    // >>> [S1-T03] bắt đầu: chạy script trong một giao dịch, tách câu lệnh, đọc script từ /db
+    private static void run(Database db, String script) {
+        List<String> statements = splitStatements(read(script));
+        db.inTransaction((Connection connection) -> {
+            for (String sql : statements) {
+                try (Statement st = connection.createStatement()) {
+                    st.execute(sql);
+                } catch (SQLException e) {
+                    throw new SQLException("Lỗi khi chạy " + script + ": " + sql, e);
+                }
+            }
+            return null;
+        });
+    }
+
+    /** Tách nội dung script thành từng câu lệnh (bỏ chú thích cả dòng). Public để kiểm thử. */
+    public static List<String> splitStatements(String sql) {
+        StringBuilder current = new StringBuilder();
+        List<String> result = new ArrayList<>();
+        for (String line : sql.split("\\R")) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty() || trimmed.startsWith("--")) {
+                continue;
+            }
+            current.append(line).append('\n');
+            if (trimmed.endsWith(";")) {
+                String statement = current.toString().trim();
+                result.add(statement.substring(0, statement.length() - 1));
+                current.setLength(0);
+            }
+        }
+        if (current.toString().trim().length() > 0) {
+            result.add(current.toString().trim());
+        }
+        return result;
+    }
+
+    private static String read(String script) {
+        try (InputStream in = SchemaLoader.class.getResourceAsStream("/db/" + script)) {
+            if (in == null) {
+                throw new IllegalStateException("Không tìm thấy script /db/" + script + " (kiểm tra thư mục Database)");
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException("Không đọc được script " + script, e);
+        }
+    }
+    // <<< [S1-T03] kết thúc
+}
