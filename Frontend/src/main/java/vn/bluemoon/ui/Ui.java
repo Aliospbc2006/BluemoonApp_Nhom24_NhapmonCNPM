@@ -27,6 +27,11 @@ final class Ui {
     }
     // <<< [S1-T04] kết thúc
 
+    // >>> [S1-T10] bắt đầu: đăng ký nơi chuyển về khi mất phiên
+    static void onSessionLost(Runnable redirect) {
+        loginRedirect = redirect;
+    }
+    // <<< [S1-T10] kết thúc
 
     // >>> [S1-T04] bắt đầu: chuyển lỗi thành câu tiếng Việt, hiện hộp thoại lỗi / thông tin, thoát ký tự HTML
     /** Chuyển lỗi kỹ thuật thành câu tiếng Việt cho người dùng; chi tiết kỹ thuật chỉ ghi log. */
