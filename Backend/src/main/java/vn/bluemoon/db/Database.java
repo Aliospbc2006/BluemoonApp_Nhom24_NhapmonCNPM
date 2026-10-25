@@ -1,0 +1,43 @@
+package vn.bluemoon.db;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+
+import vn.bluemoon.config.AppConfig;
+
+/**
+ * [S1-T02][S1-T03] Điểm truy cập cơ sở dữ liệu: mở kết nối, chạy một đơn vị công việc trong giao dịch.
+ * Các DAO nhận Connection từ đây nên nhiều thao tác có thể nằm chung một giao dịch.
+ */
+public final class Database {
+
+    // >>> [S1-T02] bắt đầu: thông tin kết nối và hàm tạo
+    private final String url;
+    private final String user;
+    private final String password;
+
+    public Database(String url, String user, String password) {
+        this.url = url;
+        this.user = user;
+        this.password = password;
+    }
+    // <<< [S1-T02] kết thúc
+
+
+    // >>> [S1-T02] bắt đầu: open() và read(): mở kết nối, chạy thao tác chỉ đọc
+    public Connection open() throws SQLException {
+        return DriverManager.getConnection(url, user, password);
+    }
+
+    /** Chạy một thao tác chỉ đọc / một câu lệnh đơn lẻ (tự commit). */
+    public <T> T read(SqlFunction<Connection, T> work) {
+        try (Connection connection = open()) {
+            return work.apply(connection);
+        } catch (SQLException e) {
+            throw new DataAccessException("Lỗi truy cập cơ sở dữ liệu", e);
+        }
+    }
+    // <<< [S1-T02] kết thúc
+
+}

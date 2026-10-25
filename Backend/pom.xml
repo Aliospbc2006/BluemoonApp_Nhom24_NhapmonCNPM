@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- [S1-T02] Mô-đun Backend: tầng nghiệp vụ (service), truy cập dữ liệu (dao), thực thể (model). -->
+<!-- [S1-T03] Kết nối MySQL qua JDBC; script SQL lấy từ ../Database và đóng gói vào /db. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- >>> [S1-T02] bắt đầu: khai báo module Backend -->
+    <parent>
+        <groupId>vn.bluemoon</groupId>
+        <artifactId>bluemoon</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>bluemoon-backend</artifactId>
+    <name>BlueMoon Backend</name>
+    <description>Nghiệp vụ và truy cập dữ liệu (MySQL qua JDBC)</description>
+    <!-- <<< [S1-T02] kết thúc -->
+
+
+        <!-- >>> [S1-T02] bắt đầu: thư viện kiểm thử dùng chung (JUnit; H2 chế độ MySQL chỉ cho test) -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Chỉ dùng cho kiểm thử tự động: H2 ở chế độ MySQL, KHÔNG thay cho MySQL thật -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>${h2.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <!-- <<< [S1-T02] kết thúc -->
+
+</project>
