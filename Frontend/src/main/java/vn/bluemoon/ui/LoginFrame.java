@@ -57,4 +57,22 @@ final class LoginFrame extends JFrame {
     }
     // <<< [S1-T09] kết thúc
 
+    // >>> [S1-T10] bắt đầu: xử lý đăng nhập: một thông báo lỗi chung, thành công thì mở cửa sổ chính
+    private void doLogin() {
+        char[] chars = password.getPassword();
+        try {
+            context.auth.login(username.getText(), new String(chars));
+            message.setText(" ");
+            password.setText("");
+            onSuccess.run();
+        } catch (LoginFailedException e) {
+            message.setText(e.getMessage());
+            password.setText("");
+        } catch (RuntimeException e) {
+            message.setText("<html>" + Ui.html(Ui.describe(e)) + "</html>");
+        } finally {
+            Arrays.fill(chars, '\0');
+        }
+    }
+    // <<< [S1-T10] kết thúc
 }

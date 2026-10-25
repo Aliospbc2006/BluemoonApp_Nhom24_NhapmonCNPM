@@ -52,6 +52,15 @@ public final class PasswordHasher {
     }
     // <<< [S1-T07] kết thúc
 
+    // >>> [S1-T10] bắt đầu: verifyAgainstDummy: tốn thời gian như thật khi tên đăng nhập không tồn tại
+    /**
+     * [S1-T10] Tốn thời gian tương đương một lần kiểm tra thật, dùng khi tên đăng nhập không tồn tại,
+     * để không lộ tài khoản nào tồn tại qua thời gian phản hồi.
+     */
+    public void verifyAgainstDummy(String password) {
+        verify(password, dummy);
+    }
+    // <<< [S1-T10] kết thúc
 
     // >>> [S1-T07] bắt đầu: derive: tính khóa PBKDF2
     private static byte[] derive(String password, byte[] salt, int iterations) {
