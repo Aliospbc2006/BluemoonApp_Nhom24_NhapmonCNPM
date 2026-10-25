@@ -55,6 +55,15 @@ public final class App {
     // <<< [S1-T02][S1-T04] kết thúc
 
 
+    // >>> [S1-T04] bắt đầu: mở cửa sổ chính sau đăng nhập
+    /** [S1-T04] Sau đăng nhập đúng: mở cửa sổ chính với chức năng theo vai trò. */
+    private static void showMain() {
+        loginFrame.dispose();
+        loginFrame = null;
+        mainFrame = new MainFrame(context, App::showLogin);
+        mainFrame.setVisible(true);
+    }
+    // <<< [S1-T04] kết thúc
 
     // >>> [S1-T02] bắt đầu: báo lỗi khởi động
     private static void fatal(String message) {
