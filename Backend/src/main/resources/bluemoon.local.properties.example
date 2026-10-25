@@ -12,3 +12,7 @@ db.password=
 
 
 
+# >>> [S1-T07] bắt đầu: số vòng lặp PBKDF2
+# --- [S1-T07] Số vòng lặp PBKDF2 khi băm mật khẩu ---
+auth.pbkdf2-iterations=310000
+# <<< [S1-T07] kết thúc

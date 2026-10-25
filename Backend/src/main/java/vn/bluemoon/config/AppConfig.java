@@ -72,6 +72,16 @@ public final class AppConfig {
     // <<< [S1-T03] kết thúc
 
 
+    // >>> [S1-T07][S1-T12][S1-T16] bắt đầu: authPolicy(): số vòng PBKDF2, giới hạn đăng nhập sai và thời gian khóa, độ dài mật khẩu tối thiểu
+    /** [S1-T12][S1-T16][S1-T07] Chính sách đăng nhập và mật khẩu. */
+    public AuthPolicy authPolicy() {
+        return new AuthPolicy(
+                intValue("auth.max-failed-attempts"),
+                Duration.ofMinutes(intValue("auth.lock-minutes")),
+                intValue("auth.min-password-length"),
+                intValue("auth.pbkdf2-iterations"));
+    }
+    // <<< [S1-T07][S1-T12][S1-T16] kết thúc
 
     // >>> [S1-T03] bắt đầu: đọc giá trị số nguyên từ cấu hình
     private int intValue(String key) {

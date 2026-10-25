@@ -1,0 +1,21 @@
+package vn.bluemoon.config;
+
+import java.time.Duration;
+
+/**
+ * Các tham số chính sách đăng nhập / mật khẩu.
+ *
+ * <ul>
+ *   <li>[S1-T12] maxFailedAttempts, lockDuration: giới hạn đăng nhập sai và thời gian khóa (đọc từ cấu hình).</li>
+ *   <li>[S1-T16] minPasswordLength: độ dài tối thiểu của mật khẩu mới.</li>
+ *   <li>[S1-T07] pbkdf2Iterations: số vòng lặp băm mật khẩu.</li>
+ * </ul>
+ */
+public record AuthPolicy(int maxFailedAttempts, Duration lockDuration, int minPasswordLength, int pbkdf2Iterations) {
+
+    public AuthPolicy {
+        // >>> [S1-T07] bắt đầu: kiểm tra số vòng lặp PBKDF2
+        if (pbkdf2Iterations < 1) throw new IllegalArgumentException("auth.pbkdf2-iterations phải >= 1");
+        // <<< [S1-T07] kết thúc
+    }
+}
