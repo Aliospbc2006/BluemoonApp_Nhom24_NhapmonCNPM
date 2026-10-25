@@ -1,0 +1,18 @@
+# [S1-T03] File cấu hình MẪU. Sao chép thành "bluemoon.local.properties" (đặt cạnh nơi chạy, hoặc chỉ đường dẫn
+# bằng -Dbluemoon.config=...) rồi điền thông tin của máy bạn. File bluemoon.local.properties đã nằm trong .gitignore,
+# KHÔNG được commit mật khẩu thật.
+
+# >>> [S1-T03] bắt đầu: kết nối MySQL
+# --- Kết nối MySQL ---
+db.url=jdbc:mysql://localhost:3306/bluemoon?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh
+db.user=root
+db.password=
+# <<< [S1-T03] kết thúc
+
+
+
+
+# >>> [S1-T07] bắt đầu: số vòng lặp PBKDF2
+# --- [S1-T07] Số vòng lặp PBKDF2 khi băm mật khẩu ---
+auth.pbkdf2-iterations=310000
+# <<< [S1-T07] kết thúc
