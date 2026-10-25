@@ -54,6 +54,21 @@ public final class App {
     }
     // <<< [S1-T02][S1-T04] kết thúc
 
+    // >>> [S1-T09] bắt đầu: hiện màn hình đăng nhập
+    /** [S1-T09] Hiện màn hình đăng nhập (đóng cửa sổ chính nếu đang mở). */
+    static void showLogin() {
+        context.auth.logout();
+        if (mainFrame != null) {
+            mainFrame.dispose();
+            mainFrame = null;
+        }
+        if (loginFrame != null) {
+            loginFrame.dispose();
+        }
+        loginFrame = new LoginFrame(context, App::showMain);
+        loginFrame.setVisible(true);
+    }
+    // <<< [S1-T09] kết thúc
 
     // >>> [S1-T04] bắt đầu: mở cửa sổ chính sau đăng nhập
     /** [S1-T04] Sau đăng nhập đúng: mở cửa sổ chính với chức năng theo vai trò. */
