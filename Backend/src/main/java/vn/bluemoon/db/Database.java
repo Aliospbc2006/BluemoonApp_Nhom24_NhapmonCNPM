@@ -24,6 +24,12 @@ public final class Database {
     }
     // <<< [S1-T02] kết thúc
 
+    // >>> [S1-T03] bắt đầu: Database.from(config): tạo từ cấu hình cục bộ
+    /** [S1-T03] Tạo từ cấu hình cục bộ. */
+    public static Database from(AppConfig config) {
+        return new Database(config.dbUrl(), config.dbUser(), config.dbPassword());
+    }
+    // <<< [S1-T03] kết thúc
 
     // >>> [S1-T02] bắt đầu: open() và read(): mở kết nối, chạy thao tác chỉ đọc
     public Connection open() throws SQLException {

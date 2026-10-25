@@ -18,6 +18,15 @@
     <description>Nghiệp vụ và truy cập dữ liệu (MySQL qua JDBC)</description>
     <!-- <<< [S1-T02] kết thúc -->
 
+    <!-- >>> [S1-T03] bắt đầu: thư viện JDBC MySQL (chỉ dùng khi chạy) -->
+    <dependencies>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>${mysql.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <!-- <<< [S1-T03] kết thúc -->
 
         <!-- >>> [S1-T02] bắt đầu: thư viện kiểm thử dùng chung (JUnit; H2 chế độ MySQL chỉ cho test) -->
         <dependency>
@@ -36,4 +45,21 @@
     </dependencies>
     <!-- <<< [S1-T02] kết thúc -->
 
+    <!-- >>> [S1-T03] bắt đầu: đóng gói script SQL từ ../Database vào /db -->
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- Script SQL nằm ở ../Database (một nguồn duy nhất), được đóng gói vào /db trong jar -->
+            <resource>
+                <directory>../Database</directory>
+                <targetPath>db</targetPath>
+                <includes>
+                    <include>*.sql</include>
+                </includes>
+            </resource>
+        </resources>
+    </build>
+    <!-- <<< [S1-T03] kết thúc -->
 </project>

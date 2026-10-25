@@ -1,15 +1,11 @@
-# File khóa của Office khi đang mở (không bao giờ đưa vào repo)
-~$*
-.~lock.*
+# >>> [S1-T03][S1-T08] bắt đầu: không đưa file cấu hình thật chứa mật khẩu lên Git
+# [S1-T03][S1-T08] File cấu hình thật chứa mật khẩu: KHÔNG được đưa lên Git. Chỉ file .example được commit.
+bluemoon.local.properties
+# <<< [S1-T03][S1-T08] kết thúc
 
-# Java / build
-*.class
-*.jar
-*.war
+# >>> [S1-T03] bắt đầu: bỏ qua kết quả build và file của IDE
+# Kết quả build
 target/
-build/
-out/
-bin/
 
 # IDE
 .idea/
@@ -18,22 +14,4 @@ bin/
 .classpath
 .project
 .settings/
-nbproject/
-
-# Cấu hình cục bộ và thông tin đăng nhập (chỉ commit file mẫu *.example)
-*.local.properties
-application-local.*
-config.properties
-db.properties
-.env
-.env.*
-!*.example
-
-# Hệ điều hành
-.DS_Store
-Thumbs.db
-desktop.ini
-
-# Dữ liệu thật (chỉ dùng dữ liệu giả để trình diễn)
-*.dump
-*.bak
+# <<< [S1-T03] kết thúc

@@ -64,5 +64,20 @@ public final class AppContext {
     }
     // <<< [S1-T02] kết thúc
 
+    // >>> [S1-T03] bắt đầu: fromLocalConfig: nạp cấu hình cục bộ và tạo kết nối
+    /** Dùng khi chạy thật: cấu hình cục bộ + đồng hồ hệ thống. */
+    public static AppContext fromLocalConfig() {
+        AppConfig config = AppConfig.load();
+        // Múi giờ cố định của Việt Nam để "hôm nay" không phụ thuộc múi giờ của máy (đúng với ngày hiệu lực, hết hạn, ngày sinh).
+        return new AppContext(config, Database.from(config), Clock.system(ZoneId.of("Asia/Ho_Chi_Minh")));
+    }
+    // <<< [S1-T03] kết thúc
 
+    // >>> [S1-T03][S1-T08] bắt đầu: initialiseDatabase: tạo bảng (T03) và tạo quản trị ban đầu (T08)
+    /** Tạo bảng (an toàn khi chạy lại) và tạo quản trị ban đầu nếu chưa có tài khoản. @return true nếu vừa tạo quản trị. */
+    public boolean initialiseDatabase() {
+        SchemaLoader.createSchema(database);
+        return AdminSeeder.seedIfEmpty(database, accountDao, hasher, config);
+    }
+    // <<< [S1-T03][S1-T08] kết thúc
 }
