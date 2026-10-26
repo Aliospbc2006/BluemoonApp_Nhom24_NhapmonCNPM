@@ -60,6 +60,19 @@ final class MainFrame extends JFrame {
     }
     // <<< [S1-T04] kết thúc
 
+    // >>> [S1-T15] bắt đầu: menu Hệ thống: Đổi mật khẩu
+    private JMenu systemMenu(Session session, Runnable onLogout) {
+        JMenu menu = new JMenu("Hệ thống");
+        JMenuItem changePassword = new JMenuItem("Đổi mật khẩu...");
+        changePassword.addActionListener(e -> {
+            ChangePasswordDialog dialog = new ChangePasswordDialog(this, context);
+            dialog.setVisible(true);
+            if (dialog.wasSaved()) {
+                Ui.showInfo(this, "Đổi mật khẩu thành công.");
+            }
+        });
+        menu.add(changePassword);
+        // <<< [S1-T15] kết thúc
         // >>> [S1-T04] bắt đầu: đăng xuất, thoát và chuyển màn hình
         menu.addSeparator();
         JMenuItem logout = new JMenuItem("Đăng xuất");
