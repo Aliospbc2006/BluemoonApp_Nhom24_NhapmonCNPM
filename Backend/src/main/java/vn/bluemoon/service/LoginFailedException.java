@@ -9,6 +9,10 @@ public class LoginFailedException extends RuntimeException {
     // >>> [S1-T10] bắt đầu: thông báo lỗi đăng nhập chung duy nhất
     public static final String GENERIC_MESSAGE = "Tên đăng nhập hoặc mật khẩu không đúng.";
     // <<< [S1-T10] kết thúc
+    // >>> [S1-T12] bắt đầu: thông báo riêng khi tài khoản bị khóa (đề xuất, chờ PO)
+    public static final String LOCKED_MESSAGE =
+            "Đăng nhập tạm thời bị khóa do nhập sai nhiều lần. Vui lòng thử lại sau.";
+            // <<< [S1-T12] kết thúc
 
     // >>> [S1-T10][S1-T12] bắt đầu: cờ trạng thái khóa và hàm tạo
     private final boolean locked;
@@ -25,4 +29,13 @@ public class LoginFailedException extends RuntimeException {
     }
     // <<< [S1-T10] kết thúc
 
+    // >>> [S1-T12] bắt đầu: locked() và isLocked(): trạng thái bị khóa
+    static LoginFailedException locked() {
+        return new LoginFailedException(LOCKED_MESSAGE, true);
+    }
+
+    public boolean isLocked() {
+        return locked;
+    }
+    // <<< [S1-T12] kết thúc
 }

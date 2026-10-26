@@ -16,6 +16,11 @@ admin.username=admin
 admin.password=
 # <<< [S1-T08] kết thúc
 
+# >>> [S1-T12] bắt đầu: khóa tài khoản khi đăng nhập sai
+# --- [S1-T12] Khóa tài khoản khi đăng nhập sai liên tiếp (giá trị đề xuất, chờ PO xác nhận) ---
+auth.max-failed-attempts=5
+auth.lock-minutes=15
+# <<< [S1-T12] kết thúc
 
 
 # >>> [S1-T07] bắt đầu: số vòng lặp PBKDF2

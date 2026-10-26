@@ -13,6 +13,10 @@ CREATE TABLE IF NOT EXISTS accounts (
     password_hash VARCHAR(128) NOT NULL,
     password_iterations INT NOT NULL,
     -- <<< [S1-T06] kết thúc
+    -- >>> [S1-T12] bắt đầu: đếm đăng nhập sai và thời điểm hết khóa
+    failed_attempts INT NOT NULL DEFAULT 0,
+    locked_until DATETIME NULL DEFAULT NULL,
+    -- <<< [S1-T12] kết thúc
     -- >>> [S1-T06] bắt đầu: ngày tạo và ràng buộc duy nhất tên đăng nhập
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

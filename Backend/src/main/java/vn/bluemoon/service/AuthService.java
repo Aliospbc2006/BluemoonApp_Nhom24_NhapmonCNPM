@@ -77,6 +77,38 @@ public final class AuthService {
     }
     // <<< [S1-T10] kết thúc
 
+    // >>> [S1-T12] bắt đầu: attempt: khóa tạm thời, đếm sai liên tiếp, đặt lại khi đăng nhập đúng
+    /** [S1-T12] Một lần thử đăng nhập: khóa, bộ đếm sai liên tiếp, đặt lại khi đúng. */
+    private Outcome attempt(Connection c, String name, String password, LocalDateTime now) throws SQLException {
+        Optional<Account> found = accounts.findByUsername(c, name);
+        if (found.isEmpty()) {
+            hasher.verifyAgainstDummy(password);
+            return new Outcome(Kind.FAILED, null);
+        }
+        Account account = found.get();
+        if (account.lockedUntil() != null) {
+            if (now.isBefore(account.lockedUntil())) {
+                // AC-US02-02: đang bị khóa thì từ chối kể cả khi mật khẩu đúng, không tăng bộ đếm.
+                return new Outcome(Kind.LOCKED, null);
+            }
+            accounts.clearFailures(c, account.id()); // hết hạn khóa: bắt đầu đếm lại từ 0
+            account = new Account(account.id(), account.username(), account.fullName(), account.role(),
+                    account.password(), 0, null);
+        }
+        if (hasher.verify(password, account.password())) {
+            if (account.failedAttempts() > 0) {
+                accounts.clearFailures(c, account.id()); // AC-US02-03
+            }
+            return new Outcome(Kind.SUCCESS, account);
+        }
+        int failures = accounts.incrementFailedAttempts(c, account.id());
+        if (failures >= policy.maxFailedAttempts()) {
+            accounts.lock(c, account.id(), now.plus(policy.lockDuration())); // AC-US02-02
+            return new Outcome(Kind.LOCKED, null);
+        }
+        return new Outcome(Kind.FAILED, null);
+    }
+    // <<< [S1-T12] kết thúc
 
     // >>> [S1-T10] bắt đầu: logout: kết thúc phiên
     public void logout() {
