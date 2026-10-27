@@ -1,0 +1,33 @@
+# [S1-T03] File cấu hình MẪU. Sao chép thành "bluemoon.local.properties" (đặt cạnh nơi chạy, hoặc chỉ đường dẫn
+# bằng -Dbluemoon.config=...) rồi điền thông tin của máy bạn. File bluemoon.local.properties đã nằm trong .gitignore,
+# KHÔNG được commit mật khẩu thật.
+
+# >>> [S1-T03] bắt đầu: kết nối MySQL
+# --- Kết nối MySQL ---
+db.url=jdbc:mysql://localhost:3306/bluemoon?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh
+db.user=root
+db.password=
+# <<< [S1-T03] kết thúc
+
+# >>> [S1-T08] bắt đầu: tài khoản quản trị ban đầu
+# --- [S1-T08] Tài khoản quản trị ban đầu (chỉ dùng khi bảng accounts còn trống) ---
+admin.username=admin
+# Đặt mật khẩu của bạn ở đây (tối thiểu bằng độ dài tối thiểu bên dưới). Không có giá trị mặc định.
+admin.password=
+# <<< [S1-T08] kết thúc
+
+# >>> [S1-T12] bắt đầu: khóa tài khoản khi đăng nhập sai
+# --- [S1-T12] Khóa tài khoản khi đăng nhập sai liên tiếp (giá trị đề xuất, chờ PO xác nhận) ---
+auth.max-failed-attempts=5
+auth.lock-minutes=15
+# <<< [S1-T12] kết thúc
+
+# >>> [S1-T16] bắt đầu: quy tắc mật khẩu
+# --- [S1-T16] Quy tắc mật khẩu (giá trị đề xuất, chờ PO xác nhận) ---
+auth.min-password-length=8
+# <<< [S1-T16] kết thúc
+
+# >>> [S1-T07] bắt đầu: số vòng lặp PBKDF2
+# --- [S1-T07] Số vòng lặp PBKDF2 khi băm mật khẩu ---
+auth.pbkdf2-iterations=310000
+# <<< [S1-T07] kết thúc
