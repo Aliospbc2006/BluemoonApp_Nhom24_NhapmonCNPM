@@ -38,4 +38,15 @@ final class HouseholdFormDialog extends FormDialog {
     }
     // <<< [S1-T19][S1-T30] kết thúc
 
+    // >>> [S1-T20][S1-T31] bắt đầu: gọi service thêm hoặc sửa hộ, lỗi hiện theo từng trường
+    @Override
+    protected void save() {
+        HouseholdForm data = new HouseholdForm(apartment.getText(), owner.getText(), area.getText(), contact.getText());
+        if (existing == null) {
+            context.households.create(data);  // [S1-T20] thêm mới
+        } else {
+            context.households.update(existing.id(), data);  // [S1-T31] sửa
+        }
+    }
+    // <<< [S1-T20][S1-T31] kết thúc
 }
