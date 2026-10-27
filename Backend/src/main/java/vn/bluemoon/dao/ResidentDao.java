@@ -1,0 +1,67 @@
+package vn.bluemoon.dao;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import vn.bluemoon.model.Gender;
+import vn.bluemoon.model.Resident;
+
+/**
+ * [S1-T22][S1-T24][S1-T28][S1-T34] Truy cập bảng residents.
+ * AC-US11-03: cố ý KHÔNG có phương thức xóa nhân khẩu; rời hộ chỉ qua biến động.
+ */
+public final class ResidentDao {
+
+    // >>> [S1-T22] bắt đầu: danh sách cột của bảng residents
+    private static final String COLUMNS = "id, household_id, full_name, date_of_birth, gender, relation_to_owner, id_number";
+    // <<< [S1-T22] kết thúc
+
+
+
+    // >>> [S1-T22] bắt đầu: tìm nhân khẩu theo mã
+    public Optional<Resident> findById(Connection c, long id) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT " + COLUMNS + " FROM residents WHERE id = ?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+            }
+        }
+    }
+    // <<< [S1-T22] kết thúc
+
+
+    // >>> [S1-T22][S1-T28] bắt đầu: đọc toàn bộ nhân khẩu và ánh xạ dòng sang đối tượng
+    public List<Resident> findAll(Connection c) throws SQLException {
+        try (Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT " + COLUMNS + " FROM residents ORDER BY household_id, id")) {
+            return collect(rs);
+        }
+    }
+
+    private static List<Resident> collect(ResultSet rs) throws SQLException {
+        List<Resident> result = new ArrayList<>();
+        while (rs.next()) {
+            result.add(map(rs));
+        }
+        return result;
+    }
+
+    private static Resident map(ResultSet rs) throws SQLException {
+        return new Resident(
+                rs.getLong("id"),
+                rs.getLong("household_id"),
+                rs.getString("full_name"),
+                rs.getObject("date_of_birth", LocalDate.class),
+                Gender.valueOf(rs.getString("gender")),
+                rs.getString("relation_to_owner"),
+                rs.getString("id_number"));
+    }
+    // <<< [S1-T22][S1-T28] kết thúc
+}
