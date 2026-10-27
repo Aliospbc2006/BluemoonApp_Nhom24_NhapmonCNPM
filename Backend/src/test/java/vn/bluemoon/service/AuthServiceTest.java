@@ -136,6 +136,74 @@ class AuthServiceTest {
     }
     // <<< [S1-T13] kết thúc
 
+    // >>> [S1-T14] bắt đầu: test case AC-US02: khóa sau 5 lần sai, hết khóa, đặt lại bộ đếm
+    @Test
+    @DisplayName("AC-US02-02: sai liên tiếp N=5 lần thì khóa; đúng mật khẩu vẫn bị từ chối khi đang khóa")
+    void ac_us02_02_locks_after_n_failures_even_with_correct_password() {
+        TestApp app = TestApp.create();
+        for (int i = 1; i <= 4; i++) {
+            LoginFailedException e = assertThrows(LoginFailedException.class, () -> app.ctx.auth.login("admin", "sai"));
+            assertFalse(e.isLocked(), "Lần sai thứ " + i + " chưa được khóa");
+        }
+        assertTrue(assertThrows(LoginFailedException.class, () -> app.ctx.auth.login("admin", "sai")).isLocked());
+        LoginFailedException e = assertThrows(LoginFailedException.class,
+                () -> app.ctx.auth.login("admin", TestApp.ADMIN_PASSWORD));
+        assertTrue(e.isLocked());
+        assertTrue(app.ctx.session.current().isEmpty());
+    }
+
+    @Test
+    @DisplayName("AC-US02-02: hết thời gian khóa thì đăng nhập lại được; thời gian khóa lấy từ cấu hình")
+    void ac_us02_02_lock_expires_after_configured_duration() {
+        TestApp app = TestApp.create(Map.of("auth.max-failed-attempts", "3", "auth.lock-minutes", "10"));
+        for (int i = 0; i < 3; i++) {
+            assertThrows(LoginFailedException.class, () -> app.ctx.auth.login("admin", "sai"));
+        }
+        assertThrows(LoginFailedException.class, () -> app.ctx.auth.login("admin", TestApp.ADMIN_PASSWORD));
+        app.clock.advance(Duration.ofMinutes(9));
+        assertTrue(assertThrows(LoginFailedException.class,
+                () -> app.ctx.auth.login("admin", TestApp.ADMIN_PASSWORD)).isLocked());
+        app.clock.advance(Duration.ofMinutes(2));
+        assertEquals("admin", app.ctx.auth.login("admin", TestApp.ADMIN_PASSWORD).username());
+    }
+
+    @Test
+    @DisplayName("AC-US02-02: sau khi hết khóa, bộ đếm bắt đầu lại từ 0 (không bị khóa lại ngay ở lần sai đầu)")
+    void ac_us02_02_counter_restarts_after_lock_expiry() {
+        TestApp app = TestApp.create(Map.of("auth.max-failed-attempts", "2", "auth.lock-minutes", "5"));
+        assertThrows(LoginFailedException.class, () -> app.ctx.auth.login("admin", "sai"));
+        assertThrows(LoginFailedException.class, () -> app.ctx.auth.login("admin", "sai"));
+        app.clock.advance(Duration.ofMinutes(6));
+        assertFalse(assertThrows(LoginFailedException.class, () -> app.ctx.auth.login("admin", "sai")).isLocked());
+    }
+
+    @Test
+    @DisplayName("AC-US02-03: đăng nhập đúng thì đặt lại bộ đếm sai liên tiếp")
+    void ac_us02_03_success_resets_failure_counter() {
+        TestApp app = TestApp.create();
+        for (int i = 0; i < 4; i++) {
+            assertThrows(LoginFailedException.class, () -> app.ctx.auth.login("admin", "sai"));
+        }
+        app.ctx.auth.login("admin", TestApp.ADMIN_PASSWORD);
+        app.ctx.auth.logout();
+        int stored = app.db.read(c -> new AccountDao().findByUsername(c, "admin").orElseThrow().failedAttempts());
+        assertEquals(0, stored);
+        for (int i = 0; i < 4; i++) {
+            assertFalse(assertThrows(LoginFailedException.class, () -> app.ctx.auth.login("admin", "sai")).isLocked());
+        }
+    }
+
+    @Test
+    @DisplayName("AC-US02-02: khóa một tài khoản không ảnh hưởng tài khoản khác")
+    void ac_us02_02_lock_is_per_account() {
+        TestApp app = TestApp.create();
+        app.addAccount("thu.quy", Role.TREASURER, "MatKhau#Thuquy1");
+        for (int i = 0; i < 5; i++) {
+            assertThrows(LoginFailedException.class, () -> app.ctx.auth.login("admin", "sai"));
+        }
+        assertEquals("thu.quy", app.ctx.auth.login("thu.quy", "MatKhau#Thuquy1").username());
+    }
+    // <<< [S1-T14] kết thúc
 
     // >>> [S1-T13] bắt đầu: test tên không tồn tại không lộ thông tin
     @Test
