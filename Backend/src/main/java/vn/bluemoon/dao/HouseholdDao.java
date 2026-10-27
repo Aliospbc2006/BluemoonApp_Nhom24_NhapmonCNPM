@@ -22,6 +22,28 @@ public final class HouseholdDao {
     private static final String COLUMNS = "id, apartment_number, owner_name, area_m2, contact";
     // <<< [S1-T18] kết thúc
 
+    // >>> [S1-T20] bắt đầu: thêm hộ, báo trùng số căn hộ
+    /** [S1-T20] Thêm hộ gia đình; ném DuplicateKeyException nếu trùng số căn hộ. */
+    public long insert(Connection c, Household h) throws SQLException {
+        String sql = "INSERT INTO households (apartment_number, owner_name, area_m2, contact) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, h.apartmentNumber());
+            ps.setString(2, h.ownerName());
+            ps.setBigDecimal(3, h.areaM2());
+            ps.setString(4, h.contact());
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                keys.next();
+                return keys.getLong(1);
+            }
+        } catch (SQLException e) {
+            if (SqlErrors.isDuplicateKey(e)) {
+                throw new DuplicateKeyException("Số căn hộ đã tồn tại", e);
+            }
+            throw e;
+        }
+    }
+    // <<< [S1-T20] kết thúc
 
 
     // >>> [S1-T18] bắt đầu: tìm theo mã, tìm kiếm theo số căn hộ / tên chủ hộ, ánh xạ dòng
