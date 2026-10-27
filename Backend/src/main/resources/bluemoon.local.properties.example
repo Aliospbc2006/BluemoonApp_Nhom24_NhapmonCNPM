@@ -22,6 +22,10 @@ auth.max-failed-attempts=5
 auth.lock-minutes=15
 # <<< [S1-T12] kết thúc
 
+# >>> [S1-T16] bắt đầu: quy tắc mật khẩu
+# --- [S1-T16] Quy tắc mật khẩu (giá trị đề xuất, chờ PO xác nhận) ---
+auth.min-password-length=8
+# <<< [S1-T16] kết thúc
 
 # >>> [S1-T07] bắt đầu: số vòng lặp PBKDF2
 # --- [S1-T07] Số vòng lặp PBKDF2 khi băm mật khẩu ---
