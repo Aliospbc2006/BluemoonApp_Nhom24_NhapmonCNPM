@@ -94,6 +94,59 @@ class AuthServiceTest {
     }
     // <<< [S1-T11] kết thúc
 
+    // >>> [S1-T13] bắt đầu: test AC-US02-01: mật khẩu chỉ lưu dạng băm có muối
+    // ---------- US-02: Bảo vệ mật khẩu và khóa tài khoản ----------
+
+    @Test
+    @DisplayName("AC-US02-01: mật khẩu chỉ lưu dạng băm có muối, không có chuỗi mật khẩu đọc được trong DB")
+    void ac_us02_01_passwords_stored_only_as_salted_hash() {
+        TestApp app = TestApp.create();
+        app.addAccount("nguoi.a", Role.TREASURER, "MatKhau#Chung");
+        app.addAccount("nguoi.b", Role.TREASURER, "MatKhau#Chung");
+        List<String> dump = app.db.read(c -> {
+            java.util.ArrayList<String> rows = new java.util.ArrayList<>();
+            try (var st = c.createStatement(); var rs = st.executeQuery("SELECT * FROM accounts")) {
+                int columns = rs.getMetaData().getColumnCount();
+                while (rs.next()) {
+                    StringBuilder row = new StringBuilder();
+                    for (int i = 1; i <= columns; i++) {
+                        row.append(rs.getString(i)).append('|');
+                    }
+                    rows.add(row.toString());
+                }
+            }
+            return rows;
+        });
+        assertEquals(3, dump.size());
+        for (String row : dump) {
+            assertFalse(row.contains("MatKhau#Chung"), "Cột nào đó chứa mật khẩu đọc được");
+            assertFalse(row.contains(TestApp.ADMIN_PASSWORD), "Cột nào đó chứa mật khẩu quản trị đọc được");
+        }
+        List<String> hashes = app.db.read(c -> {
+            java.util.ArrayList<String> list = new java.util.ArrayList<>();
+            try (var st = c.createStatement();
+                 var rs = st.executeQuery("SELECT password_hash FROM accounts WHERE username LIKE 'nguoi.%'")) {
+                while (rs.next()) {
+                    list.add(rs.getString(1));
+                }
+            }
+            return list;
+        });
+        assertNotEquals(hashes.get(0), hashes.get(1), "Cùng mật khẩu nhưng muối khác nên băm phải khác");
+    }
+    // <<< [S1-T13] kết thúc
 
 
+    // >>> [S1-T13] bắt đầu: test tên không tồn tại không lộ thông tin
+    @Test
+    @DisplayName("T13: đăng nhập sai với tên không tồn tại không bị khóa và không khác biệt về thông báo")
+    void t13_unknown_usernames_never_reveal_existence() {
+        TestApp app = TestApp.create();
+        for (int i = 0; i < 8; i++) {
+            LoginFailedException e = assertThrows(LoginFailedException.class,
+                    () -> app.ctx.auth.login("khong-ton-tai", "sai"));
+            assertEquals(LoginFailedException.GENERIC_MESSAGE, e.getMessage());
+        }
+    }
+    // <<< [S1-T13] kết thúc
 }
