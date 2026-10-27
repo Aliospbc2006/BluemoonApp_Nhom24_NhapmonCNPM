@@ -85,6 +85,20 @@ public final class AccountDao {
     }
     // <<< [S1-T06] kết thúc
 
+    // >>> [S1-T16] bắt đầu: đổi mật khẩu
+    /** [S1-T16] Đặt mật khẩu mới và xóa trạng thái đăng nhập sai. */
+    public void updatePassword(Connection c, long id, PasswordHash password) throws SQLException {
+        String sql = "UPDATE accounts SET password_salt = ?, password_hash = ?, password_iterations = ?,"
+                + " failed_attempts = 0, locked_until = NULL WHERE id = ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, password.salt());
+            ps.setString(2, password.hash());
+            ps.setInt(3, password.iterations());
+            ps.setLong(4, id);
+            ps.executeUpdate();
+        }
+    }
+    // <<< [S1-T16] kết thúc
 
 
     // >>> [S1-T12] bắt đầu: đếm đăng nhập sai, khóa và mở khóa tài khoản

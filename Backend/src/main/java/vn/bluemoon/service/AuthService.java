@@ -116,4 +116,35 @@ public final class AuthService {
     }
     // <<< [S1-T10] kết thúc
 
+    // >>> [S1-T16] bắt đầu: changePassword: kiểm tra mật khẩu hiện tại, quy tắc mật khẩu mới, cập nhật bản băm
+    /**
+     * [S1-T16] AC-US03: mật khẩu hiện tại sai bị từ chối; mật khẩu mới không khớp xác nhận hoặc vi phạm quy tắc bị
+     * từ chối kèm thông báo rõ ràng theo từng trường.
+     */
+    public void changePassword(String currentPassword, String newPassword, String confirmPassword) {
+        Session session = context.requireLogin();
+        Errors errors = new Errors();
+        if (currentPassword == null || currentPassword.isEmpty()) {
+            errors.add("currentPassword", "Vui lòng nhập mật khẩu hiện tại.");
+        }
+        PasswordRules.check(newPassword, policy.minPasswordLength(), "newPassword", errors);
+        if (newPassword != null && !newPassword.equals(confirmPassword)) {
+            errors.add("confirmPassword", "Mật khẩu xác nhận không khớp.");
+        }
+        if (newPassword != null && newPassword.equals(currentPassword)) {
+            errors.add("newPassword", "Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+        db.inTransaction(connection -> {
+            Account account = accounts.findById(connection, session.accountId())
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản."));
+            if (currentPassword != null && !currentPassword.isEmpty()
+                    && !hasher.verify(currentPassword, account.password())) {
+                errors.add("currentPassword", "Mật khẩu hiện tại không đúng.");
+            }
+            errors.throwIfAny();
+            accounts.updatePassword(connection, account.id(), hasher.hash(newPassword));
+            return null;
+        });
+    }
+    // <<< [S1-T16] kết thúc
 }
