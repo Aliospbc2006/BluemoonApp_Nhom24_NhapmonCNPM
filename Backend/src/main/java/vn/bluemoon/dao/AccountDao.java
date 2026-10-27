@@ -87,6 +87,41 @@ public final class AccountDao {
 
 
 
+    // >>> [S1-T12] bắt đầu: đếm đăng nhập sai, khóa và mở khóa tài khoản
+    /** [S1-T12] Tăng bộ đếm đăng nhập sai liên tiếp và trả về giá trị mới. */
+    public int incrementFailedAttempts(Connection c, long id) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "UPDATE accounts SET failed_attempts = failed_attempts + 1 WHERE id = ?")) {
+            ps.setLong(1, id);
+            ps.executeUpdate();
+        }
+        try (PreparedStatement ps = c.prepareStatement("SELECT failed_attempts FROM accounts WHERE id = ?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    /** [S1-T12] Khóa tài khoản đến thời điểm {@code until}. */
+    public void lock(Connection c, long id, LocalDateTime until) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("UPDATE accounts SET locked_until = ? WHERE id = ?")) {
+            ps.setObject(1, until);
+            ps.setLong(2, id);
+            ps.executeUpdate();
+        }
+    }
+
+    /** [S1-T12] AC-US02-03: đăng nhập đúng thì đặt lại bộ đếm và gỡ khóa. */
+    public void clearFailures(Connection c, long id) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "UPDATE accounts SET failed_attempts = 0, locked_until = NULL WHERE id = ?")) {
+            ps.setLong(1, id);
+            ps.executeUpdate();
+        }
+    }
+    // <<< [S1-T12] kết thúc
 
     // >>> [S1-T06] bắt đầu: ánh xạ dòng bảng sang Account
     private static Account map(ResultSet rs) throws SQLException {
