@@ -1,0 +1,62 @@
+package vn.bluemoon.ui;
+
+import java.awt.Window;
+import java.time.LocalDate;
+
+import javax.swing.JComboBox;
+import javax.swing.JTextField;
+
+import vn.bluemoon.app.AppContext;
+import vn.bluemoon.model.Gender;
+import vn.bluemoon.model.MovementType;
+import vn.bluemoon.model.Resident;
+import vn.bluemoon.service.InputParsers;
+import vn.bluemoon.service.MovementForm;
+import vn.bluemoon.service.ResidentForm;
+
+/**
+ * [S1-T23] Form thêm nhân khẩu (họ tên, ngày sinh, giới tính, quan hệ với chủ hộ, số CCCD tùy chọn).
+ * [S1-T33] Cùng form dùng để sửa nhân khẩu.
+ * [S1-T38] Chế độ "chuyển đến / sinh": thêm người mới kèm loại biến động, ngày hiệu lực, ghi chú.
+ * Kiểm tra và lỗi theo trường do ResidentService / MovementService thực hiện ([S1-T24][S1-T34][S1-T39]).
+ */
+final class ResidentFormDialog extends FormDialog {
+
+    // >>> [S1-T23][S1-T33][S1-T38] bắt đầu: các ô nhập nhân khẩu và khung form
+    private final AppContext context;
+    private final long householdId;
+    private final Resident existing;
+    private final boolean arrival;
+    private final JTextField fullName = new JTextField(24);
+    private final JTextField dateOfBirth = new JTextField(24);
+    private final JComboBox<Gender> gender = new JComboBox<>(Gender.values());
+    private final JTextField relation = new JTextField(24);
+    private final JTextField idNumber = new JTextField(24);
+    private JComboBox<MovementType> movementType;
+    private JTextField effectiveDate;
+    private JTextField note;
+
+    /**
+     * @param existing nhân khẩu cần sửa, hoặc null để thêm mới
+     * @param arrival  true để thêm người mới bằng biến động chuyển đến / sinh
+     */
+    ResidentFormDialog(Window owner, AppContext context, long householdId, Resident existing, boolean arrival) {
+        super(owner, existing != null ? "Sửa nhân khẩu" : arrival ? "Chuyển đến / sinh (thêm người mới)" : "Thêm nhân khẩu");
+        this.context = context;
+        this.householdId = householdId;
+        this.existing = existing;
+        this.arrival = arrival;
+
+        form.addField("fullName", "Họ tên *", fullName);
+        form.addField("dateOfBirth", "Ngày sinh (dd/MM/yyyy) *", dateOfBirth);
+        gender.setSelectedIndex(-1);
+        form.addField("gender", "Giới tính *", gender);
+        form.addField("relationToOwner", "Quan hệ với chủ hộ *", relation);
+        form.addField("idNumber", "Số CCCD/CMND (tùy chọn)", idNumber);
+        // <<< [S1-T23][S1-T33][S1-T38] kết thúc
+        // >>> [S1-T23][S1-T33][S1-T38] bắt đầu: dựng nút Lưu / Hủy
+        build("Lưu");
+    }
+    // <<< [S1-T23][S1-T33][S1-T38] kết thúc
+
+}
