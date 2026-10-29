@@ -23,6 +23,26 @@ public final class ResidentDao {
     private static final String COLUMNS = "id, household_id, full_name, date_of_birth, gender, relation_to_owner, id_number";
     // <<< [S1-T22] kết thúc
 
+    // >>> [S1-T24] bắt đầu: thêm nhân khẩu
+    /** [S1-T24] Thêm nhân khẩu. */
+    public long insert(Connection c, Resident r) throws SQLException {
+        String sql = "INSERT INTO residents (household_id, full_name, date_of_birth, gender, relation_to_owner,"
+                + " id_number) VALUES (?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, r.householdId());
+            ps.setString(2, r.fullName());
+            ps.setObject(3, r.dateOfBirth());
+            ps.setString(4, r.gender().name());
+            ps.setString(5, r.relationToOwner());
+            ps.setString(6, r.idNumber());
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                keys.next();
+                return keys.getLong(1);
+            }
+        }
+    }
+    // <<< [S1-T24] kết thúc
 
 
     // >>> [S1-T22] bắt đầu: tìm nhân khẩu theo mã

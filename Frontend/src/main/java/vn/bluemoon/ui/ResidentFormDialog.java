@@ -59,4 +59,19 @@ final class ResidentFormDialog extends FormDialog {
     }
     // <<< [S1-T23][S1-T33][S1-T38] kết thúc
 
+    // >>> [S1-T24][S1-T34][S1-T39] bắt đầu: gọi service thêm, sửa hoặc chuyển đến / sinh
+    @Override
+    protected void save() {
+        ResidentForm data = new ResidentForm(fullName.getText(), dateOfBirth.getText(), (Gender) gender.getSelectedItem(),
+                relation.getText(), idNumber.getText());
+        if (existing != null) {
+            context.residents.update(existing.id(), data);  // [S1-T34] sửa
+        } else if (arrival) {
+            context.movements.recordArrival(householdId, data,  // [S1-T39] chuyển đến / sinh
+                    new MovementForm((MovementType) movementType.getSelectedItem(), effectiveDate.getText(), note.getText()));
+        } else {
+            context.residents.add(householdId, data);  // [S1-T24] thêm
+        }
+    }
+    // <<< [S1-T24][S1-T34][S1-T39] kết thúc
 }
