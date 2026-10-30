@@ -14,12 +14,39 @@ import java.util.regex.Pattern;
  */
 public final class InputParsers {
 
+    // >>> [S1-T24][S1-T39][S1-T43] bắt đầu: định dạng ngày dd/MM/yyyy chặt chẽ và ngày sớm nhất
+    public static final DateTimeFormatter DATE =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+
+    /** Ngày sớm nhất chấp nhận được (chặn lỗi gõ nhầm năm). */
+    public static final LocalDate EARLIEST_DATE = LocalDate.of(1900, 1, 1);
+    // <<< [S1-T24][S1-T39][S1-T43] kết thúc
 
     // >>> [S1-T20] bắt đầu: hằng số kiểm tra diện tích
     private static final Pattern DECIMAL = Pattern.compile("[0-9]+([.][0-9]+)?");
     private static final BigDecimal MAX_AREA = new BigDecimal("10000");
     // <<< [S1-T20] kết thúc
 
+    // >>> [S1-T24][S1-T39][S1-T43] bắt đầu: format() và parseDate()
+    private InputParsers() {
+    }
+
+    public static String format(LocalDate date) {
+        return DATE.format(date);
+    }
+
+    /** Trả về rỗng nếu không đọc được. */
+    public static Optional<LocalDate> parseDate(String text) {
+        if (text == null || text.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(LocalDate.parse(text.trim(), DATE));
+        } catch (DateTimeParseException e) {
+            return Optional.empty();
+        }
+    }
+    // <<< [S1-T24][S1-T39][S1-T43] kết thúc
 
     // >>> [S1-T20] bắt đầu: parseArea: diện tích dương, tối đa 2 chữ số thập phân, chấp nhận dấu phẩy
     /**
@@ -60,6 +87,25 @@ public final class InputParsers {
     }
     // <<< [S1-T20] kết thúc
 
+    // >>> [S1-T24][S1-T39][S1-T43] bắt đầu: requireDate: ngày bắt buộc, đúng định dạng, không trước 1900 (ngày sinh, ngày hiệu lực, ngày tạm trú)
+    /** Ngày bắt buộc, đúng định dạng và không sớm hơn {@link #EARLIEST_DATE}. */
+    static LocalDate requireDate(String text, String field, String label, Errors errors) {
+        if (text == null || text.isBlank()) {
+            errors.add(field, label + " là bắt buộc.");
+            return null;
+        }
+        Optional<LocalDate> date = parseDate(text);
+        if (date.isEmpty()) {
+            errors.add(field, label + " không hợp lệ, hãy nhập theo dạng dd/MM/yyyy.");
+            return null;
+        }
+        if (date.get().isBefore(EARLIEST_DATE)) {
+            errors.add(field, label + " không được trước năm 1900.");
+            return null;
+        }
+        return date.get();
+    }
+    // <<< [S1-T24][S1-T39][S1-T43] kết thúc
 
     // >>> [S1-T20][S1-T24][S1-T43] bắt đầu: requireText: chuỗi bắt buộc có giới hạn độ dài (chủ hộ, họ tên, lý do)
     /** Chuỗi bắt buộc, cắt khoảng trắng hai đầu, không dài quá {@code max}. */

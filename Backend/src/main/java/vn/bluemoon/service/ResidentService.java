@@ -1,0 +1,65 @@
+package vn.bluemoon.service;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import vn.bluemoon.dao.HouseholdDao;
+import vn.bluemoon.dao.MovementDao;
+import vn.bluemoon.dao.ResidentDao;
+import vn.bluemoon.dao.TemporaryPeriodDao;
+import vn.bluemoon.db.Database;
+import vn.bluemoon.model.Household;
+import vn.bluemoon.model.Resident;
+
+/**
+ * Nghiệp vụ nhân khẩu.
+ * [S1-T24] add: kiểm tra và lưu nhân khẩu vào một hộ (AC-US10).
+ * [S1-T34] update: sửa thông tin nhân khẩu (AC-US11). Cố ý KHÔNG có hàm xóa: nhân khẩu rời đi chỉ qua biến động
+ * (AC-US11-03), vẫn nằm trong lịch sử.
+ * [S1-T47] Kiểm tra quyền qua SessionContext.
+ */
+public final class ResidentService {
+
+    // >>> [S1-T24][S1-T34][S1-T47] bắt đầu: thành phần phụ thuộc và SessionContext dùng để kiểm tra quyền
+    private final Database db;
+    private final ResidentDao residents;
+    private final HouseholdDao households;
+    private final ResidentViewBuilder views;
+    private final SessionContext context;
+    private final Clock clock;
+
+    public ResidentService(Database db, ResidentDao residents, HouseholdDao households, MovementDao movements,
+                           TemporaryPeriodDao periods, SessionContext context, Clock clock) {
+        this.db = db;
+        this.residents = residents;
+        this.households = households;
+        this.views = new ResidentViewBuilder(residents, movements, periods);
+        this.context = context;
+        this.clock = clock;
+    }
+    // <<< [S1-T24][S1-T34][S1-T47] kết thúc
+
+    // >>> [S1-T24] bắt đầu: thêm nhân khẩu vào hộ
+    /** [S1-T24] Thêm nhân khẩu vào hộ. */
+    public Resident add(long householdId, ResidentForm form) {
+        context.require(Permission.RESIDENT_EDIT);
+        Errors errors = new Errors();
+        Resident candidate = ResidentValidator.validate(0, householdId, form, LocalDate.now(clock), errors);
+        errors.throwIfAny();
+        return db.inTransaction(c -> {
+            households.findById(c, householdId).orElseThrow(() -> new NotFoundException("Không tìm thấy hộ gia đình."));
+            long id = residents.insert(c, candidate);
+            return new Resident(id, householdId, candidate.fullName(), candidate.dateOfBirth(), candidate.gender(),
+                    candidate.relationToOwner(), candidate.idNumber());
+        });
+    }
+    // <<< [S1-T24] kết thúc
+
+
+
+
+}
