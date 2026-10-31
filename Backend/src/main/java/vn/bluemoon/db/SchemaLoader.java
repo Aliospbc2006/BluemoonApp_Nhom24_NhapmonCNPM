@@ -27,6 +27,10 @@ public final class SchemaLoader {
             "05_tam_tru_tam_vang.sql");  // [S1-T41]
             // <<< [S1-T03] kết thúc
 
+    // >>> [S1-T26] bắt đầu: hằng số tên script dữ liệu giả
+    /** [S1-T26] Script dữ liệu giả để trình diễn. */
+    public static final String DEMO_SCRIPT = "90_du_lieu_gia.sql";
+    // <<< [S1-T26] kết thúc
 
     // >>> [S1-T03] bắt đầu: createSchema: chạy lần lượt các script tạo bảng
     private SchemaLoader() {
@@ -39,6 +43,22 @@ public final class SchemaLoader {
     }
     // <<< [S1-T03] kết thúc
 
+    // >>> [S1-T26] bắt đầu: loadDemoData: nạp dữ liệu giả, từ chối nếu đã có hộ
+    /** [S1-T26] Nạp dữ liệu giả; từ chối nếu đã có hộ gia đình để không nhân đôi dữ liệu. */
+    public static void loadDemoData(Database db) {
+        boolean hasHouseholds = db.read(connection -> {
+            try (Statement st = connection.createStatement();
+                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM households")) {
+                rs.next();
+                return rs.getLong(1) > 0;
+            }
+        });
+        if (hasHouseholds) {
+            throw new IllegalStateException("Đã có dữ liệu hộ gia đình, không nạp dữ liệu giả để tránh trùng lặp.");
+        }
+        run(db, DEMO_SCRIPT);
+    }
+    // <<< [S1-T26] kết thúc
 
     // >>> [S1-T03] bắt đầu: chạy script trong một giao dịch, tách câu lệnh, đọc script từ /db
     private static void run(Database db, String script) {

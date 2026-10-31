@@ -89,4 +89,33 @@ class SchemaAndSeedTest {
     }
     // <<< [S1-T03][S1-T08][S1-T13] kết thúc
 
+    // >>> [S1-T26] bắt đầu: kiểm thử nạp dữ liệu giả
+    @Test
+    @DisplayName("T26: nạp dữ liệu giả thành công; nạp lần hai bị từ chối để không nhân đôi")
+    void demo_data_loads_once() {
+        TestApp app = TestApp.create();
+        SchemaLoader.loadDemoData(app.db);
+        assertEquals(5, app.countRows("households"));
+        assertEquals(10, app.countRows("residents"));
+        assertEquals(3, app.countRows("movements"));
+        assertEquals(2, app.countRows("temporary_periods"));
+        assertThrows(IllegalStateException.class, () -> SchemaLoader.loadDemoData(app.db));
+    }
+
+    @Test
+    @DisplayName("T26: trạng thái trong dữ liệu giả đúng theo ngày (người chuyển đi, người sắp chuyển đi, tạm vắng hết hạn)")
+    void demo_data_statuses_follow_dates() {
+        TestApp app = TestApp.create();
+        SchemaLoader.loadDemoData(app.db);
+        app.loginAdmin();
+        var rows = app.ctx.residents.listAll("");
+        var byName = new java.util.HashMap<String, vn.bluemoon.service.ResidentView>();
+        rows.forEach(r -> byName.put(r.view().resident().fullName(), r.view()));
+        assertEquals("Đã rời đi", byName.get("Trần Văn Thử").status().toString());
+        assertEquals("Đang cư trú", byName.get("Lê Văn Con Giả").status().toString());
+        assertTrue(byName.get("Lê Thị Mẫu").hasExpiredPeriod());
+        app.clock.advanceDays(60);
+        assertEquals("Đã rời đi", app.ctx.residents.listAll("Con Giả").get(0).view().status().toString());
+    }
+    // <<< [S1-T26] kết thúc
 }
