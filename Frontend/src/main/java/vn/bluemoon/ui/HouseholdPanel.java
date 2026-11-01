@@ -100,6 +100,19 @@ final class HouseholdPanel extends JPanel implements Reloadable {
     }
     // <<< [S1-T19] kết thúc
 
+    // >>> [S1-T30] bắt đầu: nút Sửa mở form với hộ đã chọn
+    private void editHousehold() {
+        Household household = selected();
+        if (household == null) {
+            return;
+        }
+        FormDialog dialog = new HouseholdFormDialog(SwingUtilities.getWindowAncestor(this), context, household);
+        dialog.setVisible(true);
+        if (dialog.wasSaved()) {
+            reload();
+        }
+    }
+    // <<< [S1-T30] kết thúc
 
     // >>> [S1-T27] bắt đầu: nút Chi tiết mở màn hình chi tiết hộ
     private void showDetail() {
