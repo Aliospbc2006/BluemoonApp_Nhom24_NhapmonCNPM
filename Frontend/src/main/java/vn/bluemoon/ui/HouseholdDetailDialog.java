@@ -1,0 +1,45 @@
+package vn.bluemoon.ui;
+
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.Window;
+
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+
+import vn.bluemoon.app.AppContext;
+import vn.bluemoon.service.HouseholdDetail;
+import vn.bluemoon.service.ResidentRow;
+
+/**
+ * [S1-T27] Màn hình chi tiết hộ: thông tin hộ và danh sách nhân khẩu với trạng thái (AC-US07-01).
+ * Hộ chưa có nhân khẩu hiển thị thông báo "Chưa có nhân khẩu nào." thay vì lỗi (AC-US07-02).
+ * Dữ liệu lấy từ HouseholdService.getDetail ([S1-T28]).
+ */
+final class HouseholdDetailDialog extends JDialog {
+
+    // >>> [S1-T27] bắt đầu: hộp thoại chi tiết hộ, bố cục
+    HouseholdDetailDialog(Window owner, AppContext context, long householdId) {
+        super(owner, "Chi tiết hộ gia đình", ModalityType.APPLICATION_MODAL);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+
+        JLabel info = new JLabel(" ");
+        info.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        // <<< [S1-T27] kết thúc
+
+        // >>> [S1-T27] bắt đầu: nút Đóng và lắp bố cục
+        JButton close = new JButton("Đóng");
+        close.addActionListener(e -> dispose());
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottom.add(close);
+
+        getContentPane().add(info, BorderLayout.NORTH);
+        getContentPane().add(residents, BorderLayout.CENTER);
+        getContentPane().add(bottom, BorderLayout.SOUTH);
+        setSize(900, 480);
+        setLocationRelativeTo(owner);
+    }
+    // <<< [S1-T27] kết thúc
+}
