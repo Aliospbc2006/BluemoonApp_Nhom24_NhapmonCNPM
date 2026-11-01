@@ -59,6 +59,23 @@ public final class HouseholdService {
     }
     // <<< [S1-T20] kết thúc
 
+    // >>> [S1-T31] bắt đầu: sửa hộ gia đình, dữ liệu sai thì giữ nguyên bản gốc
+    /** [S1-T31] Sửa hộ gia đình. */
+    public Household update(long id, HouseholdForm form) {
+        context.require(Permission.HOUSEHOLD_EDIT);
+        Household household = validate(id, form);
+        try {
+            db.inTransaction(c -> {
+                households.findById(c, id).orElseThrow(() -> new NotFoundException("Không tìm thấy hộ gia đình."));
+                households.update(c, household);
+                return null;
+            });
+            return household;
+        } catch (DuplicateKeyException e) {
+            throw duplicate(household.apartmentNumber());
+        }
+    }
+    // <<< [S1-T31] kết thúc
 
 
     // >>> [S1-T28] bắt đầu: chi tiết hộ kèm danh sách nhân khẩu

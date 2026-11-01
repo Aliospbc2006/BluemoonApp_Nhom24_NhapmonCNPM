@@ -45,6 +45,26 @@ public final class HouseholdDao {
     }
     // <<< [S1-T20] kết thúc
 
+    // >>> [S1-T31] bắt đầu: cập nhật hộ, báo trùng số căn hộ
+    /** [S1-T31] Cập nhật hộ gia đình; ném DuplicateKeyException nếu số căn hộ mới trùng hộ khác. */
+    public void update(Connection c, Household h) throws SQLException {
+        String sql = "UPDATE households SET apartment_number = ?, owner_name = ?, area_m2 = ?, contact = ?,"
+                + " updated_at = CURRENT_TIMESTAMP WHERE id = ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, h.apartmentNumber());
+            ps.setString(2, h.ownerName());
+            ps.setBigDecimal(3, h.areaM2());
+            ps.setString(4, h.contact());
+            ps.setLong(5, h.id());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            if (SqlErrors.isDuplicateKey(e)) {
+                throw new DuplicateKeyException("Số căn hộ đã tồn tại", e);
+            }
+            throw e;
+        }
+    }
+    // <<< [S1-T31] kết thúc
 
     // >>> [S1-T18] bắt đầu: tìm theo mã, tìm kiếm theo số căn hộ / tên chủ hộ, ánh xạ dòng
     public Optional<Household> findById(Connection c, long id) throws SQLException {
