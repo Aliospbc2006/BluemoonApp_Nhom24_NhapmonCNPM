@@ -28,6 +28,23 @@ final class HouseholdDetailDialog extends JDialog {
         JLabel info = new JLabel(" ");
         info.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
         // <<< [S1-T27] kết thúc
+        // >>> [S1-T28] bắt đầu: tải chi tiết hộ từ service và danh sách nhân khẩu
+        try {
+            HouseholdDetail detail = context.households.getDetail(householdId);
+            info.setText("<html><b>Căn hộ " + Ui.html(detail.household().apartmentNumber()) + "</b> &nbsp;|&nbsp; Chủ hộ: "
+                    + Ui.html(detail.household().ownerName()) + " &nbsp;|&nbsp; Diện tích: "
+                    + detail.household().areaM2().toPlainString() + " m² &nbsp;|&nbsp; Liên hệ: "
+                    + Ui.html(detail.household().contact()) + "</html>");
+        } catch (RuntimeException e) {
+            Ui.showError(owner, e);
+        }
+
+        ResidentTablePanel residents = new ResidentTablePanel(context, () -> {
+            HouseholdDetail detail = context.households.getDetail(householdId);
+            String apartment = detail.household().apartmentNumber();
+            return detail.residents().stream().map(v -> new ResidentRow(v, apartment)).toList();
+        }, householdId);
+        // <<< [S1-T28] kết thúc
 
         // >>> [S1-T27] bắt đầu: nút Đóng và lắp bố cục
         JButton close = new JButton("Đóng");

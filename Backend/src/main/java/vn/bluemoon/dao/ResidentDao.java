@@ -56,6 +56,18 @@ public final class ResidentDao {
     }
     // <<< [S1-T22] kết thúc
 
+    // >>> [S1-T28] bắt đầu: nhân khẩu của một hộ (cho màn hình chi tiết hộ)
+    /** [S1-T28] Nhân khẩu của một hộ (kể cả đã rời đi, vì vẫn nằm trong lịch sử). */
+    public List<Resident> findByHousehold(Connection c, long householdId) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT " + COLUMNS + " FROM residents WHERE household_id = ? ORDER BY id")) {
+            ps.setLong(1, householdId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return collect(rs);
+            }
+        }
+    }
+    // <<< [S1-T28] kết thúc
 
     // >>> [S1-T22][S1-T28] bắt đầu: đọc toàn bộ nhân khẩu và ánh xạ dòng sang đối tượng
     public List<Resident> findAll(Connection c) throws SQLException {
