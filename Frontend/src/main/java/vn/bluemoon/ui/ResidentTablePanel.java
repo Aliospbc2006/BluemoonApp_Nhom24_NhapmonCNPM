@@ -78,6 +78,31 @@ final class ResidentTablePanel extends JPanel implements Reloadable {
     // <<< [S1-T27] kết thúc
 
 
+    // >>> [S1-T28] bắt đầu: tải lại danh sách từ service
+    /** [S1-T28] Tải lại danh sách từ service. */
+    @Override
+    public void reload() {
+        try {
+            rows = loader.get();
+        } catch (RuntimeException e) {
+            rows = List.of();
+            Ui.showError(this, e);
+        }
+        model.setRowCount(0);
+        for (ResidentRow row : rows) {
+            Resident r = row.view().resident();
+            model.addRow(new Object[] {
+                    row.apartmentNumber(),
+                    r.fullName(),
+                    InputParsers.format(r.dateOfBirth()),
+                    r.gender().toString(),
+                    r.relationToOwner(),
+                    row.view().status().toString(),
+                    periodText(row.view().periods())});
+        }
+        emptyLabel.setVisible(rows.isEmpty());
+    }
+    // <<< [S1-T28] kết thúc
 
 
 

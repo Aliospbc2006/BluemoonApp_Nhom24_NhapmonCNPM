@@ -61,5 +61,13 @@ public final class ResidentService {
 
 
 
+    // >>> [S1-T28] bắt đầu: nhân khẩu của một hộ kèm trạng thái, biến động, tạm trú/vắng
+    /** [S1-T28] Nhân khẩu của một hộ kèm trạng thái, biến động và tạm trú/vắng. */
+    public List<ResidentView> listByHousehold(long householdId) {
+        context.require(Permission.RESIDENT_VIEW);
+        LocalDate today = LocalDate.now(clock);
+        return db.read(c -> views.forHousehold(c, householdId, today));
+    }
+    // <<< [S1-T28] kết thúc
 
 }

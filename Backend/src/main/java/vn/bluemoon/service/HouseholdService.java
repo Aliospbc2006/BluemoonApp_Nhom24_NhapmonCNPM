@@ -61,6 +61,18 @@ public final class HouseholdService {
 
 
 
+    // >>> [S1-T28] bắt đầu: chi tiết hộ kèm danh sách nhân khẩu
+    /** [S1-T28] AC-US07: chi tiết hộ + nhân khẩu; hộ chưa có nhân khẩu trả về danh sách rỗng (không phải lỗi). */
+    public HouseholdDetail getDetail(long id) {
+        context.require(Permission.HOUSEHOLD_VIEW);
+        LocalDate today = LocalDate.now(clock);
+        return db.read(c -> {
+            Household household = households.findById(c, id)
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy hộ gia đình."));
+            return new HouseholdDetail(household, views.forHousehold(c, id, today));
+        });
+    }
+    // <<< [S1-T28] kết thúc
 
     // >>> [S1-T20][S1-T31] bắt đầu: báo trùng số căn hộ và kiểm tra dữ liệu form dùng chung cho thêm và sửa
     private static ValidationException duplicate(String apartment) {
