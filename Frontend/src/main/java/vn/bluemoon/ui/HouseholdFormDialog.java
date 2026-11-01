@@ -33,6 +33,14 @@ final class HouseholdFormDialog extends FormDialog {
         form.addField("area", "Diện tích (m²) *", area);
         form.addField("contact", "Liên hệ (điện thoại) *", contact);
         // <<< [S1-T19][S1-T30] kết thúc
+        // >>> [S1-T30] bắt đầu: điền sẵn dữ liệu khi sửa hộ
+        if (existing != null) {
+            apartment.setText(existing.apartmentNumber());
+            this.owner.setText(existing.ownerName());
+            area.setText(existing.areaM2().toPlainString());
+            contact.setText(existing.contact());
+        }
+        // <<< [S1-T30] kết thúc
         // >>> [S1-T19][S1-T30] bắt đầu: dựng nút Lưu / Hủy
         build("Lưu");
     }
