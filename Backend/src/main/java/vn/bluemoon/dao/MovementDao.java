@@ -17,8 +17,24 @@ import vn.bluemoon.model.MovementType;
  */
 public final class MovementDao {
 
+    // >>> [S1-T37] bắt đầu: cột và thứ tự đọc biến động
+    private static final String COLUMNS = "m.id, m.resident_id, m.movement_type, m.effective_date, m.note, m.recorded_by";
+    private static final String ORDER = " ORDER BY m.effective_date, m.id";
+    // <<< [S1-T37] kết thúc
 
 
+    // >>> [S1-T37] bắt đầu: lịch sử biến động của một nhân khẩu
+    /** Lịch sử biến động của một nhân khẩu, theo ngày hiệu lực tăng dần. */
+    public List<Movement> findByResident(Connection c, long residentId) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT " + COLUMNS + " FROM movements m WHERE m.resident_id = ?" + ORDER)) {
+            ps.setLong(1, residentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return collect(rs);
+            }
+        }
+    }
+    // <<< [S1-T37] kết thúc
 
     // >>> [S1-T28] bắt đầu: biến động của mọi nhân khẩu trong một hộ
     /** [S1-T28] Biến động của mọi nhân khẩu trong một hộ. */
@@ -33,4 +49,26 @@ public final class MovementDao {
     }
     // <<< [S1-T28] kết thúc
 
+    // >>> [S1-T37] bắt đầu: đọc toàn bộ biến động và ánh xạ dòng
+    public List<Movement> findAll(Connection c) throws SQLException {
+        try (Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT " + COLUMNS + " FROM movements m" + ORDER)) {
+            return collect(rs);
+        }
+    }
+
+    private static List<Movement> collect(ResultSet rs) throws SQLException {
+        List<Movement> result = new ArrayList<>();
+        while (rs.next()) {
+            result.add(new Movement(
+                    rs.getLong("id"),
+                    rs.getLong("resident_id"),
+                    MovementType.valueOf(rs.getString("movement_type")),
+                    rs.getObject("effective_date", LocalDate.class),
+                    rs.getString("note"),
+                    rs.getString("recorded_by")));
+        }
+        return result;
+    }
+    // <<< [S1-T37] kết thúc
 }
