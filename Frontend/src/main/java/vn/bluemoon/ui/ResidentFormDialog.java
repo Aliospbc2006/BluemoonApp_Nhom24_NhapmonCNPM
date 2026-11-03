@@ -54,6 +54,15 @@ final class ResidentFormDialog extends FormDialog {
         form.addField("relationToOwner", "Quan hệ với chủ hộ *", relation);
         form.addField("idNumber", "Số CCCD/CMND (tùy chọn)", idNumber);
         // <<< [S1-T23][S1-T33][S1-T38] kết thúc
+        // >>> [S1-T33] bắt đầu: điền sẵn dữ liệu khi sửa nhân khẩu
+        if (existing != null) {
+            fullName.setText(existing.fullName());
+            dateOfBirth.setText(InputParsers.format(existing.dateOfBirth()));
+            gender.setSelectedItem(existing.gender());
+            relation.setText(existing.relationToOwner());
+            idNumber.setText(existing.idNumber() == null ? "" : existing.idNumber());
+        }
+        // <<< [S1-T33] kết thúc
         // >>> [S1-T23][S1-T33][S1-T38] bắt đầu: dựng nút Lưu / Hủy
         build("Lưu");
     }
