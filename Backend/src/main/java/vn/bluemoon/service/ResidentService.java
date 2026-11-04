@@ -59,6 +59,22 @@ public final class ResidentService {
     }
     // <<< [S1-T24] kết thúc
 
+    // >>> [S1-T34] bắt đầu: sửa nhân khẩu (không có hàm xóa)
+    /** [S1-T34] Sửa nhân khẩu. Dữ liệu sai thì giữ nguyên bản gốc. Không đổi hộ, không đổi trạng thái cư trú. */
+    public Resident update(long residentId, ResidentForm form) {
+        context.require(Permission.RESIDENT_EDIT);
+        Errors errors = new Errors();
+        LocalDate today = LocalDate.now(clock);
+        return db.inTransaction(c -> {
+            Resident existing = residents.findById(c, residentId)
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu."));
+            Resident updated = ResidentValidator.validate(residentId, existing.householdId(), form, today, errors);
+            errors.throwIfAny();
+            residents.update(c, updated);
+            return updated;
+        });
+    }
+    // <<< [S1-T34] kết thúc
 
 
     // >>> [S1-T28] bắt đầu: nhân khẩu của một hộ kèm trạng thái, biến động, tạm trú/vắng

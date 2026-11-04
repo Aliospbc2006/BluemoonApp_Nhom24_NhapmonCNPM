@@ -44,6 +44,22 @@ public final class ResidentDao {
     }
     // <<< [S1-T24] kết thúc
 
+    // >>> [S1-T34] bắt đầu: cập nhật thông tin nhân khẩu
+    /** [S1-T34] Cập nhật thông tin nhân khẩu (không đổi hộ, không đổi trạng thái). */
+    public void update(Connection c, Resident r) throws SQLException {
+        String sql = "UPDATE residents SET full_name = ?, date_of_birth = ?, gender = ?, relation_to_owner = ?,"
+                + " id_number = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, r.fullName());
+            ps.setObject(2, r.dateOfBirth());
+            ps.setString(3, r.gender().name());
+            ps.setString(4, r.relationToOwner());
+            ps.setString(5, r.idNumber());
+            ps.setLong(6, r.id());
+            ps.executeUpdate();
+        }
+    }
+    // <<< [S1-T34] kết thúc
 
     // >>> [S1-T22] bắt đầu: tìm nhân khẩu theo mã
     public Optional<Resident> findById(Connection c, long id) throws SQLException {
