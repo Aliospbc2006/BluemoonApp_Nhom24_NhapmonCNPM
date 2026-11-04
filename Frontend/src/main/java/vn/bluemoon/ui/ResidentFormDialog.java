@@ -54,6 +54,18 @@ final class ResidentFormDialog extends FormDialog {
         form.addField("relationToOwner", "Quan hệ với chủ hộ *", relation);
         form.addField("idNumber", "Số CCCD/CMND (tùy chọn)", idNumber);
         // <<< [S1-T23][S1-T33][S1-T38] kết thúc
+        // >>> [S1-T38] bắt đầu: thêm trường biến động khi chuyển đến / sinh
+        if (arrival) {
+            movementType = new JComboBox<>(new MovementType[] {MovementType.ARRIVE, MovementType.BIRTH});
+            movementType.setSelectedIndex(-1);
+            effectiveDate = new JTextField(24);
+            note = new JTextField(24);
+            form.addField("type", "Loại biến động *", movementType);
+            form.addField("effectiveDate", "Ngày hiệu lực (dd/MM/yyyy) *", effectiveDate);
+            form.addField("note", "Ghi chú", note);
+            effectiveDate.setText(InputParsers.format(LocalDate.now(context.clock)));
+        }
+        // <<< [S1-T38] kết thúc
         // >>> [S1-T33] bắt đầu: điền sẵn dữ liệu khi sửa nhân khẩu
         if (existing != null) {
             fullName.setText(existing.fullName());
