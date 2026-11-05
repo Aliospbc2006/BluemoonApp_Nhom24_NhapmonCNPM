@@ -44,4 +44,39 @@ public final class ResidentStatusCalculator {
     }
     // <<< [S1-T37] kết thúc
 
+    // >>> [S1-T39] bắt đầu: phát lại chuỗi biến động để phát hiện bước không hợp lệ
+    /**
+     * [S1-T39] Phát lại toàn bộ chuỗi biến động theo thứ tự thời gian và trả về lý do nếu có bước không hợp lệ:
+     * chuyển đến/sinh khi đang cư trú, chuyển đi/mất khi không cư trú, hoặc có biến động sau khi đã mất.
+     */
+    public static Optional<String> findViolation(List<Movement> movements) {
+        List<Movement> sorted = movements.stream().sorted(ORDER).toList();
+        if (sorted.isEmpty()) {
+            return Optional.empty();
+        }
+        ResidentStatus state = sorted.get(0).type().joins() ? ResidentStatus.NOT_YET : ResidentStatus.RESIDING;
+        boolean deceased = false;
+        for (Movement m : sorted) {
+            String date = InputParsers.format(m.effectiveDate());
+            if (deceased) {
+                return Optional.of("Nhân khẩu đã được ghi nhận mất nên không thể thêm biến động sau đó.");
+            }
+            if (m.type().joins()) {
+                if (state == ResidentStatus.RESIDING) {
+                    return Optional.of("Nhân khẩu đang cư trú tại ngày " + date + " nên không thể ghi \""
+                            + m.type() + "\".");
+                }
+                state = ResidentStatus.RESIDING;
+            } else {
+                if (state != ResidentStatus.RESIDING) {
+                    return Optional.of("Nhân khẩu không đang cư trú tại ngày " + date + " nên không thể ghi \""
+                            + m.type() + "\".");
+                }
+                state = ResidentStatus.LEFT;
+                deceased = m.type() == MovementType.DEATH;
+            }
+        }
+        return Optional.empty();
+    }
+    // <<< [S1-T39] kết thúc
 }
