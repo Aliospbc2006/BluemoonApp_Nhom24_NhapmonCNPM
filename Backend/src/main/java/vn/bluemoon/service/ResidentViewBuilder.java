@@ -46,6 +46,12 @@ final class ResidentViewBuilder {
     private static List<ResidentView> build(List<Resident> people, List<Movement> allMovements,
                                             List<TemporaryPeriod> allPeriods, LocalDate today) {
                                             // <<< [S1-T28] kết thúc
+        // >>> [S1-T39] bắt đầu: nhóm biến động theo nhân khẩu
+        Map<Long, List<Movement>> movementsBy = new HashMap<>();
+        for (Movement m : allMovements) {
+            movementsBy.computeIfAbsent(m.residentId(), k -> new ArrayList<>()).add(m);
+        }
+        // <<< [S1-T39] kết thúc
         // >>> [S1-T28][S1-T39] bắt đầu: dựng ResidentView với trạng thái cư trú tại ngày xem
         List<ResidentView> result = new ArrayList<>();
         for (Resident r : people) {

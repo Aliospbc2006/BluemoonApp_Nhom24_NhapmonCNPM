@@ -46,4 +46,25 @@ public final class Database {
     }
     // <<< [S1-T02] kết thúc
 
+    // >>> [S1-T39] bắt đầu: inTransaction: nhiều thao tác trong một giao dịch (tạo nhân khẩu + biến động)
+    /**
+     * Chạy nhiều thao tác trong một giao dịch: commit khi thành công, rollback khi có bất kỳ ngoại lệ nào.
+     * [S1-T39] Dùng để tạo nhân khẩu + biến động cùng lúc hoặc không gì cả.
+     */
+    public <T> T inTransaction(SqlFunction<Connection, T> work) {
+        try (Connection connection = open()) {
+            connection.setAutoCommit(false);
+            try {
+                T result = work.apply(connection);
+                connection.commit();
+                return result;
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Lỗi truy cập cơ sở dữ liệu", e);
+        }
+    }
+    // <<< [S1-T39] kết thúc
 }

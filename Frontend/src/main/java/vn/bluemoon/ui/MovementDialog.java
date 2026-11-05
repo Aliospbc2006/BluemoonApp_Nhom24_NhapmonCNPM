@@ -38,4 +38,11 @@ final class MovementDialog extends FormDialog {
     }
     // <<< [S1-T38] kết thúc
 
+    // >>> [S1-T39] bắt đầu: gọi service ghi biến động
+    @Override
+    protected void save() {
+        context.movements.record(resident.id(),
+                new MovementForm((MovementType) type.getSelectedItem(), effectiveDate.getText(), note.getText()));
+    }
+    // <<< [S1-T39] kết thúc
 }

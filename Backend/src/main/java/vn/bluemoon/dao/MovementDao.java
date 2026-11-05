@@ -22,6 +22,25 @@ public final class MovementDao {
     private static final String ORDER = " ORDER BY m.effective_date, m.id";
     // <<< [S1-T37] kết thúc
 
+    // >>> [S1-T39] bắt đầu: ghi một biến động
+    /** [S1-T39] Ghi một biến động. */
+    public long insert(Connection c, Movement m) throws SQLException {
+        String sql = "INSERT INTO movements (resident_id, movement_type, effective_date, note, recorded_by)"
+                + " VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, m.residentId());
+            ps.setString(2, m.type().name());
+            ps.setObject(3, m.effectiveDate());
+            ps.setString(4, m.note());
+            ps.setString(5, m.recordedBy());
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                keys.next();
+                return keys.getLong(1);
+            }
+        }
+    }
+    // <<< [S1-T39] kết thúc
 
     // >>> [S1-T37] bắt đầu: lịch sử biến động của một nhân khẩu
     /** Lịch sử biến động của một nhân khẩu, theo ngày hiệu lực tăng dần. */
