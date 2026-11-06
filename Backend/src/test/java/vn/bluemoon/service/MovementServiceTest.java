@@ -61,6 +61,19 @@ class MovementServiceTest {
     }
     // <<< [S1-T39] kết thúc
 
+    // >>> [S1-T40] bắt đầu: test chuyển đến ngày hiệu lực trong tương lai
+    @Test
+    @DisplayName("T40: chuyển đến có ngày hiệu lực trong tương lai thì hôm nay chưa chuyển đến, đến ngày thì cư trú")
+    void t40_future_arrival_not_residing_until_effective_date() {
+        Resident arrived = app.ctx.movements.recordArrival(household.id(), TestApp.residentForm("Sắp Đến"),
+                new MovementForm(MovementType.ARRIVE, "10/11/2026", null));
+        assertEquals(ResidentStatus.NOT_YET, statusOf(arrived.id()));
+        app.clock.advanceDays(7);
+        assertEquals(ResidentStatus.RESIDING, statusOf(arrived.id()));
+    }
+
+    // ---------- Chuyển đi / mất ----------
+    // <<< [S1-T40] kết thúc
 
     // >>> [S1-T39] bắt đầu: test chuyển đi giữ nguyên nhân khẩu
     @Test
@@ -75,6 +88,19 @@ class MovementServiceTest {
     }
     // <<< [S1-T39] kết thúc
 
+    // >>> [S1-T40] bắt đầu: test chuyển đi ngày hiệu lực trong tương lai
+    @Test
+    @DisplayName("T40: chuyển đi ghi cho tháng sau thì hôm nay vẫn đang cư trú, qua ngày hiệu lực mới rời đi")
+    void t40_future_departure_does_not_change_today() {
+        Resident resident = app.resident(household.id(), "Sắp Chuyển Đi");
+        app.ctx.movements.record(resident.id(), new MovementForm(MovementType.DEPART, "03/12/2026", null));
+        assertEquals(ResidentStatus.RESIDING, statusOf(resident.id()));
+        app.clock.advanceDays(29);
+        assertEquals(ResidentStatus.RESIDING, statusOf(resident.id()));
+        app.clock.advanceDays(1);
+        assertEquals(ResidentStatus.LEFT, statusOf(resident.id()));
+    }
+    // <<< [S1-T40] kết thúc
 
     // >>> [S1-T39] bắt đầu: test mất, chuyển đến lại, kiểm tra dữ liệu, thứ tự chuỗi biến động
     @Test
