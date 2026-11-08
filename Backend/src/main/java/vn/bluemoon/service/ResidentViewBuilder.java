@@ -52,6 +52,12 @@ final class ResidentViewBuilder {
             movementsBy.computeIfAbsent(m.residentId(), k -> new ArrayList<>()).add(m);
         }
         // <<< [S1-T39] kết thúc
+        // >>> [S1-T43] bắt đầu: nhóm đợt tạm trú / vắng theo nhân khẩu kèm trạng thái theo ngày
+        Map<Long, List<PeriodView>> periodsBy = new HashMap<>();
+        for (TemporaryPeriod p : allPeriods) {
+            periodsBy.computeIfAbsent(p.residentId(), k -> new ArrayList<>()).add(new PeriodView(p, p.statusOn(today)));
+        }
+        // <<< [S1-T43] kết thúc
         // >>> [S1-T28][S1-T39] bắt đầu: dựng ResidentView với trạng thái cư trú tại ngày xem
         List<ResidentView> result = new ArrayList<>();
         for (Resident r : people) {

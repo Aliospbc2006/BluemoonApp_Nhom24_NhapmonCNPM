@@ -104,6 +104,28 @@ final class ResidentTablePanel extends JPanel implements Reloadable {
     }
     // <<< [S1-T28] kết thúc
 
+    // >>> [S1-T43] bắt đầu: chữ mô tả đợt tạm trú / tạm vắng kèm trạng thái
+    private static String periodText(List<PeriodView> periods) {
+        List<String> parts = new ArrayList<>();
+        for (PeriodView p : periods) {
+            parts.add(p.period().type() + " " + InputParsers.format(p.period().startDate()) + "-"
+                    + InputParsers.format(p.period().endDate()) + " (" + p.status() + ")");
+        }
+        return String.join("; ", parts);
+    }
+    // <<< [S1-T43] kết thúc
 
 
+    // >>> [S1-T43] bắt đầu: tô đỏ ô tạm trú / tạm vắng đã hết hạn
+    /** [S1-T43] Tô đỏ ô có đợt tạm trú / tạm vắng đã hết hạn. */
+    private static final class ExpiredRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable t, Object value, boolean selected, boolean focus, int row, int column) {
+            Component c = super.getTableCellRendererComponent(t, value, selected, focus, row, column);
+            boolean expired = value != null && value.toString().contains("Đã hết hạn");
+            c.setForeground(expired && !selected ? new Color(0xB00020) : t.getForeground());
+            return c;
+        }
+    }
+    // <<< [S1-T43] kết thúc
 }

@@ -12,4 +12,9 @@ import vn.bluemoon.model.ResidentStatus;
 public record ResidentView(Resident resident, ResidentStatus status, List<Movement> movements, List<PeriodView> periods) {
 // <<< [S1-T28][S1-T39] kết thúc
 
+    // >>> [S1-T43] bắt đầu: có đợt tạm trú / vắng đã hết hạn hay không
+    public boolean hasExpiredPeriod() {
+        return periods.stream().anyMatch(p -> p.status() == PeriodStatus.EXPIRED);
+    }
+    // <<< [S1-T43] kết thúc
 }

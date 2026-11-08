@@ -37,4 +37,11 @@ final class TemporaryPeriodDialog extends FormDialog {
     }
     // <<< [S1-T42] kết thúc
 
+    // >>> [S1-T43] bắt đầu: gọi service lưu đợt tạm trú / tạm vắng
+    @Override
+    protected void save() {
+        context.periods.record(resident.id(),
+                new TemporaryPeriodForm((PeriodType) type.getSelectedItem(), start.getText(), end.getText(), reason.getText()));
+    }
+    // <<< [S1-T43] kết thúc
 }
