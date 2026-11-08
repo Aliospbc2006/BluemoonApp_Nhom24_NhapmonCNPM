@@ -77,6 +77,19 @@ public final class HouseholdService {
     }
     // <<< [S1-T31] kết thúc
 
+    // >>> [S1-T47] bắt đầu: tìm kiếm và đọc một hộ, yêu cầu quyền xem
+    /** Tìm theo số căn hộ hoặc tên chủ hộ; từ khóa rỗng trả về tất cả. Thủ quỹ được dùng (AC-US05). */
+    public List<Household> search(String keyword) {
+        context.require(Permission.HOUSEHOLD_VIEW);
+        return db.read(c -> households.search(c, keyword == null ? "" : keyword));
+    }
+
+    public Household get(long id) {
+        context.require(Permission.HOUSEHOLD_VIEW);
+        return db.read(c -> households.findById(c, id)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy hộ gia đình.")));
+    }
+    // <<< [S1-T47] kết thúc
 
     // >>> [S1-T28] bắt đầu: chi tiết hộ kèm danh sách nhân khẩu
     /** [S1-T28] AC-US07: chi tiết hộ + nhân khẩu; hộ chưa có nhân khẩu trả về danh sách rỗng (không phải lỗi). */

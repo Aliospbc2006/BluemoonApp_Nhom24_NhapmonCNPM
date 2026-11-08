@@ -34,4 +34,14 @@ public final class SessionContext {
     }
     // <<< [S1-T10] kết thúc
 
+    // >>> [S1-T47] bắt đầu: require(Permission): kiểm tra quyền theo vai trò
+    /** [S1-T47] Phải đã đăng nhập và vai trò có quyền này. */
+    public Session require(Permission permission) {
+        Session session = requireLogin();
+        if (!session.can(permission)) {
+            throw new AccessDeniedException();
+        }
+        return session;
+    }
+    // <<< [S1-T47] kết thúc
 }
