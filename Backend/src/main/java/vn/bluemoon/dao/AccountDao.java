@@ -47,6 +47,18 @@ public final class AccountDao {
     }
     // <<< [S1-T06] kết thúc
 
+    // >>> [S1-T46] bắt đầu: liệt kê tài khoản
+    public List<Account> findAll(Connection c) throws SQLException {
+        try (Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT " + COLUMNS + " FROM accounts ORDER BY username")) {
+            List<Account> result = new ArrayList<>();
+            while (rs.next()) {
+                result.add(map(rs));
+            }
+            return result;
+        }
+    }
+    // <<< [S1-T46] kết thúc
 
     // >>> [S1-T06] bắt đầu: đếm tài khoản
     public long count(Connection c) throws SQLException {
@@ -57,6 +69,17 @@ public final class AccountDao {
     }
     // <<< [S1-T06] kết thúc
 
+    // >>> [S1-T46] bắt đầu: đếm theo vai trò (giữ quản trị cuối cùng)
+    public long countByRole(Connection c, Role role) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM accounts WHERE role = ?")) {
+            ps.setString(1, role.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        }
+    }
+    // <<< [S1-T46] kết thúc
 
     // >>> [S1-T06] bắt đầu: thêm tài khoản, báo trùng tên đăng nhập
     /** Thêm tài khoản; ném DuplicateKeyException nếu trùng tên đăng nhập. */
@@ -100,6 +123,16 @@ public final class AccountDao {
     }
     // <<< [S1-T16] kết thúc
 
+    // >>> [S1-T46] bắt đầu: gán vai trò
+    /** [S1-T46] Gán vai trò; có hiệu lực ở lần đăng nhập sau. */
+    public void updateRole(Connection c, long id, Role role) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("UPDATE accounts SET role = ? WHERE id = ?")) {
+            ps.setString(1, role.name());
+            ps.setLong(2, id);
+            ps.executeUpdate();
+        }
+    }
+    // <<< [S1-T46] kết thúc
 
     // >>> [S1-T12] bắt đầu: đếm đăng nhập sai, khóa và mở khóa tài khoản
     /** [S1-T12] Tăng bộ đếm đăng nhập sai liên tiếp và trả về giá trị mới. */

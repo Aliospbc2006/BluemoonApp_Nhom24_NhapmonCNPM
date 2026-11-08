@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS accounts (
     username VARCHAR(50) NOT NULL,
     full_name VARCHAR(100) NOT NULL,
     -- <<< [S1-T06] kết thúc
+    -- >>> [S1-T46] bắt đầu: cột vai trò của tài khoản
+    role VARCHAR(20) NOT NULL,
+    -- <<< [S1-T46] kết thúc
     -- >>> [S1-T06] bắt đầu: mật khẩu chỉ lưu dạng băm có muối
     password_salt VARCHAR(64) NOT NULL,
     password_hash VARCHAR(128) NOT NULL,

@@ -73,6 +73,13 @@ final class MainFrame extends JFrame {
         });
         menu.add(changePassword);
         // <<< [S1-T15] kết thúc
+        // >>> [S1-T46] bắt đầu: menu Quản lý tài khoản (chỉ Quản trị hệ thống)
+        if (session.can(Permission.ACCOUNT_MANAGE)) {
+            JMenuItem accounts = new JMenuItem("Quản lý tài khoản...");
+            accounts.addActionListener(e -> new AccountsDialog(this, context).setVisible(true));
+            menu.add(accounts);
+        }
+        // <<< [S1-T46] kết thúc
         // >>> [S1-T04] bắt đầu: đăng xuất, thoát và chuyển màn hình
         menu.addSeparator();
         JMenuItem logout = new JMenuItem("Đăng xuất");
