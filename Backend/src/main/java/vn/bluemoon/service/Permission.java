@@ -5,6 +5,14 @@ package vn.bluemoon.service;
  * Các quyền FEE_*, PRICE_EDIT, PAYMENT_RECORD thuộc Sprint 2 nhưng đã có trong ma trận để AC-US05 được kiểm thử đủ.
  */
 public enum Permission {
+    // >>> [S1-T47] bắt đầu: quyền của các chức năng Sprint 1, kiểm tra ở tầng service
+    HOUSEHOLD_VIEW("Xem / tìm hộ gia đình"),
+    HOUSEHOLD_EDIT("Thêm / sửa hộ gia đình"),
+    RESIDENT_VIEW("Xem nhân khẩu"),
+    RESIDENT_EDIT("Thêm / sửa nhân khẩu"),
+    MOVEMENT_RECORD("Ghi biến động nhân khẩu"),
+    TEMP_PERIOD_RECORD("Ghi tạm trú / tạm vắng"),
+    // <<< [S1-T47] kết thúc
     // >>> [S1-T45] bắt đầu: quyền khoản thu / đơn giá / thu phí (Sprint 2) đã đưa vào ma trận để kiểm thử AC-US05
     FEE_VIEW("Tra cứu khoản thu"),
     FEE_EDIT("Thêm / sửa khoản thu"),

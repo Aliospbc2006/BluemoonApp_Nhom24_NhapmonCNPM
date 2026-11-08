@@ -76,6 +76,13 @@ public final class ResidentService {
     }
     // <<< [S1-T34] kết thúc
 
+    // >>> [S1-T47] bắt đầu: đọc một nhân khẩu, yêu cầu quyền xem
+    public Resident get(long residentId) {
+        context.require(Permission.RESIDENT_VIEW);
+        return db.read(c -> residents.findById(c, residentId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu.")));
+    }
+    // <<< [S1-T47] kết thúc
 
     // >>> [S1-T28] bắt đầu: nhân khẩu của một hộ kèm trạng thái, biến động, tạm trú/vắng
     /** [S1-T28] Nhân khẩu của một hộ kèm trạng thái, biến động và tạm trú/vắng. */
