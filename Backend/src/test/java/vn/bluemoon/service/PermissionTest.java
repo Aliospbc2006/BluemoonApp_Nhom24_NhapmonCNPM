@@ -22,6 +22,20 @@ import vn.bluemoon.model.Role;
 /** [S1-T49] Test mọi ô bị cấm trong ma trận vai trò - chức năng (AC-US05); logic ở [S1-T46][S1-T47], ma trận ở [S1-T45]. */
 class PermissionTest {
 
+    // >>> [S1-T45][S1-T49] bắt đầu: ma trận vai trò - chức năng: kiểm tra từng ô
+    private static final Set<Permission> TREASURER_ALLOWED = EnumSet.of(
+            Permission.HOUSEHOLD_VIEW, Permission.RESIDENT_VIEW, Permission.FEE_VIEW, Permission.PAYMENT_RECORD);
+
+    @Test
+    @DisplayName("AC-US05: ma trận - Quản trị được tất cả; Thủ quỹ chỉ được xem hộ/nhân khẩu, tra khoản thu, ghi nhận phiếu thu")
+    void ac_us05_matrix_every_cell() {
+        for (Permission p : Permission.values()) {
+            assertTrue(PermissionMatrix.allows(Role.ADMIN, p), "Quản trị phải được " + p);
+            assertEquals(TREASURER_ALLOWED.contains(p), PermissionMatrix.allows(Role.TREASURER, p),
+                    "Thủ quỹ với quyền " + p);
+        }
+    }
+    // <<< [S1-T45][S1-T49] kết thúc
 
     // >>> [S1-T47][S1-T49] bắt đầu: Thủ quỹ bị chặn ở tầng service, vẫn được xem và tìm
     @Test
