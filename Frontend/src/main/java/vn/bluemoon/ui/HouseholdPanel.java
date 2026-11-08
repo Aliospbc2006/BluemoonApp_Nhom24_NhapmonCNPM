@@ -58,6 +58,18 @@ final class HouseholdPanel extends JPanel implements Reloadable {
         add(new JScrollPane(table), BorderLayout.CENTER);
         // <<< [S1-T04] kết thúc
 
+        // >>> [S1-T48] bắt đầu: nút Thêm / Sửa chỉ hiện với quyền HOUSEHOLD_EDIT
+        Session session = context.session.requireLogin();
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        if (session.can(Permission.HOUSEHOLD_EDIT)) {
+            bottom.add(button("Thêm hộ", this::addHousehold));
+            bottom.add(button("Sửa", this::editHousehold));
+        }
+        bottom.add(button("Chi tiết", this::showDetail));
+        bottom.add(button("Tải lại", this::reload));
+        add(bottom, BorderLayout.SOUTH);
+    }
+    // <<< [S1-T48] kết thúc
 
     // >>> [S1-T04] bắt đầu: tạo nút, tải lại danh sách theo từ khóa, lấy dòng đang chọn
     private static JButton button(String text, Runnable action) {

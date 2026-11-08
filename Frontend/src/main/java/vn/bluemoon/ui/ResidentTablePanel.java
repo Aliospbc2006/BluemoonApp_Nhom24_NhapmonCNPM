@@ -77,6 +77,36 @@ final class ResidentTablePanel extends JPanel implements Reloadable {
     }
     // <<< [S1-T27] kết thúc
 
+    // >>> [S1-T48] bắt đầu: nút chức năng chỉ hiện khi vai trò có quyền
+    private JPanel buttons() {
+        Session session = context.session.requireLogin();
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        if (householdId != null && session.can(Permission.RESIDENT_EDIT)) {
+            panel.add(button("Thêm nhân khẩu", this::addResident));
+        }
+        if (householdId != null && session.can(Permission.MOVEMENT_RECORD) && session.can(Permission.RESIDENT_EDIT)) {
+            panel.add(button("Chuyển đến / sinh", this::addArrival));
+        }
+        if (session.can(Permission.RESIDENT_EDIT)) {
+            panel.add(button("Sửa", this::editResident));
+        }
+        if (session.can(Permission.MOVEMENT_RECORD)) {
+            panel.add(button("Ghi biến động", this::recordMovement));
+        }
+        if (session.can(Permission.TEMP_PERIOD_RECORD)) {
+            panel.add(button("Tạm trú / tạm vắng", this::recordPeriod));
+        }
+        panel.add(button("Xem lịch sử", this::showHistory));
+        panel.add(button("Tải lại", this::reload));
+        return panel;
+    }
+
+    private static JButton button(String text, Runnable action) {
+        JButton button = new JButton(text);
+        button.addActionListener(e -> action.run());
+        return button;
+    }
+    // <<< [S1-T48] kết thúc
 
     // >>> [S1-T28] bắt đầu: tải lại danh sách từ service
     /** [S1-T28] Tải lại danh sách từ service. */
@@ -115,6 +145,102 @@ final class ResidentTablePanel extends JPanel implements Reloadable {
     }
     // <<< [S1-T43] kết thúc
 
+    // >>> [S1-T48] bắt đầu: xử lý các nút: thêm, chuyển đến / sinh, sửa, ghi biến động, tạm trú / vắng, xem lịch sử
+    private Window window() {
+        return SwingUtilities.getWindowAncestor(this);
+    }
+
+    private ResidentRow selected() {
+        int index = table.getSelectedRow();
+        if (index < 0) {
+            Ui.showInfo(this, "Vui lòng chọn một nhân khẩu trong danh sách.");
+            return null;
+        }
+        return rows.get(table.convertRowIndexToModel(index));
+    }
+
+    private void addResident() {
+        FormDialog dialog = new ResidentFormDialog(window(), context, householdId, null, false);
+        dialog.setVisible(true);
+        if (dialog.wasSaved()) {
+            reload();
+        }
+    }
+
+    private void addArrival() {
+        FormDialog dialog = new ResidentFormDialog(window(), context, householdId, null, true);
+        dialog.setVisible(true);
+        if (dialog.wasSaved()) {
+            reload();
+        }
+    }
+
+    private void editResident() {
+        ResidentRow row = selected();
+        if (row == null) {
+            return;
+        }
+        Resident r = row.view().resident();
+        FormDialog dialog = new ResidentFormDialog(window(), context, r.householdId(), r, false);
+        dialog.setVisible(true);
+        if (dialog.wasSaved()) {
+            reload();
+        }
+    }
+
+    private void recordMovement() {
+        ResidentRow row = selected();
+        if (row == null) {
+            return;
+        }
+        FormDialog dialog = new MovementDialog(window(), context, row.view().resident());
+        dialog.setVisible(true);
+        if (dialog.wasSaved()) {
+            reload();
+        }
+    }
+
+    private void recordPeriod() {
+        ResidentRow row = selected();
+        if (row == null) {
+            return;
+        }
+        FormDialog dialog = new TemporaryPeriodDialog(window(), context, row.view().resident());
+        dialog.setVisible(true);
+        if (dialog.wasSaved()) {
+            reload();
+        }
+    }
+
+    private void showHistory() {
+        ResidentRow row = selected();
+        if (row == null) {
+            return;
+        }
+        StringBuilder text = new StringBuilder("Biến động:\n");
+        if (row.view().movements().isEmpty()) {
+            text.append("  (chưa có)\n");
+        }
+        for (Movement m : row.view().movements()) {
+            text.append("  ").append(InputParsers.format(m.effectiveDate())).append("  ").append(m.type());
+            if (m.note() != null) {
+                text.append(" - ").append(m.note());
+            }
+            text.append('\n');
+        }
+        text.append("\nTạm trú / tạm vắng:\n");
+        if (row.view().periods().isEmpty()) {
+            text.append("  (chưa có)\n");
+        }
+        for (PeriodView p : row.view().periods()) {
+            text.append("  ").append(periodText(List.of(p))).append(" - ").append(p.period().reason()).append('\n');
+        }
+        JTextArea area = new JTextArea(text.toString(), 12, 48);
+        area.setEditable(false);
+        javax.swing.JOptionPane.showMessageDialog(this, new JScrollPane(area), "Lịch sử: " + row.view().resident().fullName(),
+                javax.swing.JOptionPane.PLAIN_MESSAGE);
+    }
+    // <<< [S1-T48] kết thúc
 
     // >>> [S1-T43] bắt đầu: tô đỏ ô tạm trú / tạm vắng đã hết hạn
     /** [S1-T43] Tô đỏ ô có đợt tạm trú / tạm vắng đã hết hạn. */

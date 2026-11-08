@@ -42,6 +42,26 @@ final class MainFrame extends JFrame {
         JMenu functions = new JMenu("Chức năng");
         // <<< [S1-T04] kết thúc
 
+        // >>> [S1-T48] bắt đầu: menu chỉ hiện màn hình mà vai trò được phép
+        if (session.can(Permission.HOUSEHOLD_VIEW)) {
+            HouseholdPanel households = new HouseholdPanel(context);
+            addScreen(functions, "households", "Hộ gia đình", households, households);
+        }
+        if (session.can(Permission.RESIDENT_VIEW)) {
+            ResidentPanel residents = new ResidentPanel(context);
+            addScreen(functions, "residents", "Nhân khẩu", residents, residents);
+        }
+        if (session.can(Permission.FEE_VIEW)) {
+            addScreen(functions, "fees", "Khoản thu",
+                    new PlaceholderPanel("Khoản thu", "Chức năng này sẽ được xây dựng ở Sprint 2."), null);
+        }
+        if (session.can(Permission.HOUSEHOLD_VIEW)) {
+            addScreen(functions, "search", "Tìm kiếm",
+                    new PlaceholderPanel("Tìm kiếm", "Tìm kiếm nâng cao sẽ được bổ sung ở sprint sau. Hiện có thể tìm hộ ngay trong màn hình Hộ gia đình."), null);
+        }
+        addScreen(functions, "stats", "Thống kê",
+                new PlaceholderPanel("Thống kê", "Chức năng này sẽ được xây dựng ở sprint sau."), null);
+                // <<< [S1-T48] kết thúc
         // >>> [S1-T04] bắt đầu: thanh trạng thái và màn hình đầu tiên khi mở
         bar.add(functions);
         setJMenuBar(bar);

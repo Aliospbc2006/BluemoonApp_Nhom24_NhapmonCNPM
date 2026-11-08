@@ -93,4 +93,24 @@ public final class ResidentService {
     }
     // <<< [S1-T28] kết thúc
 
+    // >>> [S1-T48] bắt đầu: danh sách nhân khẩu toàn hệ thống, lọc theo họ tên hoặc số căn hộ
+    /** [S1-T48] Danh sách nhân khẩu toàn hệ thống; lọc theo họ tên hoặc số căn hộ nếu có từ khóa. */
+    public List<ResidentRow> listAll(String keyword) {
+        context.require(Permission.RESIDENT_VIEW);
+        LocalDate today = LocalDate.now(clock);
+        String needle = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        return db.read(c -> {
+            Map<Long, String> apartments = new HashMap<>();
+            for (Household h : households.search(c, "")) {
+                apartments.put(h.id(), h.apartmentNumber());
+            }
+            return views.forAll(c, today).stream()
+                    .map(v -> new ResidentRow(v, apartments.getOrDefault(v.resident().householdId(), "")))
+                    .filter(r -> needle.isEmpty()
+                            || r.view().resident().fullName().toLowerCase(Locale.ROOT).contains(needle)
+                            || r.apartmentNumber().toLowerCase(Locale.ROOT).contains(needle))
+                    .toList();
+        });
+    }
+    // <<< [S1-T48] kết thúc
 }
