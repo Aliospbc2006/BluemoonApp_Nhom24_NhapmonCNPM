@@ -22,6 +22,25 @@ public final class TemporaryPeriodDao {
     private static final String ORDER = " ORDER BY p.start_date, p.id";
     // <<< [S1-T41] kết thúc
 
+    // >>> [S1-T43] bắt đầu: lưu một đợt tạm trú / tạm vắng
+    /** [S1-T43] Lưu một đợt tạm trú / tạm vắng. */
+    public long insert(Connection c, TemporaryPeriod p) throws SQLException {
+        String sql = "INSERT INTO temporary_periods (resident_id, period_type, start_date, end_date, reason)"
+                + " VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, p.residentId());
+            ps.setString(2, p.type().name());
+            ps.setObject(3, p.startDate());
+            ps.setObject(4, p.endDate());
+            ps.setString(5, p.reason());
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                keys.next();
+                return keys.getLong(1);
+            }
+        }
+    }
+    // <<< [S1-T43] kết thúc
 
     // >>> [S1-T41] bắt đầu: đọc các đợt theo nhân khẩu, theo hộ, toàn bộ
     public List<TemporaryPeriod> findByResident(Connection c, long residentId) throws SQLException {
