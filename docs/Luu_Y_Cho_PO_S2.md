@@ -47,6 +47,55 @@ Khoản phải thu sinh sau thời điểm đó dùng giá mới; khoản đã s
 Mọi test của khối A chạy trên H2 chế độ MySQL. Các màn hình `FeePanel`, `FeeFormDialog`, `FeeEditDialog` mới được biên dịch, **chưa ai mở lên bấm thử**. Việc nghiệm thu US-16/US-17 (S2-T43) và kiểm tra từ đầu đến cuối (S2-T41) là việc của con người, **chưa thực hiện**.
 <!-- <<< [S2-T01][S2-T03][S2-T05][S2-T07] kết thúc -->
 
+<!-- >>> [S2-T09][S2-T10][S2-T11][S2-T12][S2-T13][S2-T15] bắt đầu: điểm cần PO quyết định của khối B (khoản phải thu, diễn giải) -->
+## Khối B – Khoản phải thu và diễn giải cách tính (US-19, US-20)
+
+### B1. Quy tắc làm tròn VND (S2-T09) – ĐỀ XUẤT, CHỜ PO CHỐT
+**Việc thống nhất với PO chưa được thực hiện** (S2-T09 là việc của con người, chờ Thanh Tuấn). Dưới đây chỉ là đề xuất của người viết mã để mã chạy được; không phải quyết định đã chốt.
+
+Đề xuất mặc định: **làm tròn về đồng nguyên (VND không có phần lẻ), kiểu HALF_UP (từ 0,5 đồng trở lên thì lên), làm tròn MỘT lần ở kết quả cuối** (diện tích × đơn giá giữ nguyên độ chính xác, sau đó mới làm tròn; không làm tròn từng bước).
+Ví dụ: 72,50 m² × 6.543,21 đ = 474.382,725 đ → **474.383 đ**.
+
+| Lựa chọn | Tên trong mã | Ví dụ 474.382,725 đ |
+|---|---|---|
+| Đề xuất mặc định: về đồng nguyên, từ 0,5 trở lên thì lên | `VND_HALF_UP` | 474.383 đ |
+| Về đồng nguyên, đúng 0,5 thì về số chẵn | `VND_HALF_EVEN` | 474.383 đ (đúng 2,5 đ thì 2 đ) |
+| Bỏ phần lẻ | `VND_DOWN` | 474.382 đ |
+| Có phần lẻ thì lên | `VND_UP` | 474.383 đ |
+| Lựa chọn khác chưa cài: làm tròn đến hàng trăm / nghìn đồng | (chưa có) | cần thêm một hằng số vào `RoundingRule` |
+
+Nơi đổi (MỘT chỗ): `ReceivableCalculator.DEFAULT_ROUNDING` (chọn quy tắc cho các khoản phải thu sinh MỚI); các quy tắc nằm ở `model/RoundingRule`.
+Mỗi khoản phải thu **lưu tên quy tắc đã dùng** (cột `rounding_rule`) nên đổi mặc định không làm đổi các khoản đã sinh, và màn hình diễn giải vẫn cho biết khoản đó làm tròn theo quy tắc nào.
+Câu hỏi cho PO: (1) chọn quy tắc nào; (2) có làm tròn đến hàng trăm / nghìn đồng không; (3) tổng các khoản của nhiều hộ có cần khớp với tổng chưa làm tròn không (đề xuất hiện tại: không, mỗi hộ làm tròn riêng).
+
+### B2. "Kỳ" của khoản phải thu lấy từ khoản thu
+AC-US19 nói "sinh khoản phải thu cho một kỳ". Vì mỗi khoản thu (khối A) đã có đúng một kỳ / đợt (tên + kỳ là duy nhất), màn hình sinh **chỉ cho chọn khoản thu**; kỳ hiển thị bên cạnh và được chép vào khoản phải thu (`period_label`, `period_key`), không nhập riêng.
+Ràng buộc chống trùng: `UNIQUE (hộ, khoản thu, kỳ)`. Nếu PO muốn một khoản thu dùng cho nhiều kỳ (ví dụ "Phí quản lý" thu mỗi tháng), phải đổi thiết kế khối A (bỏ kỳ khỏi khoản thu) và màn hình sinh.
+
+### B3. Khoản thu nào sinh được khoản phải thu
+- **Bắt buộc, tính theo m²** (`PER_M2`): diện tích × đơn giá (AC-US19-01).
+- **Bắt buộc, cố định mỗi hộ** (`FIXED`, ví dụ phí gửi xe): đã cài (đề xuất): mỗi hộ nhận đúng số tiền cố định, **diện tích không tham gia nên không bị bỏ qua dù hộ chưa có diện tích** và không được chụp vào khoản phải thu. PO xác nhận loại này còn dùng không (xem A2); nếu chỉ tính theo m² thì bỏ nhánh `FIXED`.
+- **Tự nguyện**: **bị từ chối** (không phải khoản nợ, US-21). Khoản đã ngừng áp dụng cũng bị từ chối (AC-US17-03).
+- Mọi hộ trong bảng hộ gia đình đều được sinh (hộ chưa có trạng thái "đã chuyển đi" nào). PO xác nhận có hộ nào cần loại trừ không (ví dụ căn hộ đang trống).
+
+### B4. Sinh lại khi đã có một phần
+Đã chọn: sinh lại **chỉ tạo phần còn thiếu** (ví dụ hộ mới thêm, hộ vừa sửa diện tích); các hộ đã có được **giữ nguyên giá trị đã chụp** dù đơn giá đã đổi, và kết quả liệt kê các hộ "đã tồn tại". Nếu tất cả đã tồn tại thì không tạo gì và thông báo "đã tồn tại" (AC-US19-02).
+**Chưa có chức năng sửa hoặc hủy một khoản phải thu đã sinh sai** (ví dụ sinh với diện tích nhập nhầm): khoản phải thu không có thao tác sửa / xóa. PO cần cho biết có muốn bổ sung "hủy và sinh lại" (kèm lý do, chỉ khi chưa có thanh toán) hay không. Đây là điểm chưa nằm trong task Sprint 2.
+
+### B5. Hộ có diện tích không hợp lệ (AC-US19-03)
+Với lược đồ Sprint 1, bảng hộ gia đình có `area_m2 NOT NULL` và `CHECK (area_m2 > 0)`, nên **hiện không thể có** hộ thiếu hoặc bằng 0 diện tích. Mã vẫn bỏ qua và cảnh báo các hộ như vậy (phòng thủ cho dữ liệu cũ nhập trực tiếp vào CSDL hoặc nếu sau này nới ràng buộc).
+Test AC-US19-03 chạy trên bộ dữ liệu trình diễn **sau khi nới ràng buộc ngay trong test trên H2** (`ALTER TABLE`, không nằm trong script `Database/`) để mô phỏng. Ngoài ra, hộ có diện tích dương nhưng số tiền sau làm tròn bằng 0 (ví dụ 0,01 m² × 49 đ) cũng bị bỏ qua và nêu lý do, không ghi khoản 0 đồng.
+
+### B6. Hạn nộp trên khoản phải thu (trả lời câu hỏi ở A6)
+Đã chọn: khoản phải thu **không sao chép hạn nộp**; hạn nộp đọc từ khoản thu, nên đổi hạn nộp của khoản thu có hiệu lực với cả khoản phải thu đã sinh. Chỉ **diện tích, đơn giá, quy tắc làm tròn và kỳ** được chụp lại. PO xác nhận; nếu hạn nộp phải giữ nguyên theo lúc sinh thì thêm cột `due_date` vào `receivables` và chép lúc sinh.
+
+### B7. Quyền
+Sinh khoản phải thu dùng `FEE_EDIT` (chỉ Quản trị); xem danh sách và diễn giải cách tính dùng `FEE_VIEW` (Quản trị và Thủ quỹ; Thủ quỹ là người dùng của US-20). Không thêm quyền mới. Xem `Ma_Tran_Vai_Tro_S2.md`.
+
+### B8. Chưa kiểm thử trên MySQL thật, giao diện chưa chạy thử bằng tay
+Test của khối B chạy trên H2 chế độ MySQL. Script `08_khoan_phai_thu.sql` (ràng buộc CHECK, UNIQUE, khóa ngoại, `DECIMAL(17,2)`) và dòng INSERT ... SELECT trong `91_du_lieu_gia_s2.sql` (dùng `ROUND(..., 0)`, `CROSS JOIN`) chưa chạy trên MySQL 8.
+Màn hình `ReceivablePanel`, `ReceivableGenerateDialog`, `ReceivableExplainDialog` mới được biên dịch; riêng `ReceivablePanel` đã được dựng và nạp dữ liệu trình diễn thử ở chế độ không giao diện (5 dòng), hai hộp thoại **chưa được mở lên**. Nghiệm thu PO (S2-T43) và kiểm tra từ đầu đến cuối (S2-T41) là việc của con người, **chưa thực hiện**.
+<!-- <<< [S2-T09][S2-T10][S2-T11][S2-T12][S2-T13][S2-T15] kết thúc -->
 
 
 
