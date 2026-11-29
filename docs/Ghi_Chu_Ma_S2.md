@@ -92,6 +92,64 @@ Không sửa: `Permission`, `PermissionMatrix` (dùng lại quyền có sẵn; k
 - Chưa có điều khiển đồng thời đầy đủ: chống trùng dựa vào kiểm tra trước + ràng buộc UNIQUE của DB; sửa / đổi trạng thái / xóa dùng `SELECT ... FOR UPDATE` (chưa thử với hai kết nối thật cùng lúc).
 <!-- <<< [S2-T01][S2-T02][S2-T03][S2-T05][S2-T06][S2-T07] kết thúc -->
 
+<!-- >>> [S2-T09][S2-T10][S2-T11][S2-T12][S2-T13][S2-T15] bắt đầu: phần ghi chú mã của khối B (khoản phải thu, diễn giải) -->
+## 4. Khối B – Khoản phải thu và diễn giải (S2-T09 đến S2-T16): task → file
+
+| Task | Việc | File tạo / sửa |
+|---|---|---|
+| S2-T09 | Quy tắc làm tròn VND (ĐỀ XUẤT, chờ PO; việc thống nhất với PO **chưa thực hiện**) | `Backend/.../model/RoundingRule.java` (bốn quy tắc), `service/ReceivableCalculator.java` (`DEFAULT_ROUNDING = VND_HALF_UP`, MỘT chỗ đổi); đề xuất ở `Luu_Y_Cho_PO_S2.md` mục B1 |
+| S2-T10 | Bảng khoản phải thu + model + DAO | `Database/08_khoan_phai_thu.sql`; `model/Receivable.java`; `dao/ReceivableDao.java`; `SchemaLoader` (hằng số `SCHEMA_SCRIPTS_S2_B`, vòng lặp chạy nó); `Database/91_du_lieu_gia_s2.sql` (khoản phải thu của "Phí dịch vụ 11/2026"); `AppContext` (cổng `FeeUsageGate.byReference("receivables", "fee_id")`, lắp `ReceivableService`) |
+| S2-T11 | Phép tính diện tích × đơn giá, làm tròn, chụp lại diện tích và đơn giá | `service/ReceivableCalculator.java`; `ReceivableService.generate` |
+| S2-T12 | Chống trùng cùng khoản thu và kỳ | `UNIQUE (household_id, fee_id, period_key)` trong `08_`; `ReceivableDao.householdIdsWithReceivable` (kiểm tra trước), `ReceivableDao.insert` ném `DuplicateKeyException`; `ReceivableService.generate` |
+| S2-T13 | Màn hình sinh khoản phải thu, liệt kê hộ diện tích không hợp lệ | `Frontend/.../ui/ReceivableGenerateDialog.java`, `ReceivablePanel.java`; `MainFrame` (menu "Khoản phải thu"); `service/ReceivableGeneration.java` (kết quả + thông báo) |
+| S2-T14 | Test AC-US19-01..03 trên dữ liệu trình diễn | `Backend/src/test/.../service/ReceivableGenerateTest.java`, `ReceivableCalculatorTest.java` |
+| S2-T15 | Màn hình diễn giải + service sinh chuỗi diễn giải | `service/ReceivableExplanation.java`, `ReceivableService.explain`; `Frontend/.../ui/ReceivableExplainDialog.java` |
+| S2-T16 | Test AC-US20-01..02 | `Backend/src/test/.../service/ReceivableExplainTest.java` |
+| (tài liệu) | | `Ma_Tran_Vai_Tro_S2.md`, `Luu_Y_Cho_PO_S2.md` (mục B), `Ket_Qua_Kiem_Thu_S2.md` (phần khối B), file này |
+
+Số script SQL đã dùng: `06`, `07`, `08`, `91`. **Số tiếp theo còn trống cho khối C: `09`** (tại thời điểm khối B; hiện hành xem mục 11).
+
+### API công khai khối C (thanh toán) cần dùng
+
+Truy cập qua `AppContext.receivables` (kiểu `ReceivableService`). Quyền xem là `FEE_VIEW`; các hàm có `Connection` thì không kiểm tra quyền (service gọi tự `context.require`).
+
+| Lớp / hàm | Dùng để |
+|---|---|
+| `Receivable` (record: `id, householdId, apartmentNumber, ownerName, feeId, feeName, period, calcBasis, areaM2, unitPrice, roundingRule, amountDue`) | Một khoản phải thu. **`amountDue` là số tiền hộ phải đóng**, là cơ sở để tính còn nợ / đã đủ. `areaM2` null với khoản `FIXED` |
+| `ReceivableService.find(householdId, feeId)` → `Optional<Receivable>` | Tìm khoản phải thu của một hộ cho một khoản thu khi ghi nhận thanh toán (mỗi khoản thu có đúng một kỳ nên tối đa một dòng) |
+| `ReceivableService.listByHousehold(householdId)`, `listByFee(feeId)`, `get(id)` | Chọn khoản phải thu của hộ, báo cáo theo khoản thu, tra một khoản |
+| `ReceivableDao.findById(Connection, id)`, `findByHouseholdAndFee(Connection, householdId, feeId)` | Dùng TRONG giao dịch của khối C để đọc khoản phải thu rồi ghi thanh toán (chưa có `FOR UPDATE`; nếu cần khóa để chống ghi vượt, khối C thêm hàm `findByIdForUpdate` vào DAO trong vùng S2 riêng) |
+| `ReceivableExplanation` / `ReceivableService.explain(id)` | Diễn giải cách tính (dùng lại trong biên lai nếu PO muốn) |
+| `Money.format(...)` | Vẫn là hàm định dạng VND chung. Số tiền phải đóng cuối cùng luôn hiển thị bằng `Money.format`. `ReceivableExplanation.plain()` là hàm định dạng thứ hai chỉ dùng cho **kết quả phép nhân CHƯA làm tròn** (tối đa 4 chữ số thập phân, ví dụ 474.382,725), vì `Money.formatNumber` chỉ giữ 2 chữ số thập phân và sẽ hiển thị sai thành 474.382,73 |
+
+Thiết kế cho khối C:
+- Bảng thanh toán nên có khóa ngoại tới `receivables (id)` (hoặc `household_id` + `fee_id`). Bảng `receivables` **không có cột trạng thái thanh toán**: trạng thái (chưa đóng / một phần / đủ) tính từ tổng thanh toán so với `amountDue` (S2-T20).
+- **Khoản phải thu không có thao tác sửa / xóa** (chỉ thêm và đọc), nên thanh toán tham chiếu nó luôn ổn định; nếu PO muốn hủy khoản sinh sai (xem `Luu_Y_Cho_PO_S2.md` B4), khối C và B phải cùng quyết định.
+- Cổng xóa khoản thu: `receivables.fee_id` đã được nối. Nếu bảng thanh toán chỉ tham chiếu `receivables` thì **không cần thêm cổng**, vì có thanh toán thì đã có khoản phải thu. Nếu thanh toán cho phép ghi khoản thu không qua khoản phải thu (ví dụ khoản tự nguyện, US-21), khối C thêm cổng cho bảng của mình trong vùng riêng dưới dòng cổng của khối B trong `AppContext`.
+- Khoản thu **tự nguyện** không có khoản phải thu (`generate` từ chối): khối C xử lý đóng góp tự nguyện không qua `receivables`.
+- Gọi `FeeService.requireActive(c, feeId)` khi ghi thanh toán mới (AC-US17-03) vẫn là việc của khối C.
+- **CẢNH BÁO THỨ TỰ NẠP (ghi đè Điểm nối 2 của khối A và javadoc của `SCHEMA_SCRIPTS_S2` trong `SchemaLoader`): KHÔNG thêm `09_...sql` vào `SCHEMA_SCRIPTS_S2`.** Danh sách đó chạy TRƯỚC `SCHEMA_SCRIPTS_S2_B`, nên script `09` có khóa ngoại tới `receivables` sẽ chạy trước khi `08` tạo bảng và việc tạo lược đồ sẽ lỗi. Dùng hằng số riêng `SCHEMA_SCRIPTS_S2_C` và vòng lặp riêng bên dưới vòng lặp của khối B.
+- `SchemaLoader`: khối B đã thêm hằng số `SCHEMA_SCRIPTS_S2_B` (chỉ `08_`). Khối C thêm hằng số của mình (ví dụ `SCHEMA_SCRIPTS_S2_C`) và một vòng lặp trong vùng S2 riêng ngay dưới vòng lặp của khối B trong `createSchema`, theo đúng cách này để không sửa vùng của khối A, B.
+- `91_du_lieu_gia_s2.sql`: dữ liệu giả khoản phải thu có sẵn cho "Phí dịch vụ 11/2026" (5 hộ, 5.000 đ/m²); "Phí quản lý 11/2026" CHƯA sinh để trình diễn / test việc sinh. Khối C thêm dữ liệu thanh toán giả vào cuối file, dựa vào khoản phải thu có sẵn; **đừng sinh sẵn "Phí quản lý 11/2026"** vì test `ReceivableGenerateTest` giả định chưa có.
+
+### Cách nối của khối B (không sửa dòng nào của khối A hay vùng S1)
+
+Khối B **không thêm dòng nào vào bảng "Sửa trong vùng S1" ở mục 2** vì mọi thay đổi nằm ngoài vùng S1 và ngoài vùng khối A:
+- `AppContext`: ba vùng S2 mới, mỗi vùng ở một khoảng trống giữa các vùng có sẵn: khai báo trường `receivables` (ngay dưới vùng trường của khối A), dòng `feeUsageGates.add(FeeUsageGate.byReference("receivables", "fee_id"))` (ngay dưới chú thích "ĐIỂM NỐI", trước vùng lắp `FeeService`), và lắp `ReceivableService` (ngay dưới vùng lắp `FeeService`). Thêm import `ReceivableDao`, `ReceivableService` (import nằm ngoài vùng).
+- `SchemaLoader`: hằng số `SCHEMA_SCRIPTS_S2_B` và vòng lặp chạy nó nằm ở vùng S2 riêng (hai khoảng trống đã được khối A tách sẵn), không sửa danh sách `SCHEMA_SCRIPTS_S2` của khối A.
+- `MainFrame`: vùng S2 riêng giữa vùng `[S2-T02][S2-T06]` của khối A và nửa sau của `[S1-T48]`.
+- `FeeService`, `FeeUsageGate`, `Fee*` của khối A: không sửa. Lưu ý: chú thích trong `FeeUsageGate` ("Hiện chưa có bảng nào tham chiếu nên danh sách rỗng") và `Luu_Y_Cho_PO_S2.md` A8 là của khối A và đã cũ ([S2-T42] đã sửa cả hai, xem mục 12): cổng `receivables` đã được nối và có test (`ReceivableGenerateTest.ac_US17_02_fee_with_receivables_cannot_be_deleted`).
+
+## 5. Điều chưa làm được / giới hạn của khối B
+
+- **S2-T09 mới chỉ là đề xuất trong mã và tài liệu.** Việc thống nhất với PO chưa diễn ra; mọi số tiền có phần lẻ phụ thuộc vào `DEFAULT_ROUNDING`.
+- **Chưa chạy trên MySQL 8 thật**: `08_khoan_phai_thu.sql` (CHECK, UNIQUE, FK, `DECIMAL(17,2)`) và INSERT ... SELECT với `ROUND(..., 0)` / `CROSS JOIN` trong `91_`.
+- **Giao diện:** `ReceivablePanel` mới được dựng thử không giao diện (nạp dữ liệu trình diễn, 5 dòng); `ReceivableGenerateDialog` và `ReceivableExplainDialog` chỉ biên dịch, **chưa được mở lên và bấm thử**. S2-T41, S2-T43 là việc của con người, chưa thực hiện.
+- **AC-US19-03 chỉ kiểm thử được bằng cách nới ràng buộc `households` trong test** (lược đồ Sprint 1 không cho phép diện tích thiếu / bằng 0). Xem `Luu_Y_Cho_PO_S2.md` B5.
+- Không có chức năng sửa / hủy một khoản phải thu đã sinh sai, và không có sinh theo nhiều kỳ trong một lần (kỳ lấy từ khoản thu). Xem B2, B4.
+- Chưa có test hai người sinh cùng lúc (chỉ chèn trực tiếp qua DAO để chứng minh UNIQUE). Giao dịch sinh dùng kiểm tra trước nên người đến sau nhận thông báo "có người khác vừa sinh" thay vì bản ghi trùng.
+- Màn hình danh sách chưa có lọc theo hộ, chưa xuất báo cáo (nằm ngoài task Sprint 2 của khối B).
+<!-- <<< [S2-T09][S2-T10][S2-T11][S2-T12][S2-T13][S2-T15] kết thúc -->
 
 
 
