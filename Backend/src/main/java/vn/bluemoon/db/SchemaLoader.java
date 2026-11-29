@@ -27,6 +27,24 @@ public final class SchemaLoader {
             "05_tam_tru_tam_vang.sql");  // [S1-T41]
             // <<< [S1-T03] kết thúc
 
+    // >>> [S2-T01][S2-T05] bắt đầu: danh sách script tạo bảng của Sprint 2 (chạy sau các script Sprint 1) và script dữ liệu giả Sprint 2
+    /**
+     * Script tạo bảng của khối A (06, 07), chạy sau {@link #SCHEMA_SCRIPTS}. [S2-T42] KHÔNG thêm script mới vào danh sách này: mỗi khối sau có danh
+     * sách riêng chạy theo thứ tự phụ thuộc ({@link #SCHEMA_SCRIPTS_S2_B}, {@code _C}, {@code _D}, {@code _E}); script mới đặt số 12 trở đi vào một
+     * danh sách mới ngay sau {@link #SCHEMA_SCRIPTS_S2_E}, kèm vòng lặp riêng trong {@link #createSchema}.
+     */
+    public static final List<String> SCHEMA_SCRIPTS_S2 = List.of(
+            "06_khoan_thu.sql",              // [S2-T01]
+            "07_phien_ban_don_gia.sql");     // [S2-T05]
+
+    /** Dữ liệu giả của Sprint 2, nạp ngay sau {@link #DEMO_SCRIPT} trong {@link #loadDemoData}. */
+    public static final String DEMO_SCRIPT_S2 = "91_du_lieu_gia_s2.sql";
+    // <<< [S2-T01][S2-T05] kết thúc
+
+
+
+
+
     // >>> [S1-T26] bắt đầu: hằng số tên script dữ liệu giả
     /** [S1-T26] Script dữ liệu giả để trình diễn. */
     public static final String DEMO_SCRIPT = "90_du_lieu_gia.sql";
@@ -40,6 +58,13 @@ public final class SchemaLoader {
         for (String script : SCHEMA_SCRIPTS) {
             run(db, script);
         }
+        // <<< [S1-T03] kết thúc
+        // >>> [S2-T01][S2-T05] bắt đầu: chạy tiếp các script tạo bảng của Sprint 2
+        for (String script : SCHEMA_SCRIPTS_S2) {
+            run(db, script);
+        }
+        // <<< [S2-T01][S2-T05] kết thúc
+        // >>> [S1-T03] bắt đầu: đóng hàm createSchema
     }
     // <<< [S1-T03] kết thúc
 
@@ -57,6 +82,11 @@ public final class SchemaLoader {
             throw new IllegalStateException("Đã có dữ liệu hộ gia đình, không nạp dữ liệu giả để tránh trùng lặp.");
         }
         run(db, DEMO_SCRIPT);
+        // <<< [S1-T26] kết thúc
+        // >>> [S2-T01][S2-T05] bắt đầu: nạp tiếp dữ liệu giả của Sprint 2 (khoản thu và phiên bản đơn giá)
+        run(db, DEMO_SCRIPT_S2);
+        // <<< [S2-T01][S2-T05] kết thúc
+        // >>> [S1-T26] bắt đầu: đóng hàm loadDemoData
     }
     // <<< [S1-T26] kết thúc
 
