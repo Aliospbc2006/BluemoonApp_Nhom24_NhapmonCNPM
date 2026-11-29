@@ -51,10 +51,14 @@ final class MainFrame extends JFrame {
             ResidentPanel residents = new ResidentPanel(context);
             addScreen(functions, "residents", "Nhân khẩu", residents, residents);
         }
+        // <<< [S1-T48] kết thúc
+        // >>> [S2-T02][S2-T06] bắt đầu: màn hình Khoản thu thật thay cho chỗ giữ chỗ (menu vẫn chỉ hiện với quyền xem khoản thu)
         if (session.can(Permission.FEE_VIEW)) {
-            addScreen(functions, "fees", "Khoản thu",
-                    new PlaceholderPanel("Khoản thu", "Chức năng này sẽ được xây dựng ở Sprint 2."), null);
+            FeePanel fees = new FeePanel(context);
+            addScreen(functions, "fees", "Khoản thu", fees, fees);
         }
+        // <<< [S2-T02][S2-T06] kết thúc
+        // >>> [S1-T48] bắt đầu: các màn hình còn lại của menu (Tìm kiếm, Thống kê vẫn là chỗ giữ chỗ)
         if (session.can(Permission.HOUSEHOLD_VIEW)) {
             addScreen(functions, "search", "Tìm kiếm",
                     new PlaceholderPanel("Tìm kiếm", "Tìm kiếm nâng cao sẽ được bổ sung ở sprint sau. Hiện có thể tìm hộ ngay trong màn hình Hộ gia đình."), null);
