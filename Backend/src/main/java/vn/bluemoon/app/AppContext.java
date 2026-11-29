@@ -2,10 +2,14 @@ package vn.bluemoon.app;
 
 import java.time.Clock;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 
 import vn.bluemoon.config.AppConfig;
 import vn.bluemoon.config.AuthPolicy;
 import vn.bluemoon.dao.AccountDao;
+import vn.bluemoon.dao.FeeDao;
+import vn.bluemoon.dao.FeePriceVersionDao;
 import vn.bluemoon.dao.HouseholdDao;
 import vn.bluemoon.dao.MovementDao;
 import vn.bluemoon.dao.ResidentDao;
@@ -15,6 +19,8 @@ import vn.bluemoon.db.SchemaLoader;
 import vn.bluemoon.service.AccountService;
 import vn.bluemoon.service.AdminSeeder;
 import vn.bluemoon.service.AuthService;
+import vn.bluemoon.service.FeeService;
+import vn.bluemoon.service.FeeUsageGate;
 import vn.bluemoon.service.HouseholdService;
 import vn.bluemoon.service.MovementService;
 import vn.bluemoon.service.PasswordHasher;
@@ -41,6 +47,11 @@ public final class AppContext {
     public final ResidentService residents;  // [S1-T24][S1-T34][S1-T48] nhân khẩu
     public final MovementService movements;  // [S1-T39] biến động
     public final TemporaryPeriodService periods;  // [S1-T43] tạm trú / tạm vắng
+    // <<< [S1-T02] kết thúc
+    // >>> [S2-T01][S2-T03][S2-T07] bắt đầu: dịch vụ khoản thu (các khối Sprint 2 sau thêm service của mình ngay dưới đây, mỗi khối một vùng)
+    public final FeeService fees;  // [S2-T03][S2-T05][S2-T07] khoản thu, phiên bản đơn giá, sửa / ngừng áp dụng / xóa
+    // <<< [S2-T01][S2-T03][S2-T07] kết thúc
+    // >>> [S1-T02] bắt đầu: các thành phần riêng và hàm tạo của AppContext
 
     private final AccountDao accountDao = new AccountDao();
     private final PasswordHasher hasher;
@@ -61,6 +72,16 @@ public final class AppContext {
         this.residents = new ResidentService(database, residentDao, householdDao, movementDao, periodDao, session, clock);
         this.movements = new MovementService(database, residentDao, householdDao, movementDao, session, clock);
         this.periods = new TemporaryPeriodService(database, residentDao, periodDao, session, clock);
+        // <<< [S1-T02] kết thúc
+        // >>> [S2-T07] bắt đầu: danh sách cổng "khoản thu đã được sử dụng" (đã nối bảng khoản phải thu và bảng thanh toán ở hai vùng ngay dưới)
+        List<FeeUsageGate> feeUsageGates = new ArrayList<>();
+        // <<< [S2-T07] kết thúc
+        // ĐIỂM NỐI cổng "khoản thu đã được sử dụng" (xem FeeUsageGate). Đã nối hai cổng bên dưới: receivables.fee_id (khối B) và payments.fee_id (khối C).
+        // Bảng nào về sau tham chiếu khoản thu thì thêm một cổng tương tự trong VÙNG RIÊNG đặt ngay dưới dòng này; phải thêm TRƯỚC vùng lắp FeeService.
+        // >>> [S2-T01][S2-T03][S2-T05] bắt đầu: lắp ráp dịch vụ khoản thu (danh sách cổng được FeeService sao chép tại đây)
+        this.fees = new FeeService(database, new FeeDao(), new FeePriceVersionDao(), session, clock, feeUsageGates);
+        // <<< [S2-T01][S2-T03][S2-T05] kết thúc
+        // >>> [S1-T02] bắt đầu: đóng hàm tạo AppContext
     }
     // <<< [S1-T02] kết thúc
 
