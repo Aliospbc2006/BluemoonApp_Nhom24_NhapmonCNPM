@@ -47,6 +47,15 @@ public final class SchemaLoader {
             "08_khoan_phai_thu.sql");        // [S2-T10]
     // <<< [S2-T10] kết thúc
 
+    // >>> [S2-T17] bắt đầu: script tạo bảng của khối C (thanh toán), chạy sau khối B vì có khóa ngoại tới receivables
+    /**
+     * Script tạo bảng của khối C, chạy SAU {@link #SCHEMA_SCRIPTS_S2_B} (khóa ngoại tới bảng khoản phải thu 08). KHÔNG thêm vào
+     * {@link #SCHEMA_SCRIPTS_S2}: danh sách đó chạy trước khối B nên khóa ngoại sẽ lỗi. Mỗi khối sau có danh sách riêng
+     * theo cùng cách; mọi script chạy lại mỗi lần khởi động nên chỉ dùng CREATE TABLE IF NOT EXISTS (không ALTER TABLE ADD COLUMN).
+     */
+    public static final List<String> SCHEMA_SCRIPTS_S2_C = List.of(
+            "09_thanh_toan.sql");            // [S2-T17]
+    // <<< [S2-T17] kết thúc
 
 
 
@@ -74,6 +83,11 @@ public final class SchemaLoader {
             run(db, script);
         }
         // <<< [S2-T10] kết thúc
+        // >>> [S2-T17] bắt đầu: chạy tiếp script tạo bảng thanh toán của khối C
+        for (String script : SCHEMA_SCRIPTS_S2_C) {
+            run(db, script);
+        }
+        // <<< [S2-T17] kết thúc
         // >>> [S1-T03] bắt đầu: đóng hàm createSchema
     }
     // <<< [S1-T03] kết thúc
