@@ -12,6 +12,7 @@ import vn.bluemoon.dao.FeeDao;
 import vn.bluemoon.dao.FeePriceVersionDao;
 import vn.bluemoon.dao.HouseholdDao;
 import vn.bluemoon.dao.MovementDao;
+import vn.bluemoon.dao.PaymentDao;
 import vn.bluemoon.dao.ReceivableDao;
 import vn.bluemoon.dao.ResidentDao;
 import vn.bluemoon.dao.TemporaryPeriodDao;
@@ -25,6 +26,7 @@ import vn.bluemoon.service.FeeUsageGate;
 import vn.bluemoon.service.HouseholdService;
 import vn.bluemoon.service.MovementService;
 import vn.bluemoon.service.PasswordHasher;
+import vn.bluemoon.service.PaymentService;
 import vn.bluemoon.service.ReceivableService;
 import vn.bluemoon.service.ResidentService;
 import vn.bluemoon.service.SessionContext;
@@ -56,6 +58,9 @@ public final class AppContext {
     // >>> [S2-T10][S2-T13][S2-T15] bắt đầu: dịch vụ khoản phải thu (service thanh toán nằm ở vùng riêng ngay dưới)
     public final ReceivableService receivables;  // [S2-T11][S2-T13][S2-T15] sinh khoản phải thu, xem, diễn giải cách tính
     // <<< [S2-T10][S2-T13][S2-T15] kết thúc
+    // >>> [S2-T17][S2-T19] bắt đầu: dịch vụ thanh toán (khối D, E không thêm service mới; service tài khoản đã có từ Sprint 1)
+    public final PaymentService payments;  // [S2-T19][S2-T20][S2-T23][S2-T26][S2-T27] ghi nhận thanh toán, số dư / trạng thái đóng phí, nợ
+    // <<< [S2-T17][S2-T19] kết thúc
     // >>> [S1-T02] bắt đầu: các thành phần riêng và hàm tạo của AppContext
 
     private final AccountDao accountDao = new AccountDao();
@@ -95,6 +100,9 @@ public final class AppContext {
         // >>> [S2-T10][S2-T11][S2-T13] bắt đầu: lắp ráp dịch vụ khoản phải thu (cần FeeService ở trên để kiểm tra khoản thu đang áp dụng và lấy đơn giá hiện hành)
         this.receivables = new ReceivableService(database, new ReceivableDao(), householdDao, this.fees, session);
         // <<< [S2-T10][S2-T11][S2-T13] kết thúc
+        // >>> [S2-T17][S2-T19] bắt đầu: lắp ráp dịch vụ thanh toán (cần FeeService để kiểm tra khoản thu đang áp dụng)
+        this.payments = new PaymentService(database, new PaymentDao(), new ReceivableDao(), householdDao, this.fees, session, clock);
+        // <<< [S2-T17][S2-T19] kết thúc
         // >>> [S1-T02] bắt đầu: đóng hàm tạo AppContext
     }
     // <<< [S1-T02] kết thúc
