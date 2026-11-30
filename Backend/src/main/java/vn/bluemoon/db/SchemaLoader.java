@@ -41,6 +41,11 @@ public final class SchemaLoader {
     public static final String DEMO_SCRIPT_S2 = "91_du_lieu_gia_s2.sql";
     // <<< [S2-T01][S2-T05] kết thúc
 
+    // >>> [S2-T10] bắt đầu: script tạo bảng của khối B (khoản phải thu), chạy ngay sau SCHEMA_SCRIPTS_S2 để không sửa vùng của khối A
+    /** Script tạo bảng của khối B, phụ thuộc bảng khoản thu (06) và hộ gia đình (02). */
+    public static final List<String> SCHEMA_SCRIPTS_S2_B = List.of(
+            "08_khoan_phai_thu.sql");        // [S2-T10]
+    // <<< [S2-T10] kết thúc
 
 
 
@@ -64,6 +69,11 @@ public final class SchemaLoader {
             run(db, script);
         }
         // <<< [S2-T01][S2-T05] kết thúc
+        // >>> [S2-T10] bắt đầu: chạy tiếp script tạo bảng khoản phải thu của khối B
+        for (String script : SCHEMA_SCRIPTS_S2_B) {
+            run(db, script);
+        }
+        // <<< [S2-T10] kết thúc
         // >>> [S1-T03] bắt đầu: đóng hàm createSchema
     }
     // <<< [S1-T03] kết thúc
