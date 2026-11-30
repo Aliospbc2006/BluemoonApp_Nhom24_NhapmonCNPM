@@ -45,5 +45,22 @@ Chưa đăng nhập ném `AuthenticationRequiredException`, thiếu quyền ném
 Đề xuất, chờ PO xác nhận cùng ma trận khối A (OQ-04).
 <!-- <<< [S2-T13][S2-T15] kết thúc -->
 
+<!-- >>> [S2-T18][S2-T19][S2-T24][S2-T27] bắt đầu: ma trận quyền cho thanh toán (khối C) -->
+## Khối C – Thanh toán (US-21, US-22, US-23)
+
+**Không thêm quyền mới** (không sửa `Permission` / `PermissionMatrix`, không động vùng `[S1-T45]`): `PAYMENT_RECORD` ("Ghi nhận / in phiếu thu") đã có sẵn trong ma trận Sprint 1 và đã cấp cho cả Quản trị lẫn Thủ quỹ (khớp dòng "Ghi nhận thanh toán (Sprint 2)" của `Ma_Tran_Vai_Tro_S1.md`).
+
+| Chức năng | Quyền kiểm tra ở tầng service (`PaymentService`) | Quản trị hệ thống | Thủ quỹ |
+|---|---|:-:|:-:|
+| Ghi nhận thanh toán (khoản bắt buộc, một phần, và đóng góp tự nguyện) `record` | `PAYMENT_RECORD` | ✔ | ✔ |
+| Gợi ý điền sẵn form ghi nhận `suggestForm` | `PAYMENT_RECORD` | ✔ | ✔ |
+| Xem số dư / trạng thái đóng phí của hộ hoặc khoản thu, lịch sử thanh toán, danh sách nợ và tổng nợ (`balanceOf`, `balancesOfHousehold`, `balancesOfFee`, `history`, `get`, `outstandingDues`, `totalOutstanding`) | `FEE_VIEW` | ✔ | ✔ |
+
+Ghi chú:
+- Giao diện chỉ hiện menu "Thanh toán" với người có `FEE_VIEW` và nút "Ghi nhận thanh toán..." với người có `PAYMENT_RECORD`; việc chặn thật nằm ở service. Màn hình ghi nhận còn cần `HOUSEHOLD_VIEW` (chọn hộ) và `FEE_VIEW` (chọn khoản thu): cả hai vai trò hiện có đều có đủ.
+- Chưa đăng nhập ném `AuthenticationRequiredException` (có test `PaymentRecordTest.anonymous_cannot_record_or_view`, `VoluntaryPaymentTest.ac_US21_03_requires_login`). **Không có test "bị từ chối vì thiếu quyền" (`AccessDeniedException`)**: hai vai trò hiện có đều có `PAYMENT_RECORD`, nên chưa thể dựng người dùng có `FEE_VIEW` mà thiếu `PAYMENT_RECORD`. Nhánh này được bảo vệ bằng mã (`context.require(Permission.PAYMENT_RECORD)`); nếu PO tách vai trò (OQ-04) cần thêm test.
+- Người ghi nhận lưu vào bản ghi là tên tài khoản đang đăng nhập (`recorded_by`), có test.
+- Đề xuất, chờ PO xác nhận cùng ma trận khối A, B (OQ-04). Thủ quỹ là người dùng của US-21..23; Ban quản trị cũng được ghi nhận vì Quản trị có mọi quyền.
+<!-- <<< [S2-T18][S2-T19][S2-T24][S2-T27] kết thúc -->
 
 
