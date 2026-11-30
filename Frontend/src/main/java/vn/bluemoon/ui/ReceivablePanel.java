@@ -6,6 +6,8 @@ import java.awt.Component;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
@@ -21,6 +23,7 @@ import javax.swing.table.DefaultTableModel;
 
 import vn.bluemoon.app.AppContext;
 import vn.bluemoon.model.Fee;
+import vn.bluemoon.model.FeeBalance;
 import vn.bluemoon.model.FeeType;
 import vn.bluemoon.model.Receivable;
 import vn.bluemoon.service.Money;
@@ -72,6 +75,11 @@ final class ReceivablePanel extends JPanel implements Reloadable {
             }
         };
         // <<< [S2-T13][S2-T15] kết thúc
+        // >>> [S2-T24] bắt đầu: ba cột đã nộp, còn lại và trạng thái đóng phí (Chưa đóng / Đóng một phần / Đã đóng) bên cạnh số tiền phải đóng
+        for (String column : new String[] {"Đã nộp", "Còn lại", "Trạng thái"}) {
+            model.addColumn(column);
+        }
+        // <<< [S2-T24] kết thúc
         // >>> [S2-T13][S2-T15] bắt đầu: tiếp tục dựng bảng, nút Sinh khoản phải thu và Xem cách tính
         table = new JTable(model);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -144,6 +152,22 @@ final class ReceivablePanel extends JPanel implements Reloadable {
                 r.roundingRule().name(), Money.format(r.amountDue())});
         }
         // <<< [S2-T13][S2-T15] kết thúc
+        // >>> [S2-T24] bắt đầu: điền số đã nộp, số còn lại và trạng thái của từng khoản phải thu (cùng nguồn tính với màn hình Thanh toán)
+        try {
+            Map<Long, FeeBalance> balances = context.payments.balancesOfFee(fee.id()).stream()
+                    .filter(b -> b.receivableId() != null).collect(Collectors.toMap(FeeBalance::receivableId, b -> b));
+            for (int i = 0; i < rows.size(); i++) {
+                FeeBalance b = balances.get(rows.get(i).id());
+                if (b != null) {
+                    model.setValueAt(Money.format(b.paid()), i, 6);
+                    model.setValueAt(Money.format(b.remaining()), i, 7);
+                    model.setValueAt(b.status().toString(), i, 8);
+                }
+            }
+        } catch (RuntimeException e) {
+            Ui.showError(this, e);
+        }
+        // <<< [S2-T24] kết thúc
         // >>> [S2-T13][S2-T15] bắt đầu: tiếp tục (tạo khoản phải thu và diễn giải cách tính)
     }
 
