@@ -86,6 +86,9 @@ public final class AppContext {
         // >>> [S2-T10][S2-T12] bắt đầu: nối cổng "khoản thu đã được sử dụng" với bảng khoản phải thu (AC-US17-02): khoản thu đã có khoản phải thu không xóa được
         feeUsageGates.add(FeeUsageGate.byReference("receivables", "fee_id"));
         // <<< [S2-T10][S2-T12] kết thúc
+        // >>> [S2-T17][S2-T26] bắt đầu: nối cổng "khoản thu đã được sử dụng" với bảng thanh toán: khoản tự nguyện đã có đóng góp (không có khoản phải thu) cũng không xóa được
+        feeUsageGates.add(FeeUsageGate.byReference("payments", "fee_id"));
+        // <<< [S2-T17][S2-T26] kết thúc
         // >>> [S2-T01][S2-T03][S2-T05] bắt đầu: lắp ráp dịch vụ khoản thu (danh sách cổng được FeeService sao chép tại đây)
         this.fees = new FeeService(database, new FeeDao(), new FeePriceVersionDao(), session, clock, feeUsageGates);
         // <<< [S2-T01][S2-T03][S2-T05] kết thúc

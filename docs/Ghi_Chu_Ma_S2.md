@@ -151,6 +151,76 @@ Khối B **không thêm dòng nào vào bảng "Sửa trong vùng S1" ở mục 
 - Màn hình danh sách chưa có lọc theo hộ, chưa xuất báo cáo (nằm ngoài task Sprint 2 của khối B).
 <!-- <<< [S2-T09][S2-T10][S2-T11][S2-T12][S2-T13][S2-T15] kết thúc -->
 
+<!-- >>> [S2-T17][S2-T18][S2-T19][S2-T20][S2-T23][S2-T24][S2-T26][S2-T27] bắt đầu: phần ghi chú mã của khối C (thanh toán, thanh toán một phần, khoản tự nguyện) -->
+## 6. Khối C – Thanh toán (S2-T17 đến S2-T28): task → file
+
+| Task | Việc | File tạo / sửa |
+|---|---|---|
+| S2-T17 | Bảng thanh toán + model + DAO | `Database/09_thanh_toan.sql`; `Backend/.../model/Payment.java`, `PaymentMethod.java`, `PaymentRecordStatus.java`; `dao/PaymentDao.java`; `SchemaLoader` (hằng số `SCHEMA_SCRIPTS_S2_C` và vòng lặp chạy nó); `AppContext` (trường `payments`, lắp `PaymentService`, cổng `FeeUsageGate.byReference("payments", "fee_id")`); `Database/91_du_lieu_gia_s2.sql` (6 thanh toán giả) |
+| S2-T18 | Form ghi nhận thanh toán (UI) | `Frontend/.../ui/PaymentFormDialog.java` (chọn hộ, chọn khoản thu, số tiền điền sẵn bằng số còn lại, ngày hôm nay, tiền mặt), `PaymentPanel.java` (màn hình Thanh toán), `MainFrame` (menu "Thanh toán"); `service/PaymentForm.java`; `PaymentService.suggestForm` |
+| S2-T19 | Kiểm tra hộ, khoản thu, số tiền và lưu thanh toán (giao dịch DB, khóa dòng) | `service/PaymentService.java` (`record`), `RecordedPayment.java`; `PaymentDao.lockReceivable` (`SELECT ... FOR UPDATE` trên `receivables`) |
+| S2-T20 | Trạng thái đóng phí sau mỗi lần thanh toán | `model/CollectionStatus.java` (`of`, `remaining`), `model/FeeBalance.java`, `PaymentDao.balanceOfReceivable`, `PaymentService.balanceOf` / `balanceOfReceivable` |
+| S2-T21 | Đo số bước ghi nhận thanh toán (việc của con người) | **CHƯA THỰC HIỆN.** Chỉ có bản ước tính theo thiết kế, đánh dấu rõ chưa đo, ở `docs/Luu_Y_Cho_PO_S2.md` mục C8 |
+| S2-T22 | Test AC-US22-01..04 | `Backend/src/test/.../service/PaymentRecordTest.java`, `PaymentTestData.java` |
+| S2-T23 | Nhiều thanh toán cho một khoản phải thu, số còn lại | `PaymentService.recordMandatory`, `PaymentDao.sumActive`, `CollectionStatus.remaining` |
+| S2-T24 | Trạng thái "Đóng một phần" trên các màn hình | `CollectionStatus.PARTIAL`; `PaymentPanel` (cột Trạng thái), `PaymentFormDialog` (dòng Tình trạng), `ReceivablePanel` (ba cột Đã nộp / Còn lại / Trạng thái, xem mục 6.3) |
+| S2-T25 | Test AC-US23-01..03 | `Backend/src/test/.../service/PartialPaymentTest.java` |
+| S2-T26 | Khoản thu tự nguyện: số tiền dương bất kỳ, không phải nợ | `PaymentService.recordVoluntary`, `PaymentDao.voluntaryContributions`, `FeeBalance.voluntary`; xem lựa chọn thiết kế ở mục 6.2 |
+| S2-T27 | Loại khoản tự nguyện khỏi mọi phép tính nợ / chưa đóng | `PaymentDao.outstanding`, `PaymentService.outstandingDues`, `totalOutstanding` |
+| S2-T28 | Test AC-US21-01..03 | `Backend/src/test/.../service/VoluntaryPaymentTest.java` |
+| (tài liệu) | | `Ma_Tran_Vai_Tro_S2.md`, `Luu_Y_Cho_PO_S2.md` (mục C), `Ket_Qua_Kiem_Thu_S2.md` (phần khối C), file này |
+
+Số script SQL đã dùng: `06`, `07`, `08`, `09`, `91`. **Số tiếp theo còn trống cho khối D: `10`** (tại thời điểm khối C; hiện hành xem mục 11).
+
+### 6.1 API công khai khối D (sửa / hủy thanh toán, biên lai) và Sprint 3 cần dùng
+
+Truy cập qua `AppContext.payments` (kiểu `PaymentService`). Quyền ghi nhận là `PAYMENT_RECORD` (Thủ quỹ và Quản trị, đã có trong ma trận S1, không thêm quyền mới); quyền xem số dư, lịch sử, nợ là `FEE_VIEW`. Các hàm có `Connection` thì KHÔNG kiểm tra quyền (service gọi tự `context.require`).
+
+| Lớp / hàm | Dùng để |
+|---|---|
+| Bảng `payments` (xem `09_thanh_toan.sql`) | `id, household_id, fee_id, receivable_id (NULL với khoản tự nguyện), period_label, amount DECIMAL(17,2), paid_on, payment_method, payment_status ('ACTIVE' hoặc 'CANCELLED'), recorded_by, recorded_at` |
+| `Payment` (record) / `PaymentMethod` / `PaymentRecordStatus` | Một thanh toán. `isActive()`. `PaymentRecordStatus.CANCELLED` đã có sẵn, khối C chỉ ghi `ACTIVE` |
+| `PaymentDao.findById(c, id)`, `list(c, householdId, feeId)` | Đọc một thanh toán / lịch sử (kể cả dòng đã hủy) cho màn hình sửa, hủy, biên lai |
+| `PaymentDao.lockReceivable(c, receivableId)` | **BẮT BUỘC gọi trước khi đọc tổng rồi ghi** trong mọi thao tác làm đổi số tiền đã nộp của một khoản phải thu (sửa số tiền, hủy, khôi phục), đúng như `PaymentService.record`. Khóa nằm ở đây vì `ReceivableDao` thuộc vùng khối B |
+| `PaymentDao.sumActive(c, receivableId)` | Tổng các thanh toán còn hiệu lực (`payment_status = 'ACTIVE'`) |
+| `PaymentService.balanceOfReceivable(c, receivableId)` → `FeeBalance` | **Hàm tính lại trạng thái cho S2-T32**: gọi trong giao dịch của khối D SAU khi đổi `amount` hoặc `payment_status`. Trạng thái KHÔNG lưu thành cột (tính từ `receivables.amount_due` và tổng `ACTIVE`) nên hủy / sửa chỉ cần đổi dòng thanh toán rồi tính lại, không có cột nào phải cập nhật |
+| `CollectionStatus.of(due, paid)`, `remaining(due, paid)` | Quy tắc DUY NHẤT của trạng thái và số còn lại (so bằng `compareTo`). Đừng viết lại ở chỗ khác |
+| `FeeBalance` | Phải đóng / đã nộp / còn lại / trạng thái / số lần thanh toán của một khoản thu cho một hộ; `voluntary()`, `isOutstanding()`; khoản tự nguyện có `amountDue`, `remaining`, `status`, `receivableId` = null |
+| `PaymentService.record(PaymentForm)` → `RecordedPayment(payment, balanceAfter)` | Ghi nhận; `suggestForm(householdId, feeId)` gợi ý điền sẵn |
+| `PaymentService.history(householdId, feeId)`, `get(id)`, `balanceOf`, `balancesOfHousehold`, `balancesOfFee` | Màn hình lịch sử, biên lai (hộ, khoản thu, kỳ, số tiền, ngày, hình thức, người ghi) |
+| `PaymentService.outstandingDues(feeId)`, `totalOutstanding(householdId)` ↔ `PaymentDao.outstanding(c, feeId, householdId)` | **Truy vấn nợ / chưa đóng dùng chung** (S2-T27): chỉ khoản BẮT BUỘC còn `remaining > 0`; khoản tự nguyện không bao giờ có mặt. Thống kê Sprint 3 gọi lại, đừng tự tính nợ |
+| `PaymentDao.voluntaryContributions(c, feeId, householdId)` | Tổng đóng góp tự nguyện gộp theo (hộ, khoản thu), chỉ hộ đã đóng góp (cho thống kê US-33) |
+
+**Giả định / yêu cầu với khối D (script `10_...`):**
+1. `SchemaLoader.createSchema` chạy lại TẤT CẢ script mỗi lần khởi động. Script 10 **chỉ dùng `CREATE TABLE IF NOT EXISTS`** (ví dụ bảng lịch sử sửa / hủy thanh toán, lý do, giá trị cũ, tham chiếu `payments (id)`); **đừng dùng `ALTER TABLE ... ADD COLUMN`** (MySQL 8 không có `ADD COLUMN IF NOT EXISTS`, lần khởi động thứ hai sẽ lỗi). Vì vậy cột `payment_status` ('ACTIVE' / 'CANCELLED') đã có sẵn trong `09_` thay vì để khối D thêm.
+2. Thêm hằng số `SCHEMA_SCRIPTS_S2_D` và vòng lặp riêng ngay dưới vòng lặp `SCHEMA_SCRIPTS_S2_C` trong `createSchema` (vùng S2 riêng); KHÔNG thêm vào danh sách của khối A, B, C.
+3. Mọi phép tổng đã nộp phải lọc `payment_status = 'ACTIVE'` (đã làm trong `PaymentDao`). Khi khối D sửa số tiền theo hướng tăng, phải kiểm tra lại tổng không vượt `amount_due` trong cùng giao dịch, sau khi gọi `lockReceivable`.
+4. Dữ liệu giả `91_` nay có **6 dòng `payments`** (4 cho "Phí dịch vụ 11/2026", 2 đóng góp "Quỹ từ thiện"); test nào đếm `payments` cần tính. Test thanh toán dùng `PaymentTestData` (bộ dữ liệu trình diễn + thủ quỹ `thu.quy` đã đăng nhập, "Phí quản lý 11/2026" đã sinh khoản phải thu và CHƯA có thanh toán).
+5. `MainFrame`: màn hình mới thêm bằng `addScreen(...)` trong vùng S2 riêng ngay dưới vùng `[S2-T18][S2-T24]`. `AppContext`: field ngay dưới vùng `[S2-T17][S2-T19]`, lắp ngay dưới vùng lắp `PaymentService`.
+6. Cổng xóa khoản thu: `payments.fee_id` đã nối (`[S2-T17][S2-T26]` trong `AppContext`), nên khoản tự nguyện đã có đóng góp không xóa được (có test).
+
+### 6.2 Lựa chọn thiết kế khoản thu TỰ NGUYỆN (S2-T26, ghi theo yêu cầu)
+
+Khoản tự nguyện không có khoản phải thu (khối B từ chối sinh). Chọn: **thanh toán tham chiếu TRỰC TIẾP (hộ, khoản thu)** qua `payments.household_id` + `payments.fee_id`, còn `payments.receivable_id = NULL`. Mọi thanh toán (bắt buộc hay tự nguyện) nằm chung MỘT bảng `payments` nên sửa / hủy / biên lai của khối D dùng chung được. Lý do không tạo "khoản phải thu giả 0 đồng": `receivables.amount_due > 0` (CHECK) và sẽ làm khoản tự nguyện lọt vào phép tính nợ. Khoản tự nguyện không bị so với số phải đóng, không có "còn lại" hay trạng thái; cột `receivable_id` NULL được chỉ vì lý do này (service bảo đảm: khoản bắt buộc luôn có `receivable_id`).
+
+### 6.3 Sửa trong vùng của khối B (tách vùng) – không có sửa trong vùng S1, không sửa vùng khối A
+
+Khối C **không đụng dòng nào nằm trong vùng S1** và không sửa vùng của khối A: `AppContext`, `SchemaLoader`, `MainFrame` đều thêm vào các khoảng trống giữa vùng có sẵn (xem các vùng `[S2-T17]...` trong từng file). Duy nhất một file của khối B phải tách vùng để thực hiện S2-T24 (hiển thị trạng thái "Đóng một phần" trên màn hình Khoản phải thu); vùng khối B được tách bằng cặp `<<<` / `>>>` quanh vùng `[S2-T24]`, không sửa dòng nào của khối B:
+
+| File | Vị trí | Vùng bị ảnh hưởng | Thay đổi và lý do | Khối |
+|---|---|---|---|---|
+| `Frontend/.../ui/ReceivablePanel.java` | trong constructor, ngay sau câu lệnh `model = new DefaultTableModel(...) {...};` | `[S2-T13][S2-T15]` | Vùng `[S2-T24]` thêm ba cột "Đã nộp", "Còn lại", "Trạng thái" bằng `model.addColumn(...)` | C |
+| `Frontend/.../ui/ReceivablePanel.java` | trong `loadRows()`, ngay sau vòng lặp `for (Receivable r : rows)` | `[S2-T13][S2-T15]` | Vùng `[S2-T24]` điền ba cột đó từ `context.payments.balancesOfFee(...)` (cùng nguồn tính với màn hình Thanh toán). Thêm import `FeeBalance`, `Map`, `Collectors` (import nằm ngoài vùng) | C |
+
+## 7. Điều chưa làm được / giới hạn của khối C
+
+- **S2-T21 chưa thực hiện** (việc của con người): chưa ai đo số bước ghi nhận một thanh toán bằng người dùng thật; chỉ có ước tính theo thiết kế (Luu_Y_Cho_PO_S2.md C8). **AC-US22-04 không đo được bằng JUnit**: test cùng tên chỉ chứng minh luồng ngắn nhất chạy được.
+- **Chưa chạy trên MySQL 8 thật**: `09_thanh_toan.sql` (CHECK, ba khóa ngoại, `DECIMAL(17,2)`), 6 câu INSERT ... SELECT trong `91_` (có `NULL` trong danh sách chọn, `CROSS JOIN`), và `SELECT ... FOR UPDATE` trong `PaymentDao.lockReceivable` (đã chứng minh có tác dụng trên H2 bằng test hai luồng, chưa thử trên InnoDB).
+- **Giao diện Swing chưa được mở lên và bấm thử**: `PaymentFormDialog` (hộp thoại, không dựng được ở chế độ không giao diện) chỉ biên dịch. `PaymentPanel` và `ReceivablePanel` đã được dựng ở chế độ không giao diện với dữ liệu trình diễn và in ra đúng các hàng / cột (kể cả "Đóng một phần"), nhưng chưa nhìn bằng mắt. S2-T41 (kiểm tra từ đầu đến cuối) và S2-T44 (PO nghiệm thu) là việc của con người, chưa thực hiện.
+- Lúc khối C viết chưa có sửa / hủy thanh toán và biên lai; [S2-T42 sửa] khối D đã làm (mục 8), màn hình Thanh toán vẫn chỉ xem và ghi mới (sửa / hủy ở màn hình Lịch sử thanh toán). Phân bổ một lần cho nhiều khoản (US-24) vẫn KHÔNG có (ngoài Sprint 2).
+- Chống ghi chồng chỉ được kiểm thử bằng hai luồng trên H2 (một luồng giữ khóa, một luồng ghi); chưa thử nhiều kết nối thật trên MySQL.
+- Khoản thu BẮT BUỘC chỉ ghi nhận được khi hộ ĐÃ có khoản phải thu (service từ chối và yêu cầu sinh khoản phải thu trước; form chỉ liệt kê khoản còn phải đóng nên hộ chưa có khoản phải thu không chọn được khoản đó).
+<!-- <<< [S2-T17][S2-T18][S2-T19][S2-T20][S2-T23][S2-T24][S2-T26][S2-T27] kết thúc -->
 
 
 

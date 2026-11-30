@@ -97,5 +97,66 @@ Test của khối B chạy trên H2 chế độ MySQL. Script `08_khoan_phai_thu
 Màn hình `ReceivablePanel`, `ReceivableGenerateDialog`, `ReceivableExplainDialog` mới được biên dịch; riêng `ReceivablePanel` đã được dựng và nạp dữ liệu trình diễn thử ở chế độ không giao diện (5 dòng), hai hộp thoại **chưa được mở lên**. Nghiệm thu PO (S2-T43) và kiểm tra từ đầu đến cuối (S2-T41) là việc của con người, **chưa thực hiện**.
 <!-- <<< [S2-T09][S2-T10][S2-T11][S2-T12][S2-T13][S2-T15] kết thúc -->
 
+<!-- >>> [S2-T17][S2-T19][S2-T21][S2-T23][S2-T26][S2-T27] bắt đầu: điểm cần PO quyết định của khối C (thanh toán, thanh toán một phần, khoản tự nguyện) -->
+## Khối C – Thanh toán (US-21, US-22, US-23)
+
+### C1. Nộp thừa và nộp trước (OQ-05) – ĐỀ XUẤT, chờ PO
+Đã chọn (đúng chính sách đề xuất trong AC-US23-03): với khoản BẮT BUỘC, **từ chối** thanh toán lớn hơn số còn lại, thông báo nêu số còn lại; khoản đã đóng đủ không nhận thêm. Không có "tiền thừa chuyển sang kỳ sau", không nhận trước khi chưa có khoản phải thu (phải sinh khoản phải thu trước, thông báo nói rõ).
+Nơi sửa nếu PO chọn khác: `PaymentService.recordMandatory`. Câu hỏi: hộ nộp dư có được ghi nhận phần thừa như số dư để trừ kỳ sau không?
+
+### C2. Hình thức thanh toán
+Đã chọn danh sách: **Tiền mặt, Chuyển khoản, Khác** (`PaymentMethod`, ràng buộc `ck_payments_method` trong `09_thanh_toan.sql`). Mặc định điền sẵn là Tiền mặt. PO xác nhận danh sách (có cần "Quẹt thẻ", "Ví điện tử" không, có cần mã giao dịch / số tham chiếu không; hiện KHÔNG lưu mã giao dịch).
+
+### C3. Ngày nộp
+Đã chọn: ngày nộp **bắt buộc**, định dạng dd/MM/yyyy, không trước năm 1900, **không được ở tương lai** so với ngày hôm nay (chống gõ nhầm). Ngày nộp quá khứ (ghi bù) được. PO xác nhận có cho phép ghi nhận ngày tương lai (hẹn nộp) và giới hạn ghi bù bao lâu không.
+
+### C4. Số tiền phải là đồng nguyên
+Đã chọn: số tiền thanh toán phải là **số đồng nguyên** ("1.000,5" bị từ chối) vì số phải đóng đã được làm tròn về đồng (B1) và VND không có đơn vị nhỏ hơn. Cùng quy ước nhập như `Money.parsePositive` (A4); trần 1.000.000.000 đ cho một lần nộp (cùng trần với đơn giá). Nơi sửa: `PaymentService.parseAmount`.
+
+### C5. Khoản thu tự nguyện (US-21, S2-T26) – lựa chọn thiết kế
+Đóng góp tự nguyện lưu **trong cùng bảng `payments`**, tham chiếu trực tiếp (hộ, khoản thu), `receivable_id = NULL`, không so với số phải đóng, số tiền dương bất kỳ (đồng nguyên, tối đa 1 tỷ). Một hộ đóng góp nhiều lần cho cùng một đợt được. Hộ chưa đóng góp không xuất hiện trong danh sách chưa đóng, không có khoản nợ. Khoản tự nguyện đã có đóng góp không xóa được (chỉ ngừng áp dụng); đã ngừng áp dụng thì không nhận đóng góp mới (AC-US17-03).
+Câu hỏi cho PO: (1) có cần giới hạn số tiền tối thiểu/tối đa cho một lần đóng góp không (hiện chỉ cần > 0 và ≤ 1 tỷ đồng); (2) đóng góp ẩn danh / không qua hộ có cần không (hiện bắt buộc chọn hộ); (3) liên quan A5: khoản tự nguyện luôn có hạn nộp, nhưng quá hạn **không** làm hộ thành "chưa đóng".
+
+### C6. Nợ của khoản thu đã ngừng áp dụng
+Đã chọn: khoản phải thu đã sinh vẫn tính là **nợ** (xuất hiện trong `outstandingDues`) dù khoản thu sau đó bị ngừng áp dụng; ngừng áp dụng chỉ chặn sinh thêm và ghi thanh toán mới (AC-US17-03), nên hộ còn nợ khoản đã ngừng sẽ không thanh toán thêm được cho tới khi áp dụng lại. PO xác nhận: ngừng áp dụng có nghĩa là miễn nợ phần còn lại không? Nơi sửa: `PaymentDao.outstanding` (thêm điều kiện `fee_status`).
+
+### C7. Ai ghi nhận thanh toán
+Dùng quyền `PAYMENT_RECORD` có sẵn: Thủ quỹ và Quản trị đều ghi nhận được; Thủ quỹ xem được số dư và nợ (`FEE_VIEW`). Không thêm quyền. Chờ PO (OQ-04). Xem `Ma_Tran_Vai_Tro_S2.md`.
+
+### C8. Ghi chú MẪU – đo số bước ghi nhận một thanh toán (S2-T21, NFR-007.4) – **CHƯA THỰC HIỆN, chờ người phụ trách**
+**Không có số liệu đo ở đây.** Dưới đây chỉ là số bước **ƯỚC TÍNH THEO THIẾT KẾ giao diện** (người viết mã đếm trên bản vẽ màn hình, không có người nào đã thao tác thật). Phải được thay bằng số đo thật trước khi dùng cho nghiệm thu AC-US22-04 / S2-T44.
+
+Kịch bản chuẩn của AC-US22-04: một thanh toán cho một hộ ("chọn hộ, chọn khoản thu, nhập số tiền, xác nhận"; mục tiêu đề xuất ≤ 5 bước chính, chưa chốt).
+
+| Bước (theo thiết kế) | Thao tác | Kịch bản "đóng đủ" | Kịch bản "nộp một phần" |
+|---|---|:-:|:-:|
+| 0 | Vào menu Chức năng > Thanh toán | (điều hướng, không tính vào bước chính) | (điều hướng) |
+| 1 | Bấm "Ghi nhận thanh toán..." | 1 | 1 |
+| 2 | Chọn hộ trong ô Hộ gia đình | 2 | 2 |
+| 3 | Chọn khoản thu (hệ thống điền sẵn số tiền còn lại, ngày hôm nay, tiền mặt) | 3 | 3 |
+| 4 | Nhập số tiền khác số còn lại | bỏ qua | 4 |
+| 5 | Bấm "Lưu thanh toán" | 4 | 5 |
+| (6) | Đóng hộp thông báo kết quả | (không tính) | (không tính) |
+| **Tổng ước tính theo thiết kế** | | **4 bước chính** | **5 bước chính** |
+
+Cải tiến theo thiết kế đã đưa vào (để giữ ≤ 5): số tiền điền sẵn bằng số còn lại; ngày điền sẵn hôm nay; hình thức điền sẵn tiền mặt; chọn sẵn một dòng ở màn hình Thanh toán rồi bấm nút thì hộ và khoản thu đã chọn sẵn (còn 2 bước chính: bấm nút, bấm Lưu, với trường hợp đóng đủ). Nếu tính cả điều hướng menu và đóng hộp thông báo thì thêm 2 thao tác, và có thể vượt 5; PO cần chốt cách đếm.
+
+Phiếu ghi kết quả đo thật (để người đo điền; **tất cả còn trống**):
+
+| Trường | Giá trị |
+|---|---|
+| Người đo | CHƯA THỰC HIỆN |
+| Ngày đo | CHƯA THỰC HIỆN |
+| Người thao tác (không phải lập trình viên) | CHƯA THỰC HIỆN |
+| Số lần thử | CHƯA THỰC HIỆN |
+| Số bước chính đếm được (đóng đủ / một phần) | CHƯA THỰC HIỆN |
+| Kết luận so với mục tiêu 5 bước | CHƯA THỰC HIỆN |
+| Cải tiến đề xuất sau khi đo | CHƯA THỰC HIỆN |
+
+Test JUnit `PaymentRecordTest.ac_US22_04_*` chỉ chứng minh luồng chọn hộ + chọn khoản thu + xác nhận chạy được nhờ gợi ý điền sẵn; **không** đo số bước và **không** thay thế phép đo này.
+
+### C9. Chưa kiểm thử trên MySQL thật và giao diện chưa chạy thử bằng tay
+Test của khối C chạy trên H2 chế độ MySQL. `09_thanh_toan.sql` (CHECK, ba khóa ngoại), dữ liệu giả thanh toán trong `91_` và `SELECT ... FOR UPDATE` chưa chạy trên MySQL 8. `PaymentFormDialog` chưa được mở lên; `PaymentPanel` và `ReceivablePanel` chỉ được dựng thử ở chế độ không giao diện. Nghiệm thu PO (S2-T44) và kiểm tra từ đầu đến cuối (S2-T41) là việc của con người, **chưa thực hiện**.
+<!-- <<< [S2-T17][S2-T19][S2-T21][S2-T23][S2-T26][S2-T27] kết thúc -->
 
 
