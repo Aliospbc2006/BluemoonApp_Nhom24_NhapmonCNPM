@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import vn.bluemoon.dao.DuplicateKeyException;
@@ -116,4 +117,37 @@ public final class ReceivableService {
     }
     // <<< [S2-T11][S2-T12][S2-T13] kết thúc
 
+    // >>> [S2-T10][S2-T15] bắt đầu: xem khoản phải thu và diễn giải cách tính (quyền xem khoản thu)
+    /** Các khoản phải thu của một khoản thu, theo số căn hộ. */
+    public List<Receivable> listByFee(long feeId) {
+        context.require(Permission.FEE_VIEW);
+        return db.read(c -> receivables.listByFee(c, feeId));
+    }
+
+    /** Các khoản phải thu của một hộ (khối thanh toán dùng để chọn khoản thu cho hộ). */
+    public List<Receivable> listByHousehold(long householdId) {
+        context.require(Permission.FEE_VIEW);
+        return db.read(c -> receivables.listByHousehold(c, householdId));
+    }
+
+    /** Khoản phải thu của một hộ cho một khoản thu, rỗng nếu chưa sinh. */
+    public Optional<Receivable> find(long householdId, long feeId) {
+        context.require(Permission.FEE_VIEW);
+        return db.read(c -> receivables.findByHouseholdAndFee(c, householdId, feeId));
+    }
+
+    public Receivable get(long id) {
+        context.require(Permission.FEE_VIEW);
+        return db.read(c -> receivables.findById(c, id).orElseThrow(ReceivableService::notFound));
+    }
+
+    /** [S2-T15] AC-US20: diễn giải cách tính của một khoản phải thu từ các giá trị ĐÃ LƯU lúc sinh. */
+    public ReceivableExplanation explain(long id) {
+        return new ReceivableExplanation(get(id));
+    }
+
+    private static NotFoundException notFound() {
+        return new NotFoundException("Không tìm thấy khoản phải thu.");
+    }
+    // <<< [S2-T10][S2-T15] kết thúc
 }

@@ -58,6 +58,12 @@ final class MainFrame extends JFrame {
             addScreen(functions, "fees", "Khoản thu", fees, fees);
         }
         // <<< [S2-T02][S2-T06] kết thúc
+        // >>> [S2-T13][S2-T15] bắt đầu: màn hình Khoản phải thu (sinh khoản phải thu, xem, diễn giải cách tính); màn hình Thanh toán ở vùng riêng ngay dưới
+        if (session.can(Permission.FEE_VIEW)) {
+            ReceivablePanel receivables = new ReceivablePanel(context);
+            addScreen(functions, "receivables", "Khoản phải thu", receivables, receivables);
+        }
+        // <<< [S2-T13][S2-T15] kết thúc
         // >>> [S1-T48] bắt đầu: các màn hình còn lại của menu (Tìm kiếm, Thống kê vẫn là chỗ giữ chỗ)
         if (session.can(Permission.HOUSEHOLD_VIEW)) {
             addScreen(functions, "search", "Tìm kiếm",
