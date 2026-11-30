@@ -29,6 +29,21 @@ Ghi chú thực thi:
 - Đây là **đề xuất**: người dùng nghiệp vụ trong US-16/US-17 là "thành viên Ban quản trị"; hệ thống hiện chỉ có hai vai trò (OQ-04 chưa chốt), nên Ban quản trị được ánh xạ vào vai trò Quản trị hệ thống.
 <!-- <<< [S2-T03][S2-T07] kết thúc -->
 
+<!-- >>> [S2-T13][S2-T15] bắt đầu: ma trận quyền cho khoản phải thu (khối B) -->
+## Khối B – Khoản phải thu và diễn giải (US-19, US-20)
+
+**Không thêm quyền mới** (không sửa `Permission` / `PermissionMatrix`, không động vùng `[S1-T45]`); dùng lại `FEE_VIEW` và `FEE_EDIT`.
+
+| Chức năng | Quyền kiểm tra ở tầng service (`ReceivableService`) | Quản trị hệ thống | Thủ quỹ |
+|---|---|:-:|:-:|
+| Sinh khoản phải thu cho một khoản thu (`generate`) | `FEE_EDIT` | ✔ | ✘ |
+| Xem khoản phải thu theo khoản thu / theo hộ, tra một khoản (`listByFee`, `listByHousehold`, `find`, `get`) | `FEE_VIEW` | ✔ | ✔ |
+| Xem diễn giải cách tính (`explain`) | `FEE_VIEW` | ✔ | ✔ |
+
+Ghi chú: giao diện (`MainFrame`, `ReceivablePanel`) chỉ hiện menu "Khoản phải thu" với người có `FEE_VIEW` và chỉ hiện nút "Sinh khoản phải thu..." với người có `FEE_EDIT`; việc chặn thật nằm ở service.
+Chưa đăng nhập ném `AuthenticationRequiredException`, thiếu quyền ném `AccessDeniedException`; có test (`ReceivableGenerateTest.generate_requires_fee_edit_permission`, `ReceivableExplainTest.ac_US20_01_treasurer_can_view_and_anonymous_cannot`).
+Đề xuất, chờ PO xác nhận cùng ma trận khối A (OQ-04).
+<!-- <<< [S2-T13][S2-T15] kết thúc -->
 
 
 
