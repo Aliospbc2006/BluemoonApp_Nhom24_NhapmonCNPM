@@ -12,6 +12,7 @@ import vn.bluemoon.dao.FeeDao;
 import vn.bluemoon.dao.FeePriceVersionDao;
 import vn.bluemoon.dao.HouseholdDao;
 import vn.bluemoon.dao.MovementDao;
+import vn.bluemoon.dao.ReceivableDao;
 import vn.bluemoon.dao.ResidentDao;
 import vn.bluemoon.dao.TemporaryPeriodDao;
 import vn.bluemoon.db.Database;
@@ -24,6 +25,7 @@ import vn.bluemoon.service.FeeUsageGate;
 import vn.bluemoon.service.HouseholdService;
 import vn.bluemoon.service.MovementService;
 import vn.bluemoon.service.PasswordHasher;
+import vn.bluemoon.service.ReceivableService;
 import vn.bluemoon.service.ResidentService;
 import vn.bluemoon.service.SessionContext;
 import vn.bluemoon.service.TemporaryPeriodService;
@@ -51,6 +53,9 @@ public final class AppContext {
     // >>> [S2-T01][S2-T03][S2-T07] bắt đầu: dịch vụ khoản thu (các khối Sprint 2 sau thêm service của mình ngay dưới đây, mỗi khối một vùng)
     public final FeeService fees;  // [S2-T03][S2-T05][S2-T07] khoản thu, phiên bản đơn giá, sửa / ngừng áp dụng / xóa
     // <<< [S2-T01][S2-T03][S2-T07] kết thúc
+    // >>> [S2-T10][S2-T13][S2-T15] bắt đầu: dịch vụ khoản phải thu (service thanh toán nằm ở vùng riêng ngay dưới)
+    public final ReceivableService receivables;  // [S2-T11][S2-T13][S2-T15] sinh khoản phải thu, xem, diễn giải cách tính
+    // <<< [S2-T10][S2-T13][S2-T15] kết thúc
     // >>> [S1-T02] bắt đầu: các thành phần riêng và hàm tạo của AppContext
 
     private final AccountDao accountDao = new AccountDao();
@@ -78,9 +83,15 @@ public final class AppContext {
         // <<< [S2-T07] kết thúc
         // ĐIỂM NỐI cổng "khoản thu đã được sử dụng" (xem FeeUsageGate). Đã nối hai cổng bên dưới: receivables.fee_id (khối B) và payments.fee_id (khối C).
         // Bảng nào về sau tham chiếu khoản thu thì thêm một cổng tương tự trong VÙNG RIÊNG đặt ngay dưới dòng này; phải thêm TRƯỚC vùng lắp FeeService.
+        // >>> [S2-T10][S2-T12] bắt đầu: nối cổng "khoản thu đã được sử dụng" với bảng khoản phải thu (AC-US17-02): khoản thu đã có khoản phải thu không xóa được
+        feeUsageGates.add(FeeUsageGate.byReference("receivables", "fee_id"));
+        // <<< [S2-T10][S2-T12] kết thúc
         // >>> [S2-T01][S2-T03][S2-T05] bắt đầu: lắp ráp dịch vụ khoản thu (danh sách cổng được FeeService sao chép tại đây)
         this.fees = new FeeService(database, new FeeDao(), new FeePriceVersionDao(), session, clock, feeUsageGates);
         // <<< [S2-T01][S2-T03][S2-T05] kết thúc
+        // >>> [S2-T10][S2-T11][S2-T13] bắt đầu: lắp ráp dịch vụ khoản phải thu (cần FeeService ở trên để kiểm tra khoản thu đang áp dụng và lấy đơn giá hiện hành)
+        this.receivables = new ReceivableService(database, new ReceivableDao(), householdDao, this.fees, session);
+        // <<< [S2-T10][S2-T11][S2-T13] kết thúc
         // >>> [S1-T02] bắt đầu: đóng hàm tạo AppContext
     }
     // <<< [S1-T02] kết thúc
