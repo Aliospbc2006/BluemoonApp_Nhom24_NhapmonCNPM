@@ -246,6 +246,25 @@ public final class PaymentService {
     }
     // <<< [S2-T20][S2-T23][S2-T24] kết thúc
 
+    // >>> [S2-T27] bắt đầu: truy vấn nợ / chưa đóng DÙNG CHUNG, loại khoản thu tự nguyện (Sprint 3 thống kê gọi lại)
+    /**
+     * [S2-T27] AC-US21-02: các khoản BẮT BUỘC còn phải đóng ({@code remaining > 0}), theo số căn hộ; {@code feeId} null = mọi khoản thu.
+     * Khoản thu TỰ NGUYỆN không bao giờ có mặt (không phải nợ): hộ chưa đóng góp không xuất hiện và không có khoản nợ nào. Thống kê / báo cáo
+     * Sprint 3 PHẢI gọi hàm này (hoặc {@link PaymentDao#outstanding}) thay vì tự tính nợ để khoản tự nguyện được loại ở MỘT chỗ.
+     * Khoản phải thu của khoản thu đã ngừng áp dụng vẫn được tính vào nợ (nợ đã phát sinh không mất đi khi ngừng áp dụng; ĐỀ XUẤT).
+     */
+    public List<FeeBalance> outstandingDues(Long feeId) {
+        context.require(Permission.FEE_VIEW);
+        return db.read(c -> payments.outstanding(c, feeId, null));
+    }
+
+    /** [S2-T27] Tổng số tiền còn nợ của một hộ (chỉ khoản bắt buộc), 0 nếu không nợ. */
+    public BigDecimal totalOutstanding(long householdId) {
+        context.require(Permission.FEE_VIEW);
+        return db.read(c -> payments.outstanding(c, null, householdId).stream()
+                .map(FeeBalance::remaining).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add));
+    }
+    // <<< [S2-T27] kết thúc
 
     // >>> [S2-T20][S2-T23] bắt đầu: điểm nối cho khối D (sửa / hủy thanh toán, tính lại trạng thái): hàm dùng trong giao dịch của khối D, không kiểm tra quyền
     /**
