@@ -1,6 +1,7 @@
 package vn.bluemoon.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static vn.bluemoon.service.PaymentTestData.assertMoney;
@@ -30,6 +31,7 @@ import vn.bluemoon.dao.PaymentDao;
 import vn.bluemoon.model.CollectionStatus;
 import vn.bluemoon.model.Fee;
 import vn.bluemoon.model.FeeBalance;
+import vn.bluemoon.model.Payment;
 import vn.bluemoon.model.PaymentMethod;
 
 /**
@@ -138,6 +140,79 @@ class PartialPaymentTest {
     }
     // <<< [S2-T25] kết thúc
 
+    // >>> [S2-T20][S2-T24][S2-T25] bắt đầu: test trạng thái đóng phí tính đúng, hiển thị trên truy vấn dùng cho màn hình, dữ liệu trình diễn đủ ba trạng thái
+    @Test
+    @DisplayName("T20: CollectionStatus.of chỉ so sánh giá trị (2.00 = 2), 0 là Chưa đóng, thiếu là Đóng một phần, đủ là Đã đóng")
+    void status_function_compares_values() {
+        assertEquals(CollectionStatus.UNPAID, CollectionStatus.of(d("100.00"), d("0")));
+        assertEquals(CollectionStatus.UNPAID, CollectionStatus.of(d("100.00"), d("0.00")));
+        assertEquals(CollectionStatus.PARTIAL, CollectionStatus.of(d("100.00"), d("0.01")));
+        assertEquals(CollectionStatus.PARTIAL, CollectionStatus.of(d("100.00"), d("99.99")));
+        assertEquals(CollectionStatus.PAID, CollectionStatus.of(d("100.00"), d("100")));
+        assertEquals(CollectionStatus.PAID, CollectionStatus.of(d("100"), d("100.00")));
+        assertMoney("0", CollectionStatus.remaining(d("100"), d("100.00")));
+        assertMoney("40", CollectionStatus.remaining(d("100"), d("60")));
+        assertMoney("0", CollectionStatus.remaining(d("100"), d("130")));
+        assertEquals("Chưa đóng", CollectionStatus.UNPAID.toString());
+        assertEquals("Đã đóng", CollectionStatus.PAID.toString());
+    }
+
+    @Test
+    @DisplayName("T24: dữ liệu trình diễn của Phí dịch vụ có đủ ba trạng thái và số dư đúng (truy vấn dùng cho màn hình)")
+    void demo_data_shows_all_three_statuses() {
+        Fee service = PaymentTestData.service(app);
+        Map<String, FeeBalance> rows = byApartment(app.ctx.payments.balancesOfFee(service.id()));
+
+        assertEquals(5, rows.size());
+        assertEquals(CollectionStatus.PAID, rows.get("A-101").status());
+        assertMoney("362500", rows.get("A-101").paid());
+        assertMoney("0", rows.get("A-101").remaining());
+
+        assertEquals(CollectionStatus.PARTIAL, rows.get("A-102").status());
+        assertMoney("325000", rows.get("A-102").amountDue());
+        assertMoney("100000", rows.get("A-102").paid());
+        assertMoney("225000", rows.get("A-102").remaining());
+
+        assertEquals(CollectionStatus.PARTIAL, rows.get("B-201").status());
+        assertEquals(2, rows.get("B-201").paymentCount(), "Hai thanh toán một phần cho một khoản phải thu");
+        assertMoney("450000", rows.get("B-201").amountDue());
+        assertMoney("300000", rows.get("B-201").paid());
+        assertMoney("150000", rows.get("B-201").remaining());
+
+        assertEquals(CollectionStatus.UNPAID, rows.get("B-202").status());
+        assertMoney("293750", rows.get("B-202").remaining());
+        assertEquals(CollectionStatus.UNPAID, rows.get("C-301").status());
+        assertMoney("550000", rows.get("C-301").remaining());
+    }
+
+    @Test
+    @DisplayName("T24: số dư của một hộ gồm mọi khoản bắt buộc với trạng thái; khoản phải thu sinh sau hiện ngay là Chưa đóng")
+    void household_balances_list_mandatory_with_status() {
+        List<FeeBalance> rows = app.ctx.payments.balancesOfHousehold(a101).stream().filter(b -> !b.voluntary()).toList();
+
+        assertEquals(2, rows.size(), "Phí dịch vụ (đã đóng đủ) và Phí quản lý (chưa đóng)");
+        Map<String, FeeBalance> byFee = rows.stream().collect(Collectors.toMap(FeeBalance::feeName, b -> b));
+        assertEquals(CollectionStatus.PAID, byFee.get("Phí dịch vụ").status());
+        assertEquals(CollectionStatus.UNPAID, byFee.get("Phí quản lý").status());
+    }
+
+    @Test
+    @DisplayName("T23: nợ (còn phải đóng) gồm khoản Chưa đóng và Đóng một phần theo số còn lại, không gồm khoản Đã đóng")
+    void outstanding_includes_unpaid_and_partial_only() {
+        Fee service = PaymentTestData.service(app);
+        List<FeeBalance> debts = app.ctx.payments.outstandingDues(service.id());
+
+        assertEquals(List.of("A-102", "B-201", "B-202", "C-301"),
+                debts.stream().map(FeeBalance::apartmentNumber).toList(), "A-101 đã đóng đủ nên không nợ");
+        assertTrue(debts.stream().allMatch(FeeBalance::isOutstanding));
+        assertMoney("225000", debts.get(0).remaining());
+
+        app.ctx.payments.record(form(household(app, "A-102"), service.id(), "225.000"));
+        assertFalse(app.ctx.payments.outstandingDues(service.id()).stream().anyMatch(b -> b.apartmentNumber().equals("A-102")),
+                "Đóng đủ phần còn lại thì hết nợ");
+        assertMoney("455000", app.ctx.payments.totalOutstanding(household(app, "A-102")));  // chỉ còn nợ Phí quản lý 11/2026 (65 m2 x 7.000)
+    }
+    // <<< [S2-T20][S2-T24][S2-T25] kết thúc
 
     // >>> [S2-T19][S2-T25] bắt đầu: test khóa dòng khoản phải thu: hai thanh toán đồng thời không cùng vượt số phải đóng
     @Test

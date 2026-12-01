@@ -11,6 +11,7 @@ import static vn.bluemoon.service.PaymentTestData.household;
 import static vn.bluemoon.service.PaymentTestData.management;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -212,4 +213,40 @@ class PaymentRecordTest {
     }
     // <<< [S2-T22] kết thúc
 
+    // >>> [S2-T19][S2-T22] bắt đầu: test quyền của ghi nhận thanh toán (chưa đăng nhập, thủ quỹ được phép, ghi người thu)
+    @Test
+    @DisplayName("Quyền: chưa đăng nhập thì không ghi nhận / xem được thanh toán; không lưu gì")
+    void anonymous_cannot_record_or_view() {
+        long before = app.countRows("payments");
+        app.ctx.auth.logout();
+
+        assertThrows(AuthenticationRequiredException.class, () -> app.ctx.payments.record(form(a101, management.id(), "1.000")));
+        assertThrows(AuthenticationRequiredException.class, () -> app.ctx.payments.suggestForm(a101, management.id()));
+        assertThrows(AuthenticationRequiredException.class, () -> app.ctx.payments.history(null, null));
+        assertThrows(AuthenticationRequiredException.class, () -> app.ctx.payments.outstandingDues(null));
+        assertEquals(before, app.countRows("payments"));
+    }
+
+    @Test
+    @DisplayName("Quyền: Quản trị cũng có PAYMENT_RECORD và người thu ghi đúng theo tài khoản đang đăng nhập")
+    void admin_can_record_and_recorder_follows_session() {
+        app.loginAdmin();
+        RecordedPayment result = app.ctx.payments.record(form(a101, management.id(), "10.000"));
+        assertEquals("admin", result.payment().recordedBy());
+    }
+
+    @Test
+    @DisplayName("Lịch sử thanh toán: mới nhất trước, lọc theo hộ và khoản thu")
+    void history_filters_and_orders() {
+        app.ctx.payments.record(form(a101, management.id(), "10.000"));
+        app.ctx.payments.record(form(b202, management.id(), "20.000"));
+        app.ctx.payments.record(form(a101, management.id(), "30.000"));
+
+        List<Payment> forA101 = app.ctx.payments.history(a101, management.id());
+        assertEquals(2, forA101.size());
+        assertMoney("30000", forA101.get(0).amount());
+        assertEquals(3, app.ctx.payments.history(null, management.id()).size());
+        assertNotNull(app.ctx.payments.history(b202, management.id()).get(0).receivableId(), "Khoản bắt buộc trỏ tới khoản phải thu");
+    }
+    // <<< [S2-T19][S2-T22] kết thúc
 }
