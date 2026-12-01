@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +59,64 @@ public final class PaymentService {
     }
     // <<< [S2-T17][S2-T19] kết thúc
 
+    // >>> [S2-T19][S2-T26] bắt đầu: ghi nhận thanh toán: kiểm tra form (lỗi theo từng trường, không lưu gì khi có lỗi), rẽ nhánh bắt buộc / tự nguyện trong MỘT giao dịch
+    /**
+     * [S2-T19] AC-US22: ghi nhận một thanh toán.
+     * <ul>
+     * <li>Chưa chọn hộ / khoản thu, số tiền không phải số dương (hoặc không phải đồng nguyên), thiếu hoặc sai ngày (hoặc ngày ở tương lai),
+     * thiếu hình thức: {@link ValidationException} theo từng trường, KHÔNG lưu gì (AC-US22-03).</li>
+     * <li>Khoản thu phải đang áp dụng ({@link FeeService#requireActive}, AC-US17-03).</li>
+     * <li>Khoản BẮT BUỘC: hộ phải có khoản phải thu; số tiền không được vượt số còn lại ([S2-T23] AC-US23-03).</li>
+     * <li>[S2-T26] Khoản TỰ NGUYỆN: số tiền dương bất kỳ, không so sánh với số phải đóng (AC-US21-03).</li>
+     * </ul>
+     * Mọi thứ nằm trong một giao dịch; người ghi nhận là tài khoản đang đăng nhập.
+     */
+    public RecordedPayment record(PaymentForm form) {
+        Session session = context.require(Permission.PAYMENT_RECORD);
+        Errors errors = new Errors();
+        if (form.householdId() == null) {
+            errors.add("household", "Chưa chọn hộ gia đình.");
+        }
+        if (form.feeId() == null) {
+            errors.add("fee", "Chưa chọn khoản thu.");
+        }
+        BigDecimal amount = parseAmount(form.amountText(), errors);
+        LocalDate paidOn = InputParsers.requireDate(form.paidOnText(), "paidOn", "Ngày nộp", errors);
+        if (paidOn != null && paidOn.isAfter(LocalDate.now(clock))) {
+            errors.add("paidOn", "Ngày nộp không được ở tương lai.");
+        }
+        if (form.method() == null) {
+            errors.add("method", "Hình thức thanh toán là bắt buộc.");
+        }
+        errors.throwIfAny();
+
+        // READ COMMITTED (Database.inWriteTransaction): để sumActive sau khi khóa đọc được thanh toán người đến trước vừa commit (xem Ghi_Chu_Ma_S2.md mục 13, F1)
+        return db.inWriteTransaction(c -> {
+            Household household = households.findById(c, form.householdId()).orElseThrow(
+                    () -> new ValidationException(Map.of("household", "Hộ gia đình đã chọn không tồn tại.")));
+            Fee fee = fees.requireActive(c, form.feeId());
+            LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+            if (fee.type() == FeeType.VOLUNTARY) {
+                return recordVoluntary(c, session, household, fee, amount, paidOn, form.method(), now);
+            }
+            return recordMandatory(c, session, household, fee, amount, paidOn, form.method(), now);
+        });
+    }
+
+    /** Số tiền dương, đồng nguyên (VND không có đơn vị nhỏ hơn đồng; ĐỀ XUẤT, xem Luu_Y_Cho_PO_S2.md mục C). */
+    private static BigDecimal parseAmount(String text, Errors errors) {
+        if (text == null || text.isBlank()) {
+            errors.add("amount", "Số tiền là bắt buộc.");
+            return null;
+        }
+        BigDecimal amount = Money.parsePositive(text, "amount", "Số tiền", errors);
+        if (amount != null && amount.stripTrailingZeros().scale() > 0) {
+            errors.add("amount", "Số tiền phải là số đồng nguyên (không có phần lẻ dưới 1 đồng).");
+            return null;
+        }
+        return amount;
+    }
+    // <<< [S2-T19][S2-T26] kết thúc
 
     // >>> [S2-T19][S2-T23] bắt đầu: ghi thanh toán cho khoản BẮT BUỘC: khóa khoản phải thu, cộng các thanh toán đã có, từ chối nộp vượt số còn lại
     private RecordedPayment recordMandatory(Connection c, Session session, Household household, Fee fee, BigDecimal amount,
@@ -87,6 +146,19 @@ public final class PaymentService {
     }
     // <<< [S2-T19][S2-T23] kết thúc
 
+    // >>> [S2-T26] bắt đầu: ghi thanh toán cho khoản TỰ NGUYỆN: tham chiếu trực tiếp (hộ, khoản thu), không có khoản phải thu, số tiền dương bất kỳ, không so sánh với số phải đóng
+    /**
+     * [S2-T26] AC-US21-03. LỰA CHỌN THIẾT KẾ: khoản tự nguyện KHÔNG có khoản phải thu (khối B từ chối sinh) nên thanh toán lưu với
+     * {@code receivable_id = NULL}, tham chiếu trực tiếp (hộ, khoản thu) qua {@code household_id} và {@code fee_id}. Không khóa gì,
+     * không kiểm tra số tiền tối đa nào ngoài trần chung của {@link Money}. Một hộ đóng góp nhiều lần cho cùng một đợt được.
+     */
+    private RecordedPayment recordVoluntary(Connection c, Session session, Household household, Fee fee, BigDecimal amount,
+                                            LocalDate paidOn, PaymentMethod method, LocalDateTime now) throws SQLException {
+        long id = payments.insert(c, household.id(), fee.id(), null, fee.period(), amount, paidOn, method, session.username(), now);
+        FeeBalance after = payments.voluntaryContributions(c, fee.id(), household.id()).get(0);
+        return new RecordedPayment(payments.findById(c, id).orElseThrow(), after);
+    }
+    // <<< [S2-T26] kết thúc
 
     // >>> [S2-T18][S2-T19] bắt đầu: gợi ý điền sẵn form ghi nhận thanh toán (ngày hôm nay, tiền mặt, số còn lại) để thủ quỹ chỉ phải chọn hộ và khoản thu
     /**
