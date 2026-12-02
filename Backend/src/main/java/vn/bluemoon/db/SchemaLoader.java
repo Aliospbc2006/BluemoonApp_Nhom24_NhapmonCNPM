@@ -57,6 +57,14 @@ public final class SchemaLoader {
             "09_thanh_toan.sql");            // [S2-T17]
     // <<< [S2-T17] kết thúc
 
+    // >>> [S2-T30] bắt đầu: script tạo bảng của khối D (lịch sử sửa / hủy thanh toán), chạy sau khối C vì có khóa ngoại tới payments
+    /**
+     * Script tạo bảng của khối D, chạy SAU {@link #SCHEMA_SCRIPTS_S2_C} (khóa ngoại tới bảng thanh toán 09). Script chạy lại mỗi lần khởi động
+     * nên chỉ dùng CREATE TABLE IF NOT EXISTS. Số 11 đã dùng cho khối E.
+     */
+    public static final List<String> SCHEMA_SCRIPTS_S2_D = List.of(
+            "10_lich_su_thanh_toan.sql");    // [S2-T30]
+    // <<< [S2-T30] kết thúc
 
 
     // >>> [S1-T26] bắt đầu: hằng số tên script dữ liệu giả
@@ -88,6 +96,11 @@ public final class SchemaLoader {
             run(db, script);
         }
         // <<< [S2-T17] kết thúc
+        // >>> [S2-T30] bắt đầu: chạy tiếp script tạo bảng lịch sử sửa / hủy thanh toán của khối D
+        for (String script : SCHEMA_SCRIPTS_S2_D) {
+            run(db, script);
+        }
+        // <<< [S2-T30] kết thúc
         // >>> [S1-T03] bắt đầu: đóng hàm createSchema
     }
     // <<< [S1-T03] kết thúc
