@@ -25,6 +25,7 @@ import vn.bluemoon.model.Household;
 import vn.bluemoon.model.Payment;
 import vn.bluemoon.model.PaymentMethod;
 import vn.bluemoon.model.Receivable;
+import vn.bluemoon.model.StatusRecalculationRule;
 
 /**
  * Nghiệp vụ thanh toán (US-21, US-22, US-23).
@@ -277,6 +278,21 @@ public final class PaymentService {
     }
     // <<< [S2-T20][S2-T23] kết thúc
 
+    // >>> [S2-T29] bắt đầu: quy tắc tính lại trạng thái khoản thu khi sửa / hủy thanh toán (OQ-14) - ĐỀ XUẤT, chờ PO chốt, MỘT chỗ đổi
+    /**
+     * [S2-T29] ĐỀ XUẤT, CHỜ PO CHỐT (OQ-14; việc thống nhất với PO CHƯA thực hiện, xem {@code docs/Luu_Y_Cho_PO_S2.md} mục D1). Quy tắc DUY NHẤT
+     * quyết định sửa / hủy một thanh toán làm đổi trạng thái khoản thu thế nào; {@link #edit} và {@link #cancel} đọc quy tắc này mỗi lần chạy.
+     * Muốn đổi theo quyết định của PO chỉ sửa dòng này.
+     */
+    public static final StatusRecalculationRule DEFAULT_RECALCULATION_RULE = StatusRecalculationRule.RECOMPUTE_FROM_ACTIVE;
+
+    private StatusRecalculationRule recalculationRule = DEFAULT_RECALCULATION_RULE;
+
+    /** Chỉ để kiểm thử phương án khác của quy tắc (cùng gói); chạy thật luôn dùng {@link #DEFAULT_RECALCULATION_RULE}. */
+    void useRecalculationRule(StatusRecalculationRule rule) {
+        this.recalculationRule = rule;
+    }
+    // <<< [S2-T29] kết thúc
 
 
 

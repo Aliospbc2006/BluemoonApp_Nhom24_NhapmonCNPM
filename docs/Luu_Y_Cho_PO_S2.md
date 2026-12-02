@@ -159,4 +159,51 @@ Test JUnit `PaymentRecordTest.ac_US22_04_*` chỉ chứng minh luồng chọn h�
 Test của khối C chạy trên H2 chế độ MySQL. `09_thanh_toan.sql` (CHECK, ba khóa ngoại), dữ liệu giả thanh toán trong `91_` và `SELECT ... FOR UPDATE` chưa chạy trên MySQL 8. `PaymentFormDialog` chưa được mở lên; `PaymentPanel` và `ReceivablePanel` chỉ được dựng thử ở chế độ không giao diện. Nghiệm thu PO (S2-T44) và kiểm tra từ đầu đến cuối (S2-T41) là việc của con người, **chưa thực hiện**.
 <!-- <<< [S2-T17][S2-T19][S2-T21][S2-T23][S2-T26][S2-T27] kết thúc -->
 
+<!-- >>> [S2-T29][S2-T30][S2-T31][S2-T34][S2-T35] bắt đầu: điểm cần PO quyết định của khối D (sửa / hủy thanh toán, biên lai) -->
+## Khối D – Sửa / hủy thanh toán và biên lai (US-25, US-26)
+
+> **Tình trạng chung: CHƯA CÓ QUYẾT ĐỊNH NÀO CỦA PO.** Việc thống nhất với PO (S2-T29, S2-T34) **chưa thực hiện**. Mọi mục dưới đây là ĐỀ XUẤT của người viết mã, đánh dấu "đề xuất, chờ PO chốt".
+
+### D1. Sửa / hủy thanh toán làm thay đổi trạng thái khoản thu thế nào (S2-T29, OQ-14) – ĐỀ XUẤT, CHỜ PO CHỐT
+Câu hỏi gốc (OQ-14): khi hủy giao dịch, các kỳ đã tính trước đó được tính lại như thế nào?
+
+**Đề xuất mặc định (đã hiện thực, khớp AC-US26-04):** trạng thái đóng phí (Chưa đóng / Đóng một phần / Đã đóng) **luôn được tính lại từ tổng các thanh toán còn hiệu lực (ACTIVE)**; không lưu thành cột nào.
+- Hủy một thanh toán: số tiền đó không còn được cộng; khoản thu có thể quay về Đóng một phần hoặc Chưa đóng; số tiền thanh toán bị hủy được trả lại vào số còn lại nên hộ có thể nộp bù (đến đúng số còn lại, không hơn).
+- Sửa số tiền: trạng thái đi theo tổng mới; không được làm tổng vượt số phải đóng (thông báo nêu số tối đa).
+- Số phải đóng (`amount_due`) của khoản phải thu **không đổi** khi sửa / hủy thanh toán (đổi diện tích, đơn giá nằm ngoài US-26).
+- Thanh toán đã hủy là **bản ghi cuối cùng**: không sửa, không hủy lại, không khôi phục. Nếu hủy nhầm thì ghi nhận thanh toán mới.
+
+**Phương án khác cho PO cân nhắc (do người viết mã đề xuất thêm, không phải yêu cầu):** `BLOCK_WHEN_SETTLED`, không cho sửa / hủy thanh toán của khoản đã **Đã đóng** (coi như chốt sổ). Chưa phải mặc định.
+
+Nơi đổi: **MỘT chỗ** là hằng số `PaymentService.DEFAULT_RECALCULATION_RULE` (kiểu `StatusRecalculationRule`); `edit` và `cancel` đọc quy tắc này mỗi lần chạy. Có test cho cả hai phương án.
+
+Câu hỏi cho PO: (1) hủy thanh toán của khoản đã đóng đủ có cần thêm bước xác nhận hoặc quyền cao hơn (Quản trị) không? (2) có cho khôi phục thanh toán đã hủy không? (3) có giới hạn thời gian được sửa / hủy (ví dụ trong cùng kỳ) không? Hiện không giới hạn.
+
+### D2. Mẫu biên lai (S2-T34, OQ-06) – ĐỀ XUẤT MẪU, CHỜ PO CHỐT
+**Chưa có mẫu chính thức** (OQ-06). Mẫu dưới đây do người viết mã đề xuất để có thứ in được; dựng bởi `PaymentReceipt` (một chỗ), đổi mẫu chỉ sửa lớp này.
+
+Các trường đề xuất (theo AC-US25-01 và AC-US25-03):
+1. Tiêu đề "BLUEMOON - BIÊN LAI THU TIỀN".
+2. Số biên lai: `BL-` + mã thanh toán đệm 6 chữ số (ví dụ `BL-000012`). **Đề xuất, không phải số do PO quy định**; không đổi sau khi sửa; chưa có quy tắc đánh số theo năm / quyển.
+3. Căn hộ (số căn hộ và tên chủ hộ).
+4. Khoản thu và kỳ.
+5. Số tiền, định dạng VND bằng hàm chung `Money.format`: dấu chấm ngăn nghìn, hậu tố " đ", ví dụ `100.000 đ`. **Chưa có "số tiền bằng chữ"**.
+6. Ngày nộp (dd/MM/yyyy) và hình thức thanh toán.
+7. Người thu: tên tài khoản của người ghi nhận (không phải họ tên) và thời điểm ghi nhận.
+8. Cơ sở tính: với khoản bắt buộc là diễn giải của khoản phải thu (ví dụ `72,5 m² × 7.000 đ/m² = 507.500 đ`, dùng `ReceivableExplanation`); với khoản tự nguyện ghi "Đóng góp tự nguyện (không có số tiền phải đóng)".
+9. Thanh toán **đã hủy**: thêm dòng `*** ĐÃ HỦY - BIÊN LAI NÀY KHÔNG CÒN GIÁ TRỊ ***` ngay dưới tiêu đề, dòng trạng thái, **lý do hủy**, người hủy và thời điểm, và lặp lại `*** ĐÃ HỦY ***` ở cuối.
+10. Thanh toán đã sửa: ghi chú "đã được sửa N lần; các giá trị trên là giá trị hiện hành".
+
+Chưa có: logo / tên đơn vị thu, chữ ký, số tiền còn nợ sau thanh toán, mã QR, khổ giấy (ô văn bản đơn cách, in bằng hộp thoại in chuẩn). Thanh toán gộp nhiều khoản (AC-US25-02): chưa làm, xem `Ket_Qua_Kiem_Thu_S2.md` khối D.
+Câu hỏi cho PO: mẫu chính thức là gì (OQ-06)? cần số tiền bằng chữ không? người thu in họ tên hay tên tài khoản? có cần số biên lai theo quy tắc riêng không?
+
+### D3. Sửa được những gì
+Đã chọn: sửa **số tiền, ngày nộp, hình thức** (AC-US26-02 chỉ nêu số tiền và ngày; hình thức thêm vào vì nhập nhầm thường gặp). Không sửa hộ hay khoản thu của một thanh toán (nhập nhầm hộ / khoản thì hủy rồi ghi nhận lại, vì số dư của hai khoản phải thu khác nhau). Sửa phải thật sự đổi ít nhất một giá trị. Lý do bắt buộc, tối đa 500 ký tự. Sửa / hủy được cả khi khoản thu đã ngừng áp dụng (để chữa sai sót; việc ghi thanh toán MỚI vẫn bị chặn theo AC-US17-03).
+
+### D4. Ai được sửa / hủy và in biên lai
+Dùng quyền `PAYMENT_RECORD` có sẵn (nhãn S1: "Ghi nhận / in phiếu thu"): Thủ quỹ và Quản trị. **Không thêm quyền mới** (xem `Ma_Tran_Vai_Tro_S2.md`). Xem lịch sử sửa / hủy cần `FEE_VIEW`. Mọi lần sửa / hủy ghi nhật ký: ai, khi nào, lý do, giá trị cũ. Câu hỏi: có muốn tách quyền "hủy" ra riêng cho Quản trị (chống thủ quỹ tự hủy thanh toán của chính mình) không? (OQ-04)
+
+### D5. Chưa kiểm thử trên MySQL thật, giao diện và máy in chưa chạy thử bằng tay
+`10_lich_su_thanh_toan.sql` (CHECK có `CHAR_LENGTH(TRIM())`, khóa ngoại) và `SELECT ... FOR UPDATE` trên dòng `payments` mới chỉ chạy trên H2 chế độ MySQL. Màn hình Lịch sử thanh toán đã được dựng thử không giao diện (nạp dữ liệu, hiện đúng hàng đã hủy / đã sửa); các hộp thoại Sửa / Hủy / Biên lai chỉ biên dịch; **chưa in thử ra máy in thật**. S2-T41, S2-T45 là việc của con người, chưa thực hiện.
+<!-- <<< [S2-T29][S2-T30][S2-T31][S2-T34][S2-T35] kết thúc -->
 

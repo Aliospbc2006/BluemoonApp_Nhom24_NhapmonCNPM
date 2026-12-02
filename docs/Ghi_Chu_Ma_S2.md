@@ -222,6 +222,63 @@ Khối C **không đụng dòng nào nằm trong vùng S1** và không sửa vù
 - Khoản thu BẮT BUỘC chỉ ghi nhận được khi hộ ĐÃ có khoản phải thu (service từ chối và yêu cầu sinh khoản phải thu trước; form chỉ liệt kê khoản còn phải đóng nên hộ chưa có khoản phải thu không chọn được khoản đó).
 <!-- <<< [S2-T17][S2-T18][S2-T19][S2-T20][S2-T23][S2-T24][S2-T26][S2-T27] kết thúc -->
 
+<!-- >>> [S2-T29][S2-T30][S2-T31][S2-T32][S2-T35] bắt đầu: phần ghi chú mã của khối D (sửa / hủy thanh toán, biên lai) -->
+## 8. Khối D – Sửa / hủy thanh toán và biên lai (S2-T29 đến S2-T36): task → file
+
+| Task | Việc | File tạo / sửa |
+|---|---|---|
+| S2-T29 | Quy tắc tính lại trạng thái khi sửa / hủy (OQ-14) – ĐỀ XUẤT, **việc thống nhất với PO chưa thực hiện** | `Backend/.../model/StatusRecalculationRule.java` (hai phương án: `RECOMPUTE_FROM_ACTIVE` mặc định, `BLOCK_WHEN_SETTLED`); hằng số `PaymentService.DEFAULT_RECALCULATION_RULE` (MỘT chỗ đổi, `edit` / `cancel` đọc mỗi lần chạy); đề xuất ở `Luu_Y_Cho_PO_S2.md` mục D1 |
+| S2-T30 | Trạng thái Đã hủy + lý do + giữ giá trị cũ | `Database/10_lich_su_thanh_toan.sql` (bảng `payment_revisions`, `CREATE TABLE IF NOT EXISTS`); `model/PaymentRevision.java`, `PaymentRevisionType.java`; `dao/PaymentRevisionDao.java`; `SchemaLoader` (hằng số `SCHEMA_SCRIPTS_S2_D` và vòng lặp chạy nó). Cột `payments.payment_status = 'CANCELLED'` có sẵn từ khối C; **lý do hủy nằm ở `payment_revisions.reason`** (không thêm cột vào `payments`) |
+| S2-T31 | Thao tác sửa và hủy trên lịch sử thanh toán | `service/PaymentEditForm.java`; `PaymentService.edit`, `cancel`, `revisions`, `revisionsOf`, `describeRevision`; `Frontend/.../ui/PaymentHistoryPanel.java` (màn hình mới), `PaymentEditDialog.java`, `PaymentCancelDialog.java`; `MainFrame` (menu "Lịch sử thanh toán") |
+| S2-T32 | Tính lại trạng thái sau sửa / hủy (giao dịch, khóa) | `PaymentService.edit` / `cancel` (giao dịch `Database.inTransaction`; khóa `PaymentDao.lockReceivable` rồi `PaymentRevisionDao.lockPayment`, đọc lại thanh toán sau khóa); `currentBalance` gọi `balanceOfReceivable` (hàm của khối C) và, với khoản tự nguyện, `voluntaryContributions`; `service/PaymentCorrection.java` (số dư trước và sau) |
+| S2-T33 | Test AC-US26-01..04 | `Backend/src/test/.../service/PaymentCorrectionTest.java` (19 test) |
+| S2-T34 | Mẫu biên lai – ĐỀ XUẤT, **chờ PO (OQ-06), chưa thực hiện** | Chỉ là ghi chú ở `Luu_Y_Cho_PO_S2.md` mục D2; mẫu hiện thực trong `PaymentReceipt.lines()` |
+| S2-T35 | Biên lai in được, đánh dấu thanh toán đã hủy | `service/PaymentReceipt.java` (văn bản thuần, kiểm thử được); `PaymentService.receipt`; `Frontend/.../ui/PaymentReceiptDialog.java` (xem trước + nút In bằng `JTextArea.print()`, không thêm thư viện) |
+| S2-T36 | Test AC-US25-01, AC-US25-03 | `Backend/src/test/.../service/PaymentReceiptTest.java` (5 test); AC-US25-02 không làm, lý do ở `Ket_Qua_Kiem_Thu_S2.md` khối D |
+| (tài liệu) | | `Ma_Tran_Vai_Tro_S2.md` (khối D), `Luu_Y_Cho_PO_S2.md` (mục D), `Ket_Qua_Kiem_Thu_S2.md` (khối D), file này |
+
+Số script SQL đã dùng: `06`, `07`, `08`, `09`, `10`, `91`. **Số tiếp theo còn trống cho khối E: `11`** (tại thời điểm khối D; hiện hành xem mục 11). Danh sách nạp riêng `SCHEMA_SCRIPTS_S2_D`, chạy sau `SCHEMA_SCRIPTS_S2_C` (khóa ngoại tới `payments`). Không thêm dữ liệu giả vào `91_` (test cũ đếm số `payments`).
+
+### 8.1 Cách nối của khối D (API công khai cho khối sau và Sprint 3)
+
+Truy cập qua `AppContext.payments` (kiểu `PaymentService`, **không có service mới nên không đổi `AppContext`**).
+
+| Lớp / hàm | Dùng để |
+|---|---|
+| `PaymentService.edit(paymentId, PaymentEditForm)` → `PaymentCorrection` | Sửa số tiền / ngày / hình thức, lý do bắt buộc. Khóa lỗi: `amount`, `paidOn`, `method`, `reason`, `payment` |
+| `PaymentService.cancel(paymentId, reason)` → `PaymentCorrection` | Hủy (giữ bản ghi, đổi `payment_status` thành `CANCELLED`); không khôi phục |
+| `PaymentCorrection(payment, revision, balanceBefore, balanceAfter)` | Số dư và trạng thái TRƯỚC / SAU khi tính lại |
+| `PaymentService.revisions(householdId, feeId)`, `revisionsOf(paymentId)` → `List<PaymentRevision>` | Lịch sử sửa / hủy (cũ nhất trước): giá trị cũ, mới, lý do, ai, khi nào |
+| `PaymentService.receipt(paymentId)` → `PaymentReceipt` (`text()`, `lines()`, `isCancelled()`, `number()`) | Biên lai; `PaymentReceipt.CANCELLED_MARK` = "ĐÃ HỦY" |
+| `PaymentService.DEFAULT_RECALCULATION_RULE` | MỘT chỗ đổi quy tắc OQ-14 khi PO chốt |
+| Bảng `payment_revisions` | `id, payment_id, revision_type ('EDIT'/'CANCEL'), reason, old_amount, old_paid_on, old_method, new_* (NULL khi hủy), changed_by, changed_at` |
+
+Mọi phép tổng đã nộp vẫn lọc `payment_status = 'ACTIVE'` nên thanh toán hủy tự động rời khỏi số đã nộp, nợ, thống kê (`outstandingDues`, `balancesOf*`). Thống kê Sprint 3 nên đọc qua các hàm này, không tự cộng bảng `payments`.
+
+### 8.2 Sửa trong vùng của khối khác
+
+Khối D **không đụng dòng nào trong vùng S1** và **không sửa dòng nào của khối A, B, C**. Mọi chỗ thêm vào file có sẵn đều ở KHOẢNG TRỐNG giữa các vùng (không tách, không lồng vùng):
+
+| File | Vị trí | Thay đổi |
+|---|---|---|
+| `Backend/.../db/SchemaLoader.java` | sau vùng `[S2-T17]` (hằng số) và sau vòng lặp `[S2-T17]` trong `createSchema` | hằng số `SCHEMA_SCRIPTS_S2_D` và vòng lặp chạy nó, vùng `[S2-T30]` riêng |
+| `Backend/.../service/PaymentService.java` | sau vùng `[S2-T20][S2-T23]` cuối lớp, trước dấu `}` đóng lớp | bốn vùng mới `[S2-T29]`, `[S2-T30][S2-T31][S2-T32]`, `[S2-T30][S2-T31]`, `[S2-T35]`; ngoài vùng chỉ thêm các dòng `import` |
+| `Frontend/.../ui/MainFrame.java` | ngay dưới vùng `[S2-T18][S2-T24]` | vùng `[S2-T31][S2-T35]` thêm menu "Lịch sử thanh toán" |
+
+`AppContext`, `PaymentDao`, `PaymentPanel`, `Permission`, `PermissionMatrix`, `TestApp`, `91_`: không sửa. Bảng "Sửa trong vùng S1" ở mục 2: khối D không thêm dòng nào.
+
+## 9. Điều chưa làm được / giới hạn của khối D
+
+- **S2-T29 và S2-T34 chưa thực hiện** (việc thống nhất với PO): quy tắc tính lại và mẫu biên lai chỉ là đề xuất trong mã và `Luu_Y_Cho_PO_S2.md` mục D. Phương án `BLOCK_WHEN_SETTLED` do người viết mã nghĩ ra để minh họa việc đổi quy tắc ở một chỗ, không phải yêu cầu của PO.
+- **Chưa chạy trên MySQL 8 thật**: `10_lich_su_thanh_toan.sql` (`CHECK` có `CHAR_LENGTH(TRIM(reason))`, khóa ngoại) và `SELECT ... FOR UPDATE` trên một dòng `payments`.
+- **Giao diện:** `PaymentHistoryPanel` đã được dựng không giao diện với dữ liệu trình diễn và in đúng hàng (kể cả dòng đã hủy / đã sửa); `PaymentEditDialog`, `PaymentCancelDialog`, `PaymentReceiptDialog` **chỉ biên dịch, chưa mở lên bấm thử, chưa in thử ra máy in thật**. S2-T41, S2-T45 là việc của con người, chưa thực hiện.
+- **AC-US25-02 (thanh toán gộp) chưa làm**: US-24 không nằm trong task Sprint 2, nên không có thanh toán gộp. `PaymentReceipt` chỉ có một khoản thu một dòng.
+- **Không có `AccessDeniedException` test**: hai vai trò đều có `PAYMENT_RECORD`; xem `Ma_Tran_Vai_Tro_S2.md` khối D. Không thêm quyền mới vì `PermissionTest` (Sprint 1) khẳng định đúng tập quyền Thủ quỹ trên `Permission.values()`.
+- Thanh toán đã hủy không khôi phục được và không sửa lại được (đề xuất, D1). Không sửa hộ / khoản thu của một thanh toán (hủy rồi ghi lại).
+- "Người thu" trên biên lai là tên tài khoản (`recorded_by`), không phải họ tên; số biên lai `BL-` + mã thanh toán là đề xuất.
+- Màn hình Lịch sử thanh toán tải toàn bộ thanh toán rồi lọc theo căn hộ phía giao diện (đủ cho quy mô chung cư, chưa có phân trang).
+- Chưa thử sửa / hủy đồng thời bằng nhiều kết nối thật trên MySQL (chỉ có test hai luồng trên H2 cho hủy đồng thời).
+<!-- <<< [S2-T29][S2-T30][S2-T31][S2-T32][S2-T35] kết thúc -->
 
 
 
