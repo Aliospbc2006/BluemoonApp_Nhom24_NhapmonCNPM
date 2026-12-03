@@ -14,7 +14,6 @@ import java.util.Optional;
 
 import vn.bluemoon.dao.HouseholdDao;
 import vn.bluemoon.dao.PaymentDao;
-import vn.bluemoon.dao.PaymentRevisionDao;
 import vn.bluemoon.dao.ReceivableDao;
 import vn.bluemoon.db.Database;
 import vn.bluemoon.model.CollectionStatus;
@@ -25,8 +24,6 @@ import vn.bluemoon.model.FeeType;
 import vn.bluemoon.model.Household;
 import vn.bluemoon.model.Payment;
 import vn.bluemoon.model.PaymentMethod;
-import vn.bluemoon.model.PaymentRevision;
-import vn.bluemoon.model.PaymentRevisionType;
 import vn.bluemoon.model.Receivable;
 import vn.bluemoon.model.StatusRecalculationRule;
 
@@ -297,174 +294,6 @@ public final class PaymentService {
     }
     // <<< [S2-T29] kết thúc
 
-    // >>> [S2-T30][S2-T31][S2-T32] bắt đầu: sửa và hủy thanh toán kèm lý do bắt buộc, giữ giá trị cũ, khóa dòng, tính lại trạng thái trong cùng một giao dịch
-    private static final int REASON_MAX = 500;
 
-    private final PaymentRevisionDao revisions = new PaymentRevisionDao();
-
-    /**
-     * [S2-T31] US-26 / AC-US26-02: SỬA số tiền, ngày nộp, hình thức của một thanh toán còn hiệu lực. Lý do bắt buộc (AC-US26-03). Giá trị cũ được
-     * ghi vào {@code payment_revisions} (không mất lịch sử); trạng thái khoản thu được tính lại từ các thanh toán còn hiệu lực (AC-US26-04).
-     * Khoản BẮT BUỘC: tổng sau khi sửa không được vượt số phải đóng. Thanh toán đã hủy không sửa được. Mọi thứ trong MỘT giao dịch, có khóa.
-     * Cần {@link Permission#PAYMENT_RECORD} (xem Ma_Tran_Vai_Tro_S2.md khối D). Lỗi theo khoá: amount, paidOn, method, reason, payment.
-     */
-    public PaymentCorrection edit(long paymentId, PaymentEditForm form) {
-        Session session = context.require(Permission.PAYMENT_RECORD);
-        Errors errors = new Errors();
-        BigDecimal amount = parseAmount(form.amountText(), errors);
-        LocalDate paidOn = InputParsers.requireDate(form.paidOnText(), "paidOn", "Ngày nộp", errors);
-        if (paidOn != null && paidOn.isAfter(LocalDate.now(clock))) {
-            errors.add("paidOn", "Ngày nộp không được ở tương lai.");
-        }
-        if (form.method() == null) {
-            errors.add("method", "Hình thức thanh toán là bắt buộc.");
-        }
-        String reason = InputParsers.requireText(form.reasonText(), "reason", "Lý do", REASON_MAX, errors);
-        errors.throwIfAny();
-
-        return db.inWriteTransaction(c -> {  // READ COMMITTED, xem record (F1)
-            Payment p = lockAndReload(c, paymentId);
-            requireStillActive(p, "sửa");
-            FeeBalance before = currentBalance(c, p);
-            guardSettled(before, p, "sửa");
-            if (amount.compareTo(p.amount()) == 0 && paidOn.equals(p.paidOn()) && form.method() == p.method()) {
-                throw new ValidationException(Map.of("payment", "Không có giá trị nào thay đổi (số tiền, ngày nộp, hình thức đều như cũ)."));
-            }
-            if (!before.voluntary()) {
-                BigDecimal othersPaid = before.paid().subtract(p.amount());
-                BigDecimal allowed = before.amountDue().subtract(othersPaid);
-                if (amount.compareTo(allowed) > 0) {
-                    throw new ValidationException(Map.of("amount", "Số tiền " + Money.format(amount) + " lớn hơn số tiền tối đa có thể nhập "
-                            + Money.format(allowed) + " (phải đóng " + Money.format(before.amountDue()) + ", các thanh toán khác đã nộp "
-                            + Money.format(othersPaid) + "). Hãy nhập tối đa " + Money.format(allowed) + "."));
-                }
-            }
-            if (revisions.updateDetails(c, paymentId, amount, paidOn, form.method()) != 1) {
-                throw changedByAnother(p);  // phòng thủ: đã khóa và đọc lại nên thường không tới đây (F1)
-            }
-            long revisionId = revisions.insert(c, paymentId, PaymentRevisionType.EDIT, reason, p.amount(), p.paidOn(), p.method(),
-                    amount, paidOn, form.method(), session.username(), now());
-            Payment updated = payments.findById(c, paymentId).orElseThrow();
-            return new PaymentCorrection(updated, revisions.findById(c, revisionId).orElseThrow(), before, currentBalance(c, updated));
-        });
-    }
-
-    /**
-     * [S2-T31] US-26 / AC-US26-01: HỦY một thanh toán còn hiệu lực. Lý do bắt buộc (AC-US26-03). Dòng gốc được GIỮ, chỉ đổi trạng thái thành
-     * Đã hủy và không còn được cộng vào các tổng; không khôi phục được (cần thì ghi nhận thanh toán mới). Trạng thái khoản thu được tính lại
-     * (Đã đóng có thể quay về Đóng một phần / Chưa đóng, AC-US26-04). Cần {@link Permission#PAYMENT_RECORD}. Lỗi theo khoá: reason, payment.
-     */
-    public PaymentCorrection cancel(long paymentId, String reasonText) {
-        Session session = context.require(Permission.PAYMENT_RECORD);
-        Errors errors = new Errors();
-        String reason = InputParsers.requireText(reasonText, "reason", "Lý do", REASON_MAX, errors);
-        errors.throwIfAny();
-
-        return db.inWriteTransaction(c -> {  // READ COMMITTED, xem record (F1)
-            Payment p = lockAndReload(c, paymentId);
-            requireStillActive(p, "hủy");
-            FeeBalance before = currentBalance(c, p);
-            guardSettled(before, p, "hủy");
-            if (revisions.markCancelled(c, paymentId) != 1) {
-                throw changedByAnother(p);  // phòng thủ: đã khóa và đọc lại nên thường không tới đây (F1)
-            }
-            long revisionId = revisions.insert(c, paymentId, PaymentRevisionType.CANCEL, reason, p.amount(), p.paidOn(), p.method(),
-                    null, null, null, session.username(), now());
-            Payment updated = payments.findById(c, paymentId).orElseThrow();
-            return new PaymentCorrection(updated, revisions.findById(c, revisionId).orElseThrow(), before, currentBalance(c, updated));
-        });
-    }
-
-    /**
-     * [S2-T32] Khóa theo ĐÚNG thứ tự của {@link #record}: khoản phải thu trước ({@link PaymentDao#lockReceivable}, nếu là khoản bắt buộc) rồi tới
-     * dòng thanh toán, và đọc lại thanh toán SAU khi đã khóa để thấy thao tác của người đến trước (tránh hủy hai lần, sửa sau khi hủy).
-     * Việc "đọc lại sau khi khóa" chỉ thấy dữ liệu mới nhất khi giao dịch chạy ở READ COMMITTED ({@link Database#inWriteTransaction}); ở
-     * REPEATABLE READ của MySQL, câu SELECT thường vẫn đọc ảnh chụp cũ (phát hiện F1 của lần rà soát Opus).
-     */
-    private Payment lockAndReload(Connection c, long paymentId) throws SQLException {
-        Payment current = payments.findById(c, paymentId).orElseThrow(() -> new NotFoundException("Không tìm thấy thanh toán."));
-        if (current.receivableId() != null) {
-            payments.lockReceivable(c, current.receivableId());
-        }
-        revisions.lockPayment(c, paymentId);
-        return payments.findById(c, paymentId).orElseThrow(() -> new NotFoundException("Không tìm thấy thanh toán."));
-    }
-
-    /** Thông báo nghiệp vụ (thay cho lỗi kỹ thuật) khi thanh toán vừa bị người khác sửa / hủy giữa chừng. */
-    private static ValidationException changedByAnother(Payment p) {
-        return new ValidationException(Map.of("payment", "Thanh toán " + Money.format(p.amount()) + " của hộ " + p.apartmentNumber()
-                + " vừa được người khác sửa hoặc hủy nên thao tác của bạn không được thực hiện. Hãy mở lại Lịch sử thanh toán để xem trạng thái mới."));
-    }
-
-    private static void requireStillActive(Payment p, String verb) {
-        if (!p.isActive()) {
-            throw new ValidationException(Map.of("payment", "Thanh toán này đã bị hủy nên không thể " + verb
-                    + ". Thanh toán đã hủy là bản ghi cuối cùng; hãy ghi nhận thanh toán mới nếu cần."));
-        }
-    }
-
-    /** [S2-T29] Áp dụng quy tắc đã chọn: phương án BLOCK_WHEN_SETTLED chặn sửa / hủy khoản bắt buộc đã đóng đủ. */
-    private void guardSettled(FeeBalance before, Payment p, String verb) {
-        if (recalculationRule == StatusRecalculationRule.BLOCK_WHEN_SETTLED && before.status() == CollectionStatus.PAID) {
-            throw new ValidationException(Map.of("payment", "Khoản thu \"" + p.feeName() + "\" của hộ " + p.apartmentNumber()
-                    + " đã đóng đủ nên theo quy tắc hiện hành không thể " + verb + " thanh toán này."));
-        }
-    }
-
-    /**
-     * [S2-T32] TÍNH LẠI số dư / trạng thái từ các thanh toán CÒN HIỆU LỰC, bằng đúng hàm của khối C: khoản bắt buộc qua
-     * {@link #balanceOfReceivable} (CollectionStatus.of), khoản tự nguyện qua tổng đóng góp (về 0 khi đóng góp cuối cùng bị hủy, không lỗi).
-     */
-    private FeeBalance currentBalance(Connection c, Payment p) throws SQLException {
-        if (p.receivableId() != null) {
-            return balanceOfReceivable(c, p.receivableId());
-        }
-        List<FeeBalance> rows = payments.voluntaryContributions(c, p.feeId(), p.householdId());
-        return rows.isEmpty()
-                ? FeeBalance.voluntary(p.householdId(), p.apartmentNumber(), p.ownerName(), p.feeId(), p.feeName(), p.period(),
-                        BigDecimal.ZERO.setScale(2), 0)
-                : rows.get(0);
-    }
-
-    private LocalDateTime now() {
-        return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
-    }
-    // <<< [S2-T30][S2-T31][S2-T32] kết thúc
-
-    // >>> [S2-T30][S2-T31] bắt đầu: xem lịch sử sửa / hủy (giá trị cũ, lý do, người thao tác) để hiển thị cạnh lịch sử thanh toán
-    /** [S2-T30] Lịch sử sửa / hủy (cũ nhất trước), lọc theo hộ và/hoặc khoản thu (null = không lọc). Cần {@link Permission#FEE_VIEW}. */
-    public List<PaymentRevision> revisions(Long householdId, Long feeId) {
-        context.require(Permission.FEE_VIEW);
-        return db.read(c -> revisions.list(c, null, householdId, feeId));
-    }
-
-    /** [S2-T30] Lịch sử sửa / hủy của MỘT thanh toán. Cần {@link Permission#FEE_VIEW}. */
-    public List<PaymentRevision> revisionsOf(long paymentId) {
-        context.require(Permission.FEE_VIEW);
-        return db.read(c -> revisions.list(c, paymentId, null, null));
-    }
-
-    /**
-     * [S2-T31] Mô tả một dòng lịch sử cho người đọc, giá trị cũ rồi mới, ví dụ {@code Số tiền: 100.000 đ -> 120.000 đ; Ngày nộp: 02/11/2026 ->
-     * 03/11/2026}; dòng hủy ghi các giá trị đã bị hủy. Số tiền qua {@link Money#format}.
-     */
-    public static String describeRevision(PaymentRevision r) {
-        if (r.type() == PaymentRevisionType.CANCEL) {
-            return "Hủy thanh toán " + Money.format(r.oldAmount()) + ", nộp ngày " + InputParsers.format(r.oldPaidOn()) + ", "
-                    + r.oldMethod();
-        }
-        List<String> parts = new ArrayList<>();
-        if (r.oldAmount().compareTo(r.newAmount()) != 0) {
-            parts.add("Số tiền: " + Money.format(r.oldAmount()) + " -> " + Money.format(r.newAmount()));
-        }
-        if (!r.oldPaidOn().equals(r.newPaidOn())) {
-            parts.add("Ngày nộp: " + InputParsers.format(r.oldPaidOn()) + " -> " + InputParsers.format(r.newPaidOn()));
-        }
-        if (r.oldMethod() != r.newMethod()) {
-            parts.add("Hình thức: " + r.oldMethod() + " -> " + r.newMethod());
-        }
-        return "Sửa " + String.join("; ", parts);
-    }
-    // <<< [S2-T30][S2-T31] kết thúc
 
 }
