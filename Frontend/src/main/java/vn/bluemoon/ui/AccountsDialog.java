@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Window;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -16,6 +18,8 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 import vn.bluemoon.app.AppContext;
+import vn.bluemoon.model.AccountDetail;
+import vn.bluemoon.model.AccountStatus;
 import vn.bluemoon.model.AccountSummary;
 import vn.bluemoon.model.Role;
 
@@ -80,6 +84,17 @@ final class AccountsDialog extends JDialog {
         for (AccountSummary a : rows) {
             model.addRow(new Object[] {a.username(), a.fullName(), a.role().label()});
         }
+        // >>> [S2-T37] bắt đầu: điền cột Trạng thái từ danh sách có trạng thái (khớp theo tên đăng nhập)
+        try {
+            Map<String, AccountStatus> status = context.accounts.listDetailed().stream()
+                    .collect(Collectors.toMap(AccountDetail::username, AccountDetail::status));
+            for (int i = 0; i < rows.size(); i++) {
+                model.setValueAt(status.getOrDefault(rows.get(i).username(), AccountStatus.ACTIVE).label(), i, 3);
+            }
+        } catch (RuntimeException e) {
+            Ui.showError(this, e);
+        }
+        // <<< [S2-T37] kết thúc
     }
 
     private void changeRole() {
