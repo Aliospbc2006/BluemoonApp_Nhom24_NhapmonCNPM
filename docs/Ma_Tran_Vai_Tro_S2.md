@@ -63,4 +63,22 @@ Ghi chú:
 - Đề xuất, chờ PO xác nhận cùng ma trận khối A, B (OQ-04). Thủ quỹ là người dùng của US-21..23; Ban quản trị cũng được ghi nhận vì Quản trị có mọi quyền.
 <!-- <<< [S2-T18][S2-T19][S2-T24][S2-T27] kết thúc -->
 
+<!-- >>> [S2-T31][S2-T32][S2-T35] bắt đầu: ma trận quyền cho sửa / hủy thanh toán và biên lai (khối D) -->
+## Khối D – Sửa / hủy thanh toán và biên lai (US-25, US-26)
+
+**Không thêm quyền mới** (không sửa `Permission` / `PermissionMatrix`, không động vùng `[S1-T45]`). Lý do: `PermissionTest` (Sprint 1) khẳng định đúng tập quyền của Thủ quỹ trên mọi giá trị của `Permission.values()`, nên thêm quyền mới làm test cũ thất bại; và US-26, US-25 đều là việc của Thủ quỹ, vốn đã có `PAYMENT_RECORD` (nhãn: "Ghi nhận / in phiếu thu").
+
+| Chức năng | Quyền kiểm tra ở tầng service (`PaymentService`) | Quản trị hệ thống | Thủ quỹ |
+|---|---|:-:|:-:|
+| Sửa thanh toán (số tiền, ngày, hình thức, kèm lý do) `edit` | `PAYMENT_RECORD` | ✔ | ✔ |
+| Hủy thanh toán (kèm lý do) `cancel` | `PAYMENT_RECORD` | ✔ | ✔ |
+| Dựng / in biên lai `receipt` | `PAYMENT_RECORD` | ✔ | ✔ |
+| Xem lịch sử sửa / hủy (giá trị cũ, lý do, người thao tác) `revisions`, `revisionsOf` | `FEE_VIEW` | ✔ | ✔ |
+
+Ghi chú:
+- Giao diện: menu "Lịch sử thanh toán" hiện với người có `FEE_VIEW`; nút "Sửa...", "Hủy thanh toán...", "Biên lai..." chỉ hiện với người có `PAYMENT_RECORD`. Việc chặn thật nằm ở service.
+- Chưa đăng nhập ném `AuthenticationRequiredException` (có test `anonymous_cannot_edit_cancel_or_view_revisions`, `receipt_requires_login_and_existing_payment`). **Không có test `AccessDeniedException`**: hai vai trò hiện có đều có `PAYMENT_RECORD` và `FEE_VIEW`, nên chưa dựng được người dùng thiếu quyền. Test `edit_and_cancel_use_existing_payment_record_permission` chỉ khẳng định cả hai vai trò đều có quyền này (không phải kiểm tra từ chối). Nhánh từ chối được bảo vệ bằng mã (`context.require(Permission.PAYMENT_RECORD)`); nếu PO tách vai trò hoặc tách quyền "hủy" (OQ-04), cần thêm quyền và test từ chối.
+- Nhật ký: mỗi lần sửa / hủy lưu `changed_by` (tên tài khoản), `changed_at` và lý do trong `payment_revisions`; có test với cả Thủ quỹ lẫn Quản trị.
+- Đề xuất, chờ PO xác nhận cùng ma trận khối A, B, C (OQ-04).
+<!-- <<< [S2-T31][S2-T32][S2-T35] kết thúc -->
 
