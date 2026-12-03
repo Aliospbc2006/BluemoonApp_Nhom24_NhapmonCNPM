@@ -90,4 +90,24 @@ Giới hạn của biên bản:
 - Không có kết quả nghiệm thu, không có số liệu đo bằng tay trong mục này.
 <!-- <<< [S2-T33][S2-T36] kết thúc -->
 
+<!-- >>> [S2-T40] bắt đầu: bản ghi kiểm thử của khối E (US-41) -->
+## Khối E – Quản lý tài khoản (S2-T40)
+
+| Mục | Giá trị |
+|---|---|
+| Môi trường | **H2 chế độ MySQL (bộ nhớ), KHÔNG phải MySQL thật**; script `11_trang_thai_tai_khoan.sql` và `SELECT ... FOR UPDATE` trên `accounts` chưa kiểm chứng trên MySQL 8 |
+| Tổng số test sau khi thêm khối E | **231** (212 cũ + 19 mới của khối E), 0 lỗi, 0 bỏ qua; đếm từ `Backend/target/surefire-reports/*.txt` (xem tổng cuối cùng ở khối F) |
+| Phạm vi | Tầng service / DAO. Giao diện (`AccountsDialog` phần mới, `ResetPasswordDialog`) chỉ biên dịch, **chưa chạy thử bằng tay**. Không thay thế nghiệm thu PO (S2-T45) |
+
+| Task | Lớp test | Số test | AC được phủ |
+|---|---|:-:|---|
+| S2-T40 (cùng T37, T38, T39) | `AccountManageTest` | 19 | AC-US41-01 (3: tạo rồi đăng nhập bằng mật khẩu ban đầu; dữ liệu sai không tạo gì; danh sách có trạng thái), AC-US41-02 (2: trùng tên kể cả khác hoa thường, khoảng trắng, tên của tài khoản đã vô hiệu hóa; không đổi số dòng, thông báo chỉ ra tên trùng), AC-US41-03 (7: không đăng nhập được và không mở phiên; tài khoản và lịch sử giữ lại; không có thao tác xóa; kích hoạt lại; quản trị cuối cùng; quản trị đã vô hiệu hóa không được tính; hạ vai trò khi còn quản trị khác), AC-US41-04 (5: mật khẩu mới dùng được, cũ hết dùng; gỡ khóa do đăng nhập sai; mật khẩu yếu / không khớp bị từ chối; giữ trạng thái vô hiệu hóa và chỉ lưu bản băm; hàm không trả dữ liệu), quyền (2: Thủ quỹ bị `AccessDeniedException`, chưa đăng nhập bị chặn) |
+
+Phần đã có từ Sprint 1 (tạo tài khoản, trùng tên) được chứng minh bằng test thay vì viết lại mã. Đã thử phá mã để chắc test có tác dụng: bỏ kiểm tra vô hiệu hóa trong `AuthService.login` thì hai test thất bại; trả `assignRole` về cách đếm cũ của Sprint 1 thì `ac_US41_03_disabled_admin_does_not_count_as_remaining_admin` thất bại.
+
+Giới hạn của biên bản:
+- Không đo "buộc đổi mật khẩu ở lần đăng nhập sau" vì tính năng này chưa làm (xem `Ghi_Chu_Ma_S2.md` mục 10.3, `Luu_Y_Cho_PO_S2.md` E4).
+- [S2-T42 sửa] Lúc khối E viết chưa có test hai quản trị vô hiệu hóa nhau cùng lúc; nay đã có trên H2 ở `WriteIsolationTest` (xem khối F mục F.4). Khóa dòng bằng `FOR UPDATE` vẫn chưa thử với hai kết nối thật trên MySQL.
+- Không có kết quả nghiệm thu, không có số liệu đo bằng tay trong mục này.
+<!-- <<< [S2-T40] kết thúc -->
 
