@@ -280,6 +280,43 @@ Khối D **không đụng dòng nào trong vùng S1** và **không sửa dòng n
 - Chưa thử sửa / hủy đồng thời bằng nhiều kết nối thật trên MySQL (chỉ có test hai luồng trên H2 cho hủy đồng thời).
 <!-- <<< [S2-T29][S2-T30][S2-T31][S2-T32][S2-T35] kết thúc -->
 
+<!-- >>> [S2-T37][S2-T38][S2-T39] bắt đầu: phần ghi chú mã của khối E (quản lý tài khoản, US-41) -->
+## 10. Khối E – Quản lý tài khoản (S2-T37 đến S2-T40): task → file
+
+Sprint 1 đã có phần lớn (`AccountService.create / list / assignRole`, `AccountsDialog`, `CreateAccountDialog`, `PasswordRules`, `PasswordHasher`, `AdminSeeder`). Khối E **mở rộng, không viết lại**.
+
+| Task | Đã có từ Sprint 1 (không viết lại) | Thêm mới ở Sprint 2 |
+|---|---|---|
+| S2-T37 Danh sách tài khoản + form tạo | `AccountsDialog` (danh sách tên đăng nhập / họ tên / vai trò, nút Thêm tài khoản, Đổi vai trò), `CreateAccountDialog` (tên đăng nhập, họ tên, vai trò, mật khẩu ban đầu) = form tạo của T37 đã đủ trường theo AC-US41-01 | Cột **Trạng thái** (Đang hoạt động / Đã vô hiệu hóa) trong `AccountsDialog`; `AccountService.listDetailed()` + `model/AccountDetail.java`, `model/AccountStatus.java`. `list()` và `AccountSummary` của S1 giữ nguyên |
+| S2-T38 Tạo, từ chối trùng, vô hiệu hóa | `AccountService.create` (kiểm tra tên đăng nhập, họ tên, vai trò, độ mạnh mật khẩu; trùng tên bị từ chối bằng thông báo chỉ ra tên bị trùng, UNIQUE trong `01_tai_khoan.sql`) = **AC-US41-01 và AC-US41-02 đã đủ, chỉ viết test** | `Database/11_trang_thai_tai_khoan.sql` (bảng `account_status`); `dao/AccountStatusDao.java`; `AccountService.deactivate`, `reactivate`; kiểm tra trong `AuthService.login`; nút Vô hiệu hóa / Kích hoạt lại; `SchemaLoader.SCHEMA_SCRIPTS_S2_E` + vòng lặp |
+| S2-T39 Đặt lại mật khẩu | `AccountDao.updatePassword` (S1-T16) đã đặt `failed_attempts = 0, locked_until = NULL` cùng lúc ghi bản băm mới; `PasswordRules`, `PasswordHasher` | `AccountService.resetPassword(accountId, newPassword, confirmPassword)`; `Frontend/.../ui/ResetPasswordDialog.java`; nút Đặt lại mật khẩu |
+| S2-T40 Test AC-US41-01..04 | (Sprint 1 có test đổi mật khẩu của chính mình, không có test quản lý tài khoản của quản trị) | `Backend/src/test/.../service/AccountManageTest.java` (19 test, gồm `AccessDeniedException` thật) |
+
+Số script SQL: **`11` đã dùng** (`SCHEMA_SCRIPTS_S2_E`, chạy sau `_D`). Không có dữ liệu giả mới: `91_` không đổi, tài khoản demo vẫn tạo bằng mã.
+
+### 10.1 Thiết kế và API
+
+- **Vô hiệu hóa lưu ở bảng riêng `account_status`** (tối đa 1 dòng / tài khoản, thiếu dòng = đang hoạt động) vì không được sửa `01_tai_khoan.sql`. KHÔNG dùng cách đặt `locked_until` xa vì `updatePassword` (đặt lại mật khẩu) sẽ vô tình mở khóa tài khoản đã bị vô hiệu hóa.
+- **Không có thao tác xóa tài khoản** ở tầng service lẫn DAO (có test dùng phản chiếu kiểm tên phương thức); khóa ngoại `account_status` tới `accounts` cũng cản xóa cứng.
+- `AuthService.login`: tài khoản bị vô hiệu hóa đăng nhập đúng mật khẩu vẫn bị từ chối bằng **cùng thông báo chung** của Sprint 1 (không lộ tài khoản có tồn tại hay đã bị vô hiệu hóa), không mở phiên.
+- **Bảo vệ quản trị cuối cùng**: `deactivate` từ chối khi đây là Quản trị đang hoạt động cuối cùng (kể cả tự vô hiệu hóa chính mình); `assignRole` (S1) nay cũng đếm theo quản trị đang hoạt động. Dùng `SELECT ... FOR UPDATE` trên các dòng quản trị trước khi đếm (chưa thử trên InnoDB / hai kết nối thật). Tự vô hiệu hóa chính mình vẫn được khi còn quản trị khác đang hoạt động; phiên đang mở của người đó chỉ kết thúc khi họ đăng xuất.
+- `AccountService.resetPassword`: kiểm tra bằng `PasswordRules` + ô xác nhận; không đọc / trả về / ghi log mật khẩu cũ (chỉ ghi đè bản băm); gỡ bộ đếm sai và khóa; KHÔNG đổi trạng thái hoạt động (tài khoản đã vô hiệu hóa vẫn bị vô hiệu hóa).
+- Quyền: mọi hàm mới yêu cầu `ACCOUNT_MANAGE` (chỉ Quản trị); **không thêm quyền mới** (`PermissionTest` S1 khẳng định tập quyền theo `Permission.values()`). Xem `Ma_Tran_Vai_Tro_S2.md` khối E.
+- `changed_at` của bảng trạng thái là giờ của cơ sở dữ liệu (`CURRENT_TIMESTAMP`), không phải đồng hồ giả của kiểm thử, vì `AccountService` không có `Clock` (thêm sẽ phải sửa vùng S1-T02 của `AppContext`).
+
+### 10.2 Sửa trong vùng S1 của khối E
+
+Đã ghi vào bảng chung ở mục 2 (4 dòng đánh dấu "Khối E"): `AuthService.login` (tách vùng S1-T10), hằng trong `AuthService`, dòng `if` của `AccountService.assignRole`, và `AccountsDialog` (chỉ thêm).
+
+### 10.3 Điều chưa làm được / giới hạn của khối E
+
+- **Chưa BUỘC đổi mật khẩu ở lần đăng nhập sau khi quản trị đặt lại mật khẩu** (yêu cầu ghi "nếu thiết kế hiện tại cho phép": thiết kế hiện tại KHÔNG cho phép gọn). Muốn có cần sửa bốn chỗ S1: `Session` (thêm cờ), `AuthService.login` và `changePassword` (đọc / xóa cờ), `LoginFrame` hoặc `App.showMain` (mở hộp thoại đổi mật khẩu bắt buộc), kèm bảng / cột lưu cờ. Không thêm một cờ không được thực thi để tránh cảm giác an toàn giả. Giao diện chỉ nhắc quản trị báo người dùng đổi mật khẩu. Đề xuất để PO quyết định ở `Luu_Y_Cho_PO_S2.md` mục E4.
+- Chưa có nhật ký riêng cho việc đặt lại mật khẩu (ai đặt, khi nào); chỉ có người / thời điểm đổi trạng thái hoạt động.
+- Phiên đang mở của tài khoản vừa bị vô hiệu hóa không bị đóng ngay (ứng dụng desktop, không có kênh đẩy); chỉ lần đăng nhập sau bị từ chối.
+- `AccountsDialog` (phần mới) và `ResetPasswordDialog` **chỉ biên dịch, chưa mở lên bấm thử**. S2-T45 (PO nghiệm thu US-41) là việc của con người, chưa thực hiện.
+- `11_trang_thai_tai_khoan.sql` (CHECK, khóa ngoại) và `SELECT ... FOR UPDATE` trên `accounts` chưa chạy trên MySQL 8 thật.
+- Không phân trang / lọc danh sách tài khoản (số nhân sự Ban quản trị nhỏ).
+<!-- <<< [S2-T37][S2-T38][S2-T39] kết thúc -->
 
 
 

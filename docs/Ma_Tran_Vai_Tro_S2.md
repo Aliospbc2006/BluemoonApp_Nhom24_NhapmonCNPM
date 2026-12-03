@@ -82,3 +82,23 @@ Ghi chú:
 - Đề xuất, chờ PO xác nhận cùng ma trận khối A, B, C (OQ-04).
 <!-- <<< [S2-T31][S2-T32][S2-T35] kết thúc -->
 
+<!-- >>> [S2-T37][S2-T38][S2-T39] bắt đầu: ma trận quyền cho quản lý tài khoản (khối E) -->
+## Khối E – Quản lý tài khoản (US-41)
+
+**Không thêm quyền mới** (không sửa `Permission` / `PermissionMatrix`, không động vùng `[S1-T45]`): dùng lại `ACCOUNT_MANAGE` ("Quản lý tài khoản và vai trò") đã có từ Sprint 1, chỉ cấp cho Quản trị hệ thống.
+
+| Chức năng | Quyền kiểm tra ở tầng service (`AccountService`) | Quản trị hệ thống | Thủ quỹ |
+|---|---|:-:|:-:|
+| Xem danh sách tài khoản (`list`, `listDetailed` có trạng thái) | `ACCOUNT_MANAGE` | ✔ | ✘ |
+| Tạo tài khoản (`create`, đã có từ Sprint 1) | `ACCOUNT_MANAGE` | ✔ | ✘ |
+| Vô hiệu hóa tài khoản `deactivate` | `ACCOUNT_MANAGE` | ✔ | ✘ |
+| Kích hoạt lại tài khoản `reactivate` | `ACCOUNT_MANAGE` | ✔ | ✘ |
+| Đặt lại mật khẩu cho người khác `resetPassword` | `ACCOUNT_MANAGE` | ✔ | ✘ |
+| Đổi mật khẩu của chính mình (đã có từ Sprint 1) | chỉ cần đăng nhập | ✔ | ✔ |
+
+Ghi chú:
+- Khác các khối C, D: ở đây **CÓ test `AccessDeniedException` thật** vì Thủ quỹ không có `ACCOUNT_MANAGE` (`AccountManageTest.ac_US41_only_admin_can_manage_accounts`, kiểm cả bốn hàm mới và `create`, và xác nhận trạng thái mục tiêu không đổi), và test chưa đăng nhập (`ac_US41_requires_login`).
+- Giao diện chỉ hiện menu "Quản lý tài khoản..." với người có `ACCOUNT_MANAGE` (Sprint 1); việc chặn thật nằm ở service.
+- Tài khoản bị vô hiệu hóa không đăng nhập được nên không thể dùng bất kỳ quyền nào; phiên đang mở (nếu có) vẫn giữ quyền cho tới khi đăng xuất.
+- Đề xuất, chờ PO xác nhận cùng ma trận khối A đến D (OQ-04).
+<!-- <<< [S2-T37][S2-T38][S2-T39] kết thúc -->

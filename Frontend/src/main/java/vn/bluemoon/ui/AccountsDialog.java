@@ -41,6 +41,9 @@ final class AccountsDialog extends JDialog {
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(24);
+        // >>> [S2-T37] bắt đầu: thêm cột Trạng thái vào bảng tài khoản (cột Sprint 1 giữ nguyên)
+        model.addColumn("Trạng thái");
+        // <<< [S2-T37] kết thúc
 
         JButton add = new JButton("Thêm tài khoản");
         add.addActionListener(e -> {
@@ -101,4 +104,5 @@ final class AccountsDialog extends JDialog {
             Ui.showError(this, e);
         }
     }
+
 }
