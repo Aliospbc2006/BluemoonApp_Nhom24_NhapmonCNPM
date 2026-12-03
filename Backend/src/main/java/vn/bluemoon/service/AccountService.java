@@ -1,13 +1,19 @@
 package vn.bluemoon.service;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 import vn.bluemoon.config.AuthPolicy;
 import vn.bluemoon.dao.AccountDao;
+import vn.bluemoon.dao.AccountStatusDao;
 import vn.bluemoon.dao.DuplicateKeyException;
 import vn.bluemoon.db.Database;
 import vn.bluemoon.model.Account;
+import vn.bluemoon.model.AccountDetail;
+import vn.bluemoon.model.AccountStatus;
 import vn.bluemoon.model.AccountSummary;
 import vn.bluemoon.model.Role;
 
@@ -80,7 +86,9 @@ public final class AccountService {
         db.inTransaction(c -> {
             Account account = accounts.findById(c, accountId)
                     .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản."));
-            if (account.role() == Role.ADMIN && role != Role.ADMIN && accounts.countByRole(c, Role.ADMIN) <= 1) {
+            // >>> [S2-T38][S2-T42] bắt đầu: điều kiện "quản trị cuối cùng" tính theo quản trị ĐANG HOẠT ĐỘNG (S1 đếm cả tài khoản đã vô hiệu hóa)
+            if (account.role() == Role.ADMIN && role != Role.ADMIN && isLastActiveAdmin(c, account)) {
+            // <<< [S2-T38][S2-T42] kết thúc
                 Errors errors = new Errors();
                 errors.add("role", "Phải còn ít nhất một tài khoản Quản trị hệ thống.");
                 errors.throwIfAny();
@@ -89,4 +97,84 @@ public final class AccountService {
             return null;
         });
     }
+
+    // >>> [S2-T37][S2-T38] bắt đầu: danh sách tài khoản có trạng thái, vô hiệu hóa / kích hoạt lại (không xóa), bảo vệ quản trị cuối cùng
+    private final AccountStatusDao statuses = new AccountStatusDao();
+
+    /** [S2-T37] Danh sách tài khoản kèm trạng thái (theo tên đăng nhập). Chỉ người có ACCOUNT_MANAGE. {@link #list()} của Sprint 1 giữ nguyên. */
+    public List<AccountDetail> listDetailed() {
+        context.require(Permission.ACCOUNT_MANAGE);
+        return db.read(c -> {
+            Map<Long, AccountStatus> status = statuses.findAll(c);
+            return accounts.findAll(c).stream()
+                    .map(a -> new AccountDetail(a.id(), a.username(), a.fullName(), a.role(),
+                            status.getOrDefault(a.id(), AccountStatus.ACTIVE)))
+                    .toList();
+        });
+    }
+
+    /**
+     * [S2-T38] AC-US41-03: vô hiệu hóa thay vì xóa. Tài khoản không đăng nhập được nữa nhưng dòng tài khoản và mọi lịch sử (ví dụ người ghi
+     * thanh toán) được giữ lại. Từ chối khi đây là Quản trị hệ thống đang hoạt động CUỐI CÙNG (kể cả tự vô hiệu hóa chính mình). Phiên đang mở của
+     * tài khoản đó (nếu có) chỉ kết thúc khi người đó đăng xuất.
+     */
+    public void deactivate(long accountId) {
+        Session actor = context.require(Permission.ACCOUNT_MANAGE);
+        db.inWriteTransaction(c -> {  // READ COMMITTED + khóa trước khi đọc (F1, F4), xem Ghi_Chu_Ma_S2.md mục 13
+            // Thứ tự khóa DUY NHẤT: các dòng quản trị (theo id) rồi dòng tài khoản đích. Hai người cùng vô hiệu hóa MỘT tài khoản chạy lần lượt:
+            // người đến sau thấy "đã bị vô hiệu hóa từ trước" thay vì cùng INSERT dòng trạng thái và gặp lỗi trùng khóa chính.
+            statuses.lockAdmins(c);
+            if (!statuses.lockAccount(c, accountId)) {
+                throw new NotFoundException("Không tìm thấy tài khoản.");
+            }
+            Account account = accounts.findById(c, accountId)
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản."));
+            Errors errors = new Errors();
+            if (statuses.isDisabled(c, accountId)) {
+                errors.add("account", "Tài khoản " + account.username() + " đã bị vô hiệu hóa từ trước.");
+            } else if (isLastActiveAdmin(c, account)) {
+                errors.add("account", "Không thể vô hiệu hóa Quản trị hệ thống đang hoạt động cuối cùng: hệ thống phải còn ít nhất một quản trị viên đăng nhập được.");
+            }
+            errors.throwIfAny();
+            statuses.setStatus(c, accountId, AccountStatus.DISABLED, actor.username());
+            return null;
+        });
+    }
+
+    /** [S2-T38] Kích hoạt lại tài khoản đã vô hiệu hóa (ĐỀ XUẤT, xem Luu_Y_Cho_PO_S2.md mục E3). Mật khẩu và vai trò giữ nguyên. */
+    public void reactivate(long accountId) {
+        Session actor = context.require(Permission.ACCOUNT_MANAGE);
+        db.inWriteTransaction(c -> {  // READ COMMITTED + khóa dòng đích trước khi đọc trạng thái (F1, F4)
+            if (!statuses.lockAccount(c, accountId)) {
+                throw new NotFoundException("Không tìm thấy tài khoản.");
+            }
+            Account account = accounts.findById(c, accountId)
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản."));
+            if (!statuses.isDisabled(c, accountId)) {
+                Errors errors = new Errors();
+                errors.add("account", "Tài khoản " + account.username() + " đang hoạt động.");
+                errors.throwIfAny();
+            }
+            statuses.setStatus(c, accountId, AccountStatus.ACTIVE, actor.username());
+            return null;
+        });
+    }
+
+    /**
+     * Có phải Quản trị hệ thống đang hoạt động và là người DUY NHẤT như vậy không (thao tác hạ vai trò hoặc vô hiệu hóa sẽ để hệ thống không còn
+     * quản trị nào). Khóa các dòng quản trị trước khi đếm. Tài khoản không phải quản trị, hoặc đã vô hiệu hóa, thì không bao giờ là "cuối cùng".
+     */
+    private boolean isLastActiveAdmin(Connection c, Account account) throws SQLException {
+        if (account.role() != Role.ADMIN) {
+            return false;
+        }
+        // Khóa trước, rồi mới đọc trạng thái: đọc trước khi khóa có thể thấy trạng thái cũ nếu người khác vừa kích hoạt lại hoặc vô hiệu hóa.
+        statuses.lockAdmins(c);
+        if (statuses.isDisabled(c, account.id())) {
+            return false;
+        }
+        return statuses.countActiveAdmins(c) <= 1;
+    }
+    // <<< [S2-T37][S2-T38] kết thúc
+
 }

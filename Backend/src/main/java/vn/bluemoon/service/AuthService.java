@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import vn.bluemoon.config.AuthPolicy;
 import vn.bluemoon.dao.AccountDao;
+import vn.bluemoon.dao.AccountStatusDao;
 import vn.bluemoon.db.Database;
 import vn.bluemoon.model.Account;
 
@@ -44,6 +45,10 @@ public final class AuthService {
     }
     // <<< [S1-T10] kết thúc
 
+    // >>> [S2-T38] bắt đầu: tra trạng thái vô hiệu hóa của tài khoản khi đăng nhập
+    private static final AccountStatusDao ACCOUNT_STATUS = new AccountStatusDao();
+    // <<< [S2-T38] kết thúc
+
     // >>> [S1-T10] bắt đầu: login: chuẩn hóa tên, một thông báo lỗi chung, mở phiên khi đúng
     /** [S1-T10] Tên đăng nhập không phân biệt hoa thường và bỏ khoảng trắng hai đầu. */
     static String normalize(String username) {
@@ -63,6 +68,13 @@ public final class AuthService {
         LocalDateTime now = LocalDateTime.now(clock);
         // Giao dịch phải commit cả khi đăng nhập thất bại (để lưu bộ đếm), nên không ném ngoại lệ bên trong.
         Outcome outcome = db.inTransaction(connection -> attempt(connection, name, password, now));
+        // <<< [S1-T10] kết thúc
+        // >>> [S2-T38] bắt đầu: AC-US41-03: tài khoản đã bị vô hiệu hóa không đăng nhập được, cùng MỘT thông báo chung và không mở phiên
+        if (outcome.kind() == Kind.SUCCESS && db.read(connection -> ACCOUNT_STATUS.isDisabled(connection, outcome.account().id()))) {
+            throw LoginFailedException.badCredentials();
+        }
+        // <<< [S2-T38] kết thúc
+        // >>> [S1-T10] bắt đầu: tiếp login: mở phiên khi đúng, từ chối khi sai hoặc bị khóa
         switch (outcome.kind()) {
             case SUCCESS:
                 Account a = outcome.account();
