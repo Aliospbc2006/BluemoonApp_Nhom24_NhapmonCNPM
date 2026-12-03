@@ -467,4 +467,18 @@ public final class PaymentService {
     }
     // <<< [S2-T30][S2-T31] kết thúc
 
+    // >>> [S2-T35] bắt đầu: biên lai của một thanh toán (in được, đánh dấu rõ thanh toán đã hủy)
+    /**
+     * [S2-T35] US-25: dựng biên lai của một thanh toán (kể cả đã hủy, khi đó biên lai mang dấu {@link PaymentReceipt#CANCELLED_MARK}).
+     * Cần {@link Permission#PAYMENT_RECORD} (nhãn quyền trong Sprint 1 là "Ghi nhận / in phiếu thu"). Mẫu là ĐỀ XUẤT, chờ PO (OQ-06).
+     */
+    public PaymentReceipt receipt(long paymentId) {
+        context.require(Permission.PAYMENT_RECORD);
+        return db.read(c -> {
+            Payment p = payments.findById(c, paymentId).orElseThrow(() -> new NotFoundException("Không tìm thấy thanh toán."));
+            Receivable receivable = p.receivableId() == null ? null : receivables.findById(c, p.receivableId()).orElse(null);
+            return new PaymentReceipt(p, receivable, revisions.list(c, paymentId, null, null));
+        });
+    }
+    // <<< [S2-T35] kết thúc
 }
