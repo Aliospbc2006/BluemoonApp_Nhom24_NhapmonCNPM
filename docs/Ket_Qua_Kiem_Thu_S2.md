@@ -90,4 +90,86 @@ Giới hạn của biên bản:
 - Không có kết quả nghiệm thu, không có số liệu đo bằng tay trong mục này.
 <!-- <<< [S2-T33][S2-T36] kết thúc -->
 
+<!-- >>> [S2-T40] bắt đầu: bản ghi kiểm thử của khối E (US-41) -->
+## Khối E – Quản lý tài khoản (S2-T40)
 
+| Mục | Giá trị |
+|---|---|
+| Môi trường | **H2 chế độ MySQL (bộ nhớ), KHÔNG phải MySQL thật**; script `11_trang_thai_tai_khoan.sql` và `SELECT ... FOR UPDATE` trên `accounts` chưa kiểm chứng trên MySQL 8 |
+| Tổng số test sau khi thêm khối E | **231** (212 cũ + 19 mới của khối E), 0 lỗi, 0 bỏ qua; đếm từ `Backend/target/surefire-reports/*.txt` (xem tổng cuối cùng ở khối F) |
+| Phạm vi | Tầng service / DAO. Giao diện (`AccountsDialog` phần mới, `ResetPasswordDialog`) chỉ biên dịch, **chưa chạy thử bằng tay**. Không thay thế nghiệm thu PO (S2-T45) |
+
+| Task | Lớp test | Số test | AC được phủ |
+|---|---|:-:|---|
+| S2-T40 (cùng T37, T38, T39) | `AccountManageTest` | 19 | AC-US41-01 (3: tạo rồi đăng nhập bằng mật khẩu ban đầu; dữ liệu sai không tạo gì; danh sách có trạng thái), AC-US41-02 (2: trùng tên kể cả khác hoa thường, khoảng trắng, tên của tài khoản đã vô hiệu hóa; không đổi số dòng, thông báo chỉ ra tên trùng), AC-US41-03 (7: không đăng nhập được và không mở phiên; tài khoản và lịch sử giữ lại; không có thao tác xóa; kích hoạt lại; quản trị cuối cùng; quản trị đã vô hiệu hóa không được tính; hạ vai trò khi còn quản trị khác), AC-US41-04 (5: mật khẩu mới dùng được, cũ hết dùng; gỡ khóa do đăng nhập sai; mật khẩu yếu / không khớp bị từ chối; giữ trạng thái vô hiệu hóa và chỉ lưu bản băm; hàm không trả dữ liệu), quyền (2: Thủ quỹ bị `AccessDeniedException`, chưa đăng nhập bị chặn) |
+
+Phần đã có từ Sprint 1 (tạo tài khoản, trùng tên) được chứng minh bằng test thay vì viết lại mã. Đã thử phá mã để chắc test có tác dụng: bỏ kiểm tra vô hiệu hóa trong `AuthService.login` thì hai test thất bại; trả `assignRole` về cách đếm cũ của Sprint 1 thì `ac_US41_03_disabled_admin_does_not_count_as_remaining_admin` thất bại.
+
+Giới hạn của biên bản:
+- Không đo "buộc đổi mật khẩu ở lần đăng nhập sau" vì tính năng này chưa làm (xem `Ghi_Chu_Ma_S2.md` mục 10.3, `Luu_Y_Cho_PO_S2.md` E4).
+- [S2-T42 sửa] Lúc khối E viết chưa có test hai quản trị vô hiệu hóa nhau cùng lúc; nay đã có trên H2 ở `WriteIsolationTest` (xem khối F mục F.4). Khóa dòng bằng `FOR UPDATE` vẫn chưa thử với hai kết nối thật trên MySQL.
+- Không có kết quả nghiệm thu, không có số liệu đo bằng tay trong mục này.
+<!-- <<< [S2-T40] kết thúc -->
+
+<!-- >>> [S2-T41][S2-T42] bắt đầu: bản ghi kiểm thử của khối F (kịch bản từ đầu đến cuối tự động; phiếu chạy thử của người) -->
+## Khối F – Kiểm tra từ đầu đến cuối (S2-T41) và sửa lỗi (S2-T42)
+
+### F.1 Kết quả CHẠY TỰ ĐỘNG (không phải biên bản của người)
+
+| Mục | Giá trị |
+|---|---|
+| Môi trường | **H2 chế độ MySQL (bộ nhớ), KHÔNG phải MySQL thật**; dữ liệu trình diễn `90_` + `91_`; các service thật, không mở giao diện, không máy in |
+| Lớp test | `EndToEndSprint2Test` (1 test, 1 kịch bản dài; các bước nêu ở `Ghi_Chu_Ma_S2.md` mục 11.2) |
+| Kết quả | **1/1 đạt** ngay lần chạy đầu (0 lỗi, 0 bỏ qua), chạy lại sau khi thêm bước "hộ mới sau khi đổi giá" cũng đạt |
+| Tổng số test sau lần chạy cuối (`./mvnw -q -B clean test`) | **248** (212 của khối A-D + 19 của khối E + 1 của khối F + 16 của đợt sửa sau rà soát Opus, mục F.4), 0 lỗi, 0 bỏ qua, 28 lớp test; đếm từ `Backend/target/surefire-reports/*.txt`. Trước đợt sửa sau rà soát Opus là 232 test / 26 lớp |
+| Lỗi do bài test này tìm ra | **Không có.** Lỗi thật duy nhất của đợt này (quản trị đã vô hiệu hóa vẫn bị đếm là "còn quản trị") tìm thấy lúc làm khối E và đã sửa (`Ghi_Chu_Ma_S2.md` mục 12.1) |
+
+**Lưu ý quan trọng: kết quả tự động ở trên KHÔNG thay thế buổi chạy thử từ đầu đến cuối của con người** trên giao diện Swing và MySQL thật (S2-T41 là việc của Mạnh Trường theo bảng task). Bài test không kiểm được: bố cục / chữ trên màn hình, hộp thoại, thao tác chuột bàn phím, in biên lai ra máy in, SQL trên MySQL 8, hai người thao tác cùng lúc trên kết nối thật.
+
+### F.2 Phiếu chạy thử của người — **CHƯA THỰC HIỆN, chờ người phụ trách**
+
+Mọi ô dưới đây còn trống. Người chạy thử điền; không ai điền thay.
+
+| Trường | Giá trị |
+|---|---|
+| Người chạy | CHƯA THỰC HIỆN |
+| Ngày chạy | CHƯA THỰC HIỆN |
+| Môi trường (hệ điều hành, phiên bản MySQL, cách nạp `--demo`) | CHƯA THỰC HIỆN |
+| Kết quả chung | CHƯA THỰC HIỆN |
+
+| Bước (trên giao diện) | Kết quả mong đợi | Kết quả thực tế | Đạt / lỗi |
+|---|---|---|---|
+| 1. Đăng nhập quản trị, Chức năng > Khoản thu > Thêm khoản thu bắt buộc theo m² | Có khoản mới, trùng tên + kỳ bị chặn | CHƯA THỰC HIỆN | CHƯA THỰC HIỆN |
+| 2. Khoản phải thu > Sinh khoản phải thu cho khoản vừa tạo | Có số tiền = diện tích x đơn giá cho từng hộ; hộ diện tích không hợp lệ (nếu có) được liệt kê | CHƯA THỰC HIỆN | CHƯA THỰC HIỆN |
+| 3. Xem diễn giải cách tính của một hộ | Hiển thị diện tích, đơn giá, kết quả làm tròn | CHƯA THỰC HIỆN | CHƯA THỰC HIỆN |
+| 4. Đăng nhập thủ quỹ, Thanh toán > ghi nhận thanh toán MỘT PHẦN | Trạng thái "Đóng một phần", còn lại đúng | CHƯA THỰC HIỆN | CHƯA THỰC HIỆN |
+| 5. Ghi nhận phần còn lại | Trạng thái "Đã đóng", rời danh sách nợ | CHƯA THỰC HIỆN | CHƯA THỰC HIỆN |
+| 6. Lịch sử thanh toán > Hủy một thanh toán kèm lý do | Thanh toán đánh dấu đã hủy, trạng thái khoản thu tính lại | CHƯA THỰC HIỆN | CHƯA THỰC HIỆN |
+| 7. Biên lai của thanh toán còn hiệu lực và của thanh toán đã hủy; in thử | Biên lai in được, thanh toán đã hủy có dấu ĐÃ HỦY | CHƯA THỰC HIỆN | CHƯA THỰC HIỆN |
+| 8. Ghi một khoản đóng góp tự nguyện | Cộng vào tổng đóng góp, không phải nợ | CHƯA THỰC HIỆN | CHƯA THỰC HIỆN |
+| 9. Quản trị: tạo tài khoản, đặt lại mật khẩu, vô hiệu hóa; đăng nhập thử bằng tài khoản đó | Bị từ chối sau khi vô hiệu hóa; lịch sử còn nguyên | CHƯA THỰC HIỆN | CHƯA THỰC HIỆN |
+
+Danh sách lỗi người tìm thấy (nếu có): CHƯA THỰC HIỆN. S2-T42 phần sửa lỗi do buổi chạy thử này tìm ra: chưa có đầu vào nên chưa thể làm.
+
+### F.3 Kiểm tra vùng đánh dấu (script Node `tools/check_regions.js`, trong repo)
+
+Script quét toàn bộ `sprint2_code` (trừ `target`): mọi `>>>` có `<<<` khớp, không vùng S2 nằm trong vùng khác, mỗi task cần có đều có vùng. Cách chạy: `node tools/check_regions.js` từ thư mục `sprint2_code` (xem `Ghi_Chu_Ma_S2.md` mục 12.4).
+
+Kết quả lần chạy cuối (sau đợt sửa sau rà soát Opus): **quét 189 file, 195 vùng S2 và 224 vùng S1; 0 vi phạm khớp cặp / lồng vùng; không task nào cần có vùng mà thiếu** (T09, T21, T29, T34, T41, T43-T46 là việc của con người nên không bắt buộc có vùng; T09, T21, T29, T34, T41 vẫn có vùng chứa phần đề xuất / mẫu / test tự động, T43-T46 không có vùng vì chưa có gì để ghi). Một dòng "chứa mã vùng nhưng không bắt đầu bằng chú thích" được script bỏ qua là câu văn trong `README.md` mô tả cú pháp đánh dấu, không phải vùng.
+
+### F.4 Đợt sửa sau rà soát Opus (S2-T42): test thêm và điều chưa chứng minh được
+
+Hai lớp test mới, 16 test, đều chạy trên H2 và đều đạt:
+
+| Lớp test | Số test | Phát hiện | Chứng minh được gì |
+|---|:-:|---|---|
+| `WriteIsolationTest` | 8 | F1 | Một driver bao quanh H2 làm mọi kết nối mặc định REPEATABLE READ (như MySQL 8) và ghi lại mức cô lập tại lúc commit / rollback. Chứng minh: `inTransaction` của Sprint 1 vẫn REPEATABLE READ; `inWriteTransaction` và các hàm `PaymentService.record / edit / cancel` (kể cả khoản tự nguyện), `AccountService.deactivate / reactivate / assignRole` đều commit ở READ COMMITTED; mức đó không rò sang giao dịch kế tiếp; với kết nối mặc định REPEATABLE READ, hai thanh toán đồng thời không nộp vượt, hai quản trị vô hiệu hóa lẫn nhau bị chặn, hủy đồng thời ra thông báo nghiệp vụ "đã bị hủy" (không phải `IllegalStateException` hay lỗi kỹ thuật) |
+| `ReviewOpusFixesTest` | 8 | F2, F3, F4 | F2: đồng hồ lệch thì khoản phải thu vẫn chụp đúng đơn giá đang hiển thị (9.000, trong khi giá theo đồng hồ là 7.000) và `latestUnitPrice` luôn bằng `fees.unit_price`. F3: tên NFD và NFC là trùng, kỳ NFD là trùng, tên/kỳ lưu dạng NFC, "Quỹ" khác "Quy". F4: vô hiệu hóa / kích hoạt lại đồng thời cùng một tài khoản ra thông báo nghiệp vụ, đúng một dòng trạng thái; tài khoản không tồn tại báo không tìm thấy |
+
+Đã thử phá mã để chắc test có tác dụng: trả `generate` về `currentUnitPrice` và đổi `inWriteTransaction` thành `inTransaction` (ở `PaymentService`, `AccountService`) thì 7/16 test thất bại, trong đó test thanh toán đồng thời với kết nối mặc định REPEATABLE READ cho thấy người đến sau KHÔNG bị chặn (tức là tái hiện đúng lỗi nộp gấp đôi mà rà soát Opus mô tả). Mã đã được khôi phục sau thử nghiệm.
+
+**Điều CHƯA được chứng minh (không được coi là đã đạt):**
+- **Tính đúng của F1 trên MySQL 8 / InnoDB thật chưa được chạy kiểm chứng.** Bản mô phỏng REPEATABLE READ trên H2 không giống hệt ngữ nghĩa khóa và ảnh chụp của InnoDB; kết quả trên chỉ chứng minh rằng giao dịch ghi được đặt READ COMMITTED và rằng với mức đó các kịch bản đồng thời đúng trên H2. Cần chạy hai kết nối thật trên MySQL trước khi nghiệm thu.
+- F3: `COLLATE utf8mb4_bin` trong `06_`, `08_` mới chạy trên H2 (chế độ MySQL); hành vi UNIQUE trên MySQL (đúng chặn, không chặn thừa) cần chạy thử; ghi ở `Luu_Y_Cho_PO_S2.md` A3 như rủi ro.
+- F5 (khóa quét bảng `accounts` vì `role` không có chỉ mục) KHÔNG sửa, là giới hạn đã biết; F6 là câu hỏi cho PO (C6).
+<!-- <<< [S2-T41][S2-T42] kết thúc -->

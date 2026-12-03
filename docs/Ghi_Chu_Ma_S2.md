@@ -318,5 +318,38 @@ Số script SQL: **`11` đã dùng** (`SCHEMA_SCRIPTS_S2_E`, chạy sau `_D`). K
 - Không phân trang / lọc danh sách tài khoản (số nhân sự Ban quản trị nhỏ).
 <!-- <<< [S2-T37][S2-T38][S2-T39] kết thúc -->
 
+<!-- >>> [S2-T41] bắt đầu: phần ghi chú mã của khối F (kiểm tra từ đầu đến cuối tự động) -->
+## 11. Khối F – Kiểm tra từ đầu đến cuối (S2-T41) và số script hiện hành
+
+### 11.1 Số script SQL và danh sách nạp hiện hành (thay cho các câu "số tiếp theo còn trống" của từng khối, vốn đúng tại thời điểm khối đó)
+
+| Script | Khối | Danh sách trong `SchemaLoader` (chạy theo thứ tự này) |
+|---|---|---|
+| 01-05 | Sprint 1 | `SCHEMA_SCRIPTS` |
+| 06, 07 | A | `SCHEMA_SCRIPTS_S2` |
+| 08 | B | `SCHEMA_SCRIPTS_S2_B` |
+| 09 | C | `SCHEMA_SCRIPTS_S2_C` |
+| 10 | D | `SCHEMA_SCRIPTS_S2_D` |
+| 11 | E | `SCHEMA_SCRIPTS_S2_E` |
+| 90, 91 | dữ liệu giả | `DEMO_SCRIPT`, `DEMO_SCRIPT_S2` (chỉ nạp bởi `loadDemoData`) |
+
+**Số trống tiếp theo: `12`**, đi kèm một danh sách riêng chạy ngay sau `_E` (không thêm vào danh sách của khối trước). Mọi script chạy lại mỗi lần khởi động nên chỉ dùng `CREATE TABLE IF NOT EXISTS` (không `ALTER TABLE ... ADD COLUMN`).
+
+### 11.2 Bài test tích hợp tự động `EndToEndSprint2Test` (S2-T41, phần tự động)
+
+| Mục | Nội dung |
+|---|---|
+| File | `Backend/src/test/java/vn/bluemoon/service/EndToEndSprint2Test.java` (1 test, 1 kịch bản) |
+| Dữ liệu | Bộ dữ liệu trình diễn (`90_` + `91_`) qua `PaymentTestData.demo()`; khoản thu mới "Phí vệ sinh 12/2026" (7.000 đ/m², 5 hộ, tổng 2.773.750 đ) |
+| Chỉ gọi | `FeeService`, `ReceivableService`, `PaymentService`, `AccountService`, `AuthService` thật (không đi tắt qua DAO, trừ đếm dòng bằng `TestApp.countRows`) |
+| Kịch bản | tạo khoản thu và chặn trùng -> sinh khoản phải thu (kiểm số tiền, diễn giải, sinh lại không trùng) -> đổi đơn giá, hộ thêm sau nhận giá mới, hộ cũ giữ giá cũ -> khoản thu đã dùng không xóa được -> thanh toán một phần -> nộp thừa bị từ chối -> thanh toán đủ -> hủy một thanh toán, trạng thái về Đóng một phần và nợ xuất hiện lại -> nộp bù -> thanh toán đã hủy không sửa / hủy lại -> sửa số tiền, trạng thái đi theo -> biên lai (đã hủy có dấu `ĐÃ HỦY` và lý do; còn hiệu lực có số tiền định dạng VND) -> tổng nợ khớp -> đóng góp tự nguyện không thành nợ -> tạo tài khoản, đặt lại mật khẩu, thanh toán bằng tài khoản đó, vô hiệu hóa, đăng nhập bị từ chối, lịch sử và biên lai còn nguyên |
+| Kết quả chạy tự động | xem `Ket_Qua_Kiem_Thu_S2.md` khối F |
+
+**Đây KHÔNG thay thế buổi chạy thử của người** trên giao diện Swing và MySQL thật: bài test không mở màn hình nào, không thử máy in, không thử MySQL. Phiếu ghi kết quả buổi chạy của người nằm ở `Ket_Qua_Kiem_Thu_S2.md` khối F, tất cả ô để trống "CHƯA THỰC HIỆN".
+
+### 11.3 Lỗi tìm thấy bởi bài test này
+
+Chưa tìm thấy lỗi nào: kịch bản chạy xanh từ lần chạy đầu và sau khi thêm bước hộ mới. Lỗi thật duy nhất của đợt này (quản trị đã vô hiệu hóa vẫn bị tính vào "còn ít nhất một quản trị") được tìm thấy khi thiết kế khối E, không phải từ bài test này; xem mục 12.
+<!-- <<< [S2-T41] kết thúc -->
 
 
