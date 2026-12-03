@@ -207,3 +207,29 @@ Dùng quyền `PAYMENT_RECORD` có sẵn (nhãn S1: "Ghi nhận / in phiếu thu
 `10_lich_su_thanh_toan.sql` (CHECK có `CHAR_LENGTH(TRIM())`, khóa ngoại) và `SELECT ... FOR UPDATE` trên dòng `payments` mới chỉ chạy trên H2 chế độ MySQL. Màn hình Lịch sử thanh toán đã được dựng thử không giao diện (nạp dữ liệu, hiện đúng hàng đã hủy / đã sửa); các hộp thoại Sửa / Hủy / Biên lai chỉ biên dịch; **chưa in thử ra máy in thật**. S2-T41, S2-T45 là việc của con người, chưa thực hiện.
 <!-- <<< [S2-T29][S2-T30][S2-T31][S2-T34][S2-T35] kết thúc -->
 
+<!-- >>> [S2-T37][S2-T38][S2-T39] bắt đầu: điểm cần PO quyết định của khối E (quản lý tài khoản) -->
+## Khối E – Quản lý tài khoản (US-41)
+
+> **Tình trạng chung: CHƯA CÓ QUYẾT ĐỊNH NÀO CỦA PO.** Các lựa chọn dưới đây là ĐỀ XUẤT của người viết mã; nghiệm thu US-41 (S2-T45) là việc của con người, chưa thực hiện.
+
+### E1. Thông báo khi đăng nhập vào tài khoản đã vô hiệu hóa
+Đã chọn: **cùng một thông báo chung** như đăng nhập sai (không nói "tài khoản đã bị vô hiệu hóa"), để người ngoài không dò được tên đăng nhập nào còn tồn tại / đã bị vô hiệu hóa (cùng tinh thần AC-US01-02). Hệ quả: nhân sự bị vô hiệu hóa không biết lý do và phải hỏi quản trị viên. Phương án khác: thông báo riêng "Tài khoản đã bị vô hiệu hóa, liên hệ quản trị" (dễ dùng hơn, nhưng lộ tồn tại tài khoản chỉ khi đã biết đúng mật khẩu, vì chỉ báo khi mật khẩu đúng). Nơi sửa: `AuthService.login`, vùng `[S2-T38]`.
+
+### E2. Quản trị hệ thống cuối cùng
+Đã chọn: **không vô hiệu hóa** và **không hạ vai trò** quản trị đang hoạt động cuối cùng (kể cả tự vô hiệu hóa), để hệ thống luôn có người đăng nhập quản lý được tài khoản. "Đang hoạt động" tính bằng bảng trạng thái (quản trị đã vô hiệu hóa không được đếm). Quản trị vẫn tự vô hiệu hóa được chính mình khi còn quản trị khác đang hoạt động. Câu hỏi: có cấm hẳn việc tự vô hiệu hóa chính mình không?
+
+### E3. Kích hoạt lại
+User story chỉ nói "vô hiệu hóa thay vì xóa". Đã thêm **"Kích hoạt lại"** (đề xuất) để sửa nhầm lẫn mà không phải sửa cơ sở dữ liệu bằng tay; mật khẩu và vai trò giữ nguyên. Nếu PO muốn vô hiệu hóa là vĩnh viễn, bỏ `AccountService.reactivate` và nút trên `AccountsDialog`.
+
+### E4. Buộc đổi mật khẩu sau khi quản trị đặt lại — **CHƯA LÀM**
+AC-US41-04 chỉ đòi người dùng đăng nhập được bằng mật khẩu tạm thời và mật khẩu cũ hết dùng; không đòi bắt đổi. Mật khẩu tạm thời do quản trị viên đặt nên quản trị viên **biết mật khẩu đó** cho tới khi người dùng tự đổi. Muốn buộc đổi ở lần đăng nhập đầu cần sửa bốn chỗ trong mã Sprint 1 (phiên, đăng nhập, đổi mật khẩu, màn hình đăng nhập) và thêm cột / bảng lưu cờ, nên chưa làm (xem `Ghi_Chu_Ma_S2.md` mục 10.3). Hiện giao diện chỉ nhắc quản trị báo người dùng vào menu Hệ thống > Đổi mật khẩu. PO quyết định có cần buộc đổi hay không (liên quan NFR bảo mật).
+
+### E5. Đặt lại mật khẩu cho tài khoản đã vô hiệu hóa
+Đã chọn: **cho phép** và tài khoản vẫn bị vô hiệu hóa (đặt trước rồi kích hoạt lại sau). Đặt lại mật khẩu của chính mình cũng được (không phải đổi mật khẩu có xác nhận mật khẩu cũ). Không ghi nhật ký riêng việc đặt lại mật khẩu.
+
+### E6. Tên đăng nhập, họ tên, vai trò (đã có từ Sprint 1, nhắc lại)
+Tên đăng nhập 3-50 ký tự (chữ thường không dấu, số, `.`, `_`, `-`), không phân biệt hoa thường; **tên của tài khoản đã vô hiệu hóa vẫn được giữ chỗ** (không tạo trùng, kể cả sau khi vô hiệu hóa); không đổi tên đăng nhập sau khi tạo. Vai trò chỉ gồm hai vai trò hiện có (OQ-04). Mật khẩu ban đầu theo `PasswordRules`.
+
+### E7. Chưa kiểm thử trên MySQL thật, giao diện chưa bấm thử
+`11_trang_thai_tai_khoan.sql` và `SELECT ... FOR UPDATE` trên `accounts` chưa chạy trên MySQL 8. `AccountsDialog` (phần mới) và `ResetPasswordDialog` chỉ biên dịch. S2-T45 là việc của con người, chưa thực hiện.
+<!-- <<< [S2-T37][S2-T38][S2-T39] kết thúc -->
