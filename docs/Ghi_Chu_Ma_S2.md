@@ -352,4 +352,101 @@ Số script SQL: **`11` đã dùng** (`SCHEMA_SCRIPTS_S2_E`, chạy sau `_D`). K
 Chưa tìm thấy lỗi nào: kịch bản chạy xanh từ lần chạy đầu và sau khi thêm bước hộ mới. Lỗi thật duy nhất của đợt này (quản trị đã vô hiệu hóa vẫn bị tính vào "còn ít nhất một quản trị") được tìm thấy khi thiết kế khối E, không phải từ bài test này; xem mục 12.
 <!-- <<< [S2-T41] kết thúc -->
 
+<!-- >>> [S2-T42] bắt đầu: ghi chú các sửa của S2-T42 (lỗi tìm thấy và ghi chú đã lỗi thời) -->
+## 12. S2-T42 – Sửa lỗi và sửa ghi chú lỗi thời
 
+Đầu vào của T42: kết quả bài test từ đầu đến cuối (không có lỗi, mục 11.3) và việc rà các khối A đến E. Chưa có biên bản rà soát task nào từ người dùng để đối chiếu.
+
+### 12.1 Lỗi thật đã sửa
+
+| Lỗi | Nguyên nhân | Sửa | Test chứng minh |
+|---|---|---|---|
+| Sau khi vô hiệu hóa quản trị thứ hai, có thể hạ vai trò quản trị duy nhất còn đăng nhập được (hệ thống không còn ai quản lý tài khoản) | `AccountService.assignRole` (S1) đếm mọi tài khoản vai trò ADMIN kể cả đã vô hiệu hóa | `assignRole` dùng `isLastActiveAdmin` (đếm quản trị đang hoạt động, có khóa dòng); dòng `if` mang thẻ `[S2-T38][S2-T42]` trong mã (cùng thẻ với bảng "Sửa trong vùng S1" ở mục 2; trước đây mã ghi `[S2-T38]` còn tài liệu ghi T42, đã thống nhất theo F7) | `AccountManageTest.ac_US41_03_disabled_admin_does_not_count_as_remaining_admin` (thất bại với mã cũ) |
+
+### 12.2 Ghi chú / chú thích lỗi thời đã sửa (KHÔNG đổi hành vi). Mọi mục chạm vùng của khối trước đều chỉ sửa chữ trong chú thích, nằm trong vùng của khối đó (không tạo vùng lồng)
+
+**Quy ước thẻ T42 (thống nhất theo F7):** mọi sửa của T42 (cả các sửa chữ chú thích dưới đây lẫn các sửa HÀNH VI ở mục 13) mà nằm TRONG vùng có sẵn của task gốc (`[S2-T07]`, `[S2-T10]`, `[S2-T19]`...) thì mang thẻ của task gốc, KHÔNG mang thẻ T42, vì tách vùng ra sẽ phải lồng hoặc cắt vùng của task gốc. Người tách bước theo thẻ sẽ gán chúng cho task gốc; mục 13.3 liệt kê từng chỗ để đối chiếu. Thẻ `[S2-T42]` chỉ gắn vào (a) vùng tạo mới cho mã / test / tài liệu / script của T42 và (b) hai vùng nhỏ trong `assignRole` (một vùng mang thêm thẻ `[S2-T38]`).
+
+| File | Vùng / khối bị chạm | Đã sửa gì |
+|---|---|---|
+| `Backend/.../service/FeeUsageGate.java` | `[S2-T07]` (khối A) | Chú thích "Hiện chưa có bảng nào tham chiếu nên danh sách rỗng" -> đã nối hai cổng `receivables`, `payments` |
+| `Backend/.../app/AppContext.java` | `[S2-T07]`, chú thích "ĐIỂM NỐI", `[S2-T10][S2-T13][S2-T15]`, `[S2-T17][S2-T19]` | Chú thích nói "rỗng cho tới khi khối B, C nối", "khối B thêm", "khối C / D thêm service của mình" -> đã nối / không có service mới |
+| `Backend/.../db/SchemaLoader.java` | `[S2-T01][S2-T05]`, `[S2-T10]`, `[S2-T17]`, `[S2-T30]` | Javadoc `SCHEMA_SCRIPTS_S2` nói "các khối sau THÊM script vào cuối danh sách này" (SAI, gây lỗi khóa ngoại) -> mỗi khối có danh sách riêng, số trống là 12; bỏ các câu "khối C / D thêm danh sách của mình" |
+| `Backend/.../dao/PaymentDao.java` | `[S2-T17]`... (khối C) | Chú thích "khối D thêm hàm của mình" -> hàm sửa / hủy nằm ở `PaymentRevisionDao` |
+| `Frontend/.../ui/MainFrame.java` | `[S2-T13][S2-T15]`, `[S2-T18][S2-T24]` | Chú thích "khối C / D thêm màn hình ngay dưới" -> màn hình đã có |
+| `Backend/src/test/.../FeeEditTest.java` | `[S2-T08]` (khối A) | Javadoc "chưa có bảng khoản phải thu / thanh toán (khối B, C)" -> đã có, test trên bảng thật ở chỗ khác |
+| `Database/91_du_lieu_gia_s2.sql` | không đổi | (đã xem: câu "các khối sau thêm dữ liệu vào cuối file" vẫn đúng, giữ nguyên) |
+| `docs/Ghi_Chu_Ma_S2.md` mục 1, 3, 7 và các dòng "số tiếp theo còn trống" | khối A, B, C, D | Điểm nối 1 (cổng rỗng), Điểm nối 2 (thêm script vào `SCHEMA_SCRIPTS_S2`), ba gạch đầu dòng giới hạn AC-US17-01/02/03, giới hạn "chưa có sửa / hủy thanh toán, biên lai" của khối C, và các dòng "số tiếp theo còn trống" -> đã sửa hoặc chú rõ "tại thời điểm khối đó, hiện hành xem mục 11" |
+| `docs/Luu_Y_Cho_PO_S2.md` A6 (gạch cuối), A8 | khối A | A8 "chưa có bảng nào tham chiếu" -> đã nối; A6 trả lời bằng B6 |
+| `docs/Ket_Qua_Kiem_Thu_S2.md` khối A, khối C | giới hạn | "khi khối B nối bảng thật cần bổ sung test" -> đã bổ sung; "phần sửa / hủy thanh toán thuộc khối D, chưa có" -> khối D đã làm |
+
+### 12.3 Việc chưa sửa vì không phải việc của mã (ghi lại)
+
+- Các điểm "đề xuất, chờ PO" (làm tròn S2-T09, tính lại S2-T29, mẫu biên lai S2-T34, ma trận quyền OQ-04, mục E của khối E) vẫn là đề xuất của người viết mã.
+- Mọi test chạy trên H2, chưa chạy trên MySQL 8 thật; giao diện Swing chưa được mở lên bấm thử. Đây là việc của con người (S2-T41 phần có người, S2-T43 đến S2-T45).
+
+### 12.4 Kiểm tra vùng đánh dấu
+
+Script `tools/check_regions.js` (Node.js, chạy độc lập, đã nằm trong repo từ lần sửa sau rà soát Opus, F7) quét toàn bộ `sprint2_code` (trừ `target`) và kiểm tra: mọi `>>> [..]` có `<<<` khớp cùng bộ mã task; không vùng S2 nào nằm trong vùng khác; mỗi task S2-T01..T46 (trừ T09, T21, T29, T34, T41, T43-T46, việc của con người) có ít nhất một vùng. Mã thoát 0 khi không có vi phạm.
+
+**Cách chạy** (từ thư mục `sprint2_code`, cần Node.js): `node tools/check_regions.js` (thêm đường dẫn thư mục gốc làm đối số nếu chạy từ nơi khác: `node tools/check_regions.js D:\Bluemoon_Nhom24\sprint2_code`). Kết quả lần chạy cuối ghi ở `Ket_Qua_Kiem_Thu_S2.md` khối F mục F.3.
+<!-- <<< [S2-T42] kết thúc -->
+
+<!-- >>> [S2-T42] bắt đầu: ghi chú các sửa sau lần rà soát độc lập của Opus (F1 đến F8) -->
+## 13. Sửa sau review Opus (S2-T42)
+
+Nguồn: báo cáo rà soát độc lập của Opus (tám phát hiện F1 đến F8). Với MỖI phát hiện, người sửa đã đọc lại mã để xác minh trước khi sửa; kết quả xác minh nằm ở cột "Xác minh". Môi trường kiểm thử vẫn là **H2 chế độ MySQL, CHƯA chạy trên MySQL 8 thật** (xem "Chưa kiểm chứng" ở cuối mục).
+
+| # | Mức | Xác minh | Kết luận | Đã sửa thế nào / vì sao không sửa | Test |
+|---|---|---|---|---|---|
+| F1 | Cao | Đúng: `record`, `edit`, `cancel` và `deactivate` khóa dòng rồi đọc bằng SELECT thường trong giao dịch mặc định (MySQL: REPEATABLE READ). Test hai luồng cũ chỉ xanh vì H2 là READ COMMITTED. Khi thử trả mã về cách cũ, bản mô phỏng "kết nối mặc định REPEATABLE READ" trên H2 tái hiện đúng lỗi nộp gấp đôi (xem cột Test) | **Đã sửa** | `Database.inWriteTransaction` (hàm mới, vùng `[S2-T42]` đặt SAU vùng S1-T39, không sửa dòng S1 nào) đặt `READ COMMITTED` rồi mới tắt autocommit. Đã chuyển sang hàm này: `PaymentService.record` (cả hai nhánh bắt buộc / tự nguyện), `edit`, `cancel`; `AccountService.deactivate`, `reactivate` và `assignRole` (một dòng S1-T46, ghi ở bảng mục 2). Cùng mẫu khác: **không tìm thấy thêm** (`FeeService.update / changeStatus / delete` dùng `findByIdForUpdate` NGAY ĐẦU giao dịch, trước mọi SELECT thường nên ảnh chụp chỉ tạo sau khi đã khóa; các giao dịch Sprint 1 không có mẫu khóa-rồi-đọc). `IllegalStateException("Không sửa / hủy được thanh toán N")` thành `ValidationException` tiếng Việt (khóa `payment`, hàm `changedByAnother`); do đã khóa và đọc lại, hủy đồng thời thật ra rơi vào thông báo "đã bị hủy" sẵn có, nhánh này chỉ còn là phòng thủ nên KHÔNG có test chạm tới | `WriteIsolationTest` (8 test): mức cô lập khi commit của `record / edit / cancel / deactivate / reactivate / assignRole` đều là READ COMMITTED trong khi kết nối mặc định là REPEATABLE READ (driver bao quanh H2, ghi mức cô lập lúc commit); thanh toán đồng thời không nộp vượt; hai quản trị vô hiệu hóa lẫn nhau bị chặn; hủy đồng thời ra thông báo nghiệp vụ. Khi phá mã (trả về `inTransaction` + `currentUnitPrice`) 7 test của hai lớp mới thất bại, gồm cả bản mô phỏng nộp vượt |
+| F2 | Trung bình | Đúng: `ReceivableService.generate` gọi `currentUnitPrice` (chọn phiên bản theo đồng hồ máy) trong khi `fees.unit_price` và màn hình luôn hiển thị phiên bản lưu sau cùng; kịch bản đồng hồ lệch tái hiện được ngay trong test có sẵn `effective_from_never_moves_backwards` | **Đã sửa** | `FeePriceVersionDao.lastSaved` (id lớn nhất) và `FeeService.latestUnitPrice(Connection, feeId)`; `generate` dùng hàm này nên đơn giá chụp luôn bằng `fees.unit_price`. `currentUnitPrice` giữ nguyên cho việc tra theo đồng hồ (có chú thích không dùng để sinh) | `ReviewOpusFixesTest.f2_generate_captures_displayed_price_even_when_clock_is_behind` (đồng hồ lệch: giá theo đồng hồ vẫn là 7.000 nhưng khoản phải thu chụp 9.000), `f2_latest_unit_price_equals_fee_unit_price_after_every_change` |
+| F3 | Thấp | Đúng: `key()` chỉ `toLowerCase`, không NFC; collation mặc định MySQL 8 (`utf8mb4_0900_ai_ci`) không phân biệt dấu | **Đã sửa (cả hai phần)** | (a) Tên và kỳ khoản thu được đưa về **Unicode NFC** (`collapse` và `key` trong `FeeService`); `ReceivableService.periodKey` dùng chung `FeeService.key`. (b) Cột `name_key`, `period_key` ở `06_khoan_thu.sql` và `period_key` ở `08_khoan_phai_thu.sql` khai báo `COLLATE utf8mb4_bin` để MySQL so theo byte, giống Java (H2 chế độ MySQL chấp nhận cú pháp). Hệ quả: "Quỹ" và "Quy" là HAI khoản khác nhau trên cả hai bên. **Chưa chạy trên MySQL thật** (xem `Luu_Y_Cho_PO_S2.md` A3 và `Ket_Qua_Kiem_Thu_S2.md` khối F mục F.4) | `ReviewOpusFixesTest.f3_*` (3 test: NFD = NFC là trùng; kỳ NFD; Quỹ khác Quy) |
+| F4 | Thấp | Đúng: `setStatus` là "SELECT 1 rồi INSERT", `isLastActiveAdmin` thoát sớm cho tài khoản không phải quản trị nên không khóa gì | **Đã sửa** | `AccountStatusDao.lockAccount` (`SELECT id FROM accounts WHERE id = ? FOR UPDATE`). `deactivate` khóa theo MỘT thứ tự: các dòng quản trị theo id (`lockAdmins`) rồi dòng đích; `reactivate` chỉ khóa dòng đích. Người đến sau thấy "đã bị vô hiệu hóa từ trước" / "đang hoạt động" thay vì lỗi trùng khóa chính. Thứ tự khóa cố định nên hai quản trị vô hiệu hóa lẫn nhau không khóa chết. Tài khoản không tồn tại báo `NotFoundException` | `ReviewOpusFixesTest.f4_*` (3 test) |
+| F5 | Thấp | Đúng: `accounts.role` không có chỉ mục (`01_tai_khoan.sql`), `lockAdmins` quét bảng | **KHÔNG sửa, ghi giới hạn đã biết** | Không thêm chỉ mục: MySQL 8 không có `CREATE INDEX IF NOT EXISTS`, mà mọi script chạy lại mỗi lần khởi động (chỉ được dùng `CREATE TABLE IF NOT EXISTS`), nên thêm chỉ mục không an toàn trong script 11; sửa script 01 bị cấm. LƯU Ý: sau sửa F4, `deactivate` gọi `lockAdmins` cho MỌI tài khoản đích (không chỉ đích là quản trị) để giữ một thứ tự khóa, nên việc quét khóa này xảy ra ở mọi lần vô hiệu hóa (hiếm, giao dịch ngắn). Giảm nhẹ: giao dịch chạy READ COMMITTED (InnoDB giải phóng khóa các dòng không khớp điều kiện sau khi quét) và rất ngắn; số tài khoản nhỏ. Chưa đo trên InnoDB | (không) |
+| F6 | Thấp | Đúng: là câu hỏi cho PO, đã có ở `Luu_Y_Cho_PO_S2.md` mục C6 | **KHÔNG sửa** | Chờ PO trả lời C6 (cho trả nốt khoản phải thu đã sinh của khoản thu đã ngừng áp dụng, hay loại khỏi nợ). Không đổi hành vi | (không) |
+| F7 | Thấp | Đúng: dòng `if` của `assignRole` mang thẻ `[S2-T38]` trong mã còn tài liệu ghi T42; kết quả kiểm vùng chỉ ở "báo cáo bàn giao" | **Đã sửa** | (a) Thẻ thống nhất `[S2-T38][S2-T42]` ở cả mã và mục 2, 12.1; quy ước thẻ cho các sửa chữ chú thích ghi ở đầu mục 12.2. (b) Script kiểm tra vùng chép vào `tools/check_regions.js` (Node, chạy độc lập), cách chạy ở mục 12.4; kết quả lần chạy cuối ở `Ket_Qua_Kiem_Thu_S2.md` F.3. Chạy lại: 0 vi phạm khớp cặp / lồng vùng, mọi task cần có đều có vùng | `node tools/check_regions.js` |
+| F8 | Thấp | Đúng: hai file chỉ khác bản Sprint 1 ở kết thúc dòng (CRLF sang LF) | **Đã sửa** | `AppContext.java` và `MainFrame.java` trả về CRLF (toàn file). Kiểm tra bằng `diff` thô với `sprint1_code`: `AppContext.java` không còn dòng nào bị xóa/đổi; `MainFrame.java` chỉ còn hai dòng placeholder đã ghi ở mục 2. Đã quét mọi file chung của hai thư mục: không còn file nào khác khác kết thúc dòng | `diff` thô (xem trên) |
+
+### 13.1 Thứ tự khóa (để người sau thêm mã không gây khóa chết)
+
+- Thanh toán: khoản phải thu (`PaymentDao.lockReceivable`) rồi dòng thanh toán (`PaymentRevisionDao.lockPayment`); không đổi.
+- Tài khoản: các dòng quản trị theo id (`AccountStatusDao.lockAdmins`) rồi dòng tài khoản đích (`lockAccount`). `assignRole` khóa quản trị (theo id) trong `isLastActiveAdmin`; `reactivate` chỉ khóa dòng đích.
+- Mọi giao dịch có mẫu "khóa rồi đọc để quyết định" của Sprint 2 phải dùng `Database.inWriteTransaction`; dùng `inTransaction` (mặc định của DB) sẽ làm hỏng mẫu này trên MySQL.
+
+### 13.2 Chưa kiểm chứng (đừng coi là đã xong)
+
+- **Tính đúng của F1 trên MySQL 8 (InnoDB) thật CHƯA được chạy.** Trên H2 chỉ chứng minh được: (1) giao dịch ghi được đặt READ COMMITTED khi kết nối mặc định là REPEATABLE READ, (2) với kết nối mặc định REPEATABLE READ, các kịch bản đồng thời không còn nộp vượt / để hết quản trị. Ngữ nghĩa khóa và ảnh chụp của H2 không giống hệt InnoDB. Cần chạy kịch bản tương tự `WriteIsolationTest` (hai kết nối thật, thanh toán đồng thời và vô hiệu hóa lẫn nhau) trên MySQL trước khi nghiệm thu. READ COMMITTED trên MySQL còn yêu cầu `binlog_format=ROW` (mặc định của MySQL 8; nếu máy chủ đặt `STATEMENT` thì giao dịch bị từ chối).
+- Chưa chạy `06_khoan_thu.sql` và `08_khoan_phai_thu.sql` với `COLLATE utf8mb4_bin` trên MySQL thật; chưa kiểm khóa UNIQUE với khóa dài 1.600 byte (nhỏ hơn giới hạn 3.072 byte của InnoDB).
+- Cơ sở dữ liệu MySQL đã tạo từ trước bằng bản `06_`/`08_` cũ (nếu có) KHÔNG tự đổi collation (script dùng `CREATE TABLE IF NOT EXISTS`); cần tạo lại bảng hoặc `ALTER TABLE` bằng tay. Hiện chưa có CSDL MySQL thật nào được tạo từ mã Sprint 2.
+- READ COMMITTED mô phỏng trên H2 khác InnoDB ở chi tiết: khi thử phá mã, H2 REPEATABLE READ báo lỗi xung đột ghi (`DataAccessException`) ở thao tác hủy đồng thời, còn InnoDB sẽ trả 0 dòng; hai bên cùng "sai" với mã cũ nhưng không giống hệt nhau.
+
+### 13.3 Thẻ thực tế trong mã của từng thay đổi (để người tách bước theo thẻ không gán nhầm sang T42)
+
+Các thay đổi dưới đây là việc của T42 nhưng nằm trong vùng của task gốc nên mang thẻ của task gốc (quy ước ở đầu mục 12.2):
+
+| Thay đổi | File | Thẻ thực tế trong mã |
+|---|---|---|
+| `inWriteTransaction`, `WRITE_ISOLATION` | `Backend/.../db/Database.java` | `[S2-T42]` (vùng mới, sau `[S1-T39]`) |
+| `record` dùng `inWriteTransaction` | `Backend/.../service/PaymentService.java` | `[S2-T19][S2-T26]` |
+| `edit`, `cancel`, `lockAndReload`, `changedByAnother` | `PaymentService.java` | `[S2-T30][S2-T31][S2-T32]` |
+| `deactivate`, `reactivate` | `Backend/.../service/AccountService.java` | `[S2-T37][S2-T38]` |
+| `assignRole` (dòng `if`; dòng mở giao dịch) | `AccountService.java` | `[S2-T38][S2-T42]`; `[S2-T42]` |
+| `lockAccount` | `Backend/.../dao/AccountStatusDao.java` | `[S2-T38][S2-T39]` |
+| `lastSaved`; `latestUnitPrice` | `Backend/.../dao/FeePriceVersionDao.java`; `Backend/.../service/FeeService.java` | `[S2-T05]` |
+| Dùng `latestUnitPrice` khi sinh; `periodKey` dùng chung `FeeService.key` | `Backend/.../service/ReceivableService.java` | `[S2-T11][S2-T12][S2-T13]` |
+| `collapse` / `key` chuẩn hóa NFC | `FeeService.java` | `[S2-T03]` |
+| `COLLATE utf8mb4_bin` (và dòng chú thích) | `Database/06_khoan_thu.sql`; `Database/08_khoan_phai_thu.sql` | `[S2-T01]`; `[S2-T10]` |
+| `WriteIsolationTest`, `ReviewOpusFixesTest` | `Backend/src/test/.../service/` | `[S2-T42]` |
+| `tools/check_regions.js` | `tools/` | `[S2-T42]` |
+| Mục 13 này, các câu sửa ở mục 12.2 / 12.4, mục 1 (API `latestUnitPrice`), mục 3 | `docs/Ghi_Chu_Ma_S2.md` | `[S2-T42]` (mục 13); các câu còn lại nằm trong vùng khối gốc |
+| Đoạn A3 bổ sung; mục F.1, F.3, F.4; dòng ghi chú khối E | `docs/Luu_Y_Cho_PO_S2.md`; `docs/Ket_Qua_Kiem_Thu_S2.md` | vùng khối gốc (A3: `[S2-T01]...`); F.x: `[S2-T41][S2-T42]`; khối E: `[S2-T40]` |
+
+### 13.4 Số liệu sau đợt sửa và danh sách file
+
+- `./mvnw -q -B clean test` (từ `sprint2_code`): **248 test, 0 thất bại, 0 lỗi, 0 bỏ qua, 28 lớp** (232 trước đó + 16 test mới), đếm từ `Backend/target/surefire-reports/*.txt`. Chỉ chạy trên H2.
+- `node tools/check_regions.js`: **189 file, 195 vùng S2, 224 vùng S1, 0 vi phạm khớp cặp / lồng vùng, không task nào cần có vùng mà thiếu**.
+- Kết thúc dòng: không có file nào trộn CRLF và LF; `AppContext.java` và `MainFrame.java` khớp bản Sprint 1; không còn chuỗi ký tự tổ hợp (NFD) trong `Database/*.sql` (khóa so trùng so theo byte nên cần NFC).
+- File MỚI: `Backend/src/test/java/vn/bluemoon/service/WriteIsolationTest.java`, `ReviewOpusFixesTest.java`, `tools/check_regions.js`.
+- File SỬA: `Backend/.../db/Database.java`, `service/PaymentService.java`, `service/AccountService.java`, `service/FeeService.java`, `service/ReceivableService.java`, `dao/AccountStatusDao.java`, `dao/FeePriceVersionDao.java`, `app/AppContext.java` (chỉ đổi kết thúc dòng), `Frontend/.../ui/MainFrame.java` (chỉ đổi kết thúc dòng), `Database/06_khoan_thu.sql`, `Database/08_khoan_phai_thu.sql`, `docs/Ghi_Chu_Ma_S2.md`, `docs/Ket_Qua_Kiem_Thu_S2.md`, `docs/Luu_Y_Cho_PO_S2.md`.
+<!-- <<< [S2-T42] kết thúc -->

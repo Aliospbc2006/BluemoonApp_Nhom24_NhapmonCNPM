@@ -83,7 +83,9 @@ public final class AccountService {
             errors.add("role", "Vui lòng chọn vai trò.");
             errors.throwIfAny();
         }
-        db.inTransaction(c -> {
+        // >>> [S2-T42] bắt đầu: giao dịch READ COMMITTED để đếm quản trị sau khi khóa thấy thao tác vừa commit của người khác (F1)
+        db.inWriteTransaction(c -> {
+        // <<< [S2-T42] kết thúc
             Account account = accounts.findById(c, accountId)
                     .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản."));
             // >>> [S2-T38][S2-T42] bắt đầu: điều kiện "quản trị cuối cùng" tính theo quản trị ĐANG HOẠT ĐỘNG (S1 đếm cả tài khoản đã vô hiệu hóa)
