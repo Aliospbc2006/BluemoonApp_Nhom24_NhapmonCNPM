@@ -177,4 +177,27 @@ public final class AccountService {
     }
     // <<< [S2-T37][S2-T38] kết thúc
 
+    // >>> [S2-T39] bắt đầu: quản trị viên đặt mật khẩu tạm thời mới cho người quên mật khẩu
+    /**
+     * [S2-T39] AC-US41-04: đặt mật khẩu mới cho một tài khoản (người dùng quên mật khẩu). Mật khẩu kiểm tra bằng {@link PasswordRules} (cùng quy tắc
+     * tạo tài khoản và đổi mật khẩu) và phải trùng ô xác nhận. Bản băm cũ bị ghi đè nên mật khẩu cũ hết dùng được; bộ đếm đăng nhập sai và thời điểm
+     * hết khóa được gỡ (cùng câu UPDATE của {@link AccountDao#updatePassword}). Không đọc, không trả về, không ghi log mật khẩu nào. Không đổi trạng
+     * thái hoạt động: tài khoản đã vô hiệu hóa vẫn bị vô hiệu hóa. Việc BUỘC đổi mật khẩu ở lần đăng nhập sau CHƯA có (xem Luu_Y_Cho_PO_S2.md mục E4).
+     */
+    public void resetPassword(long accountId, String newPassword, String confirmPassword) {
+        context.require(Permission.ACCOUNT_MANAGE);
+        Errors errors = new Errors();
+        PasswordRules.check(newPassword, policy.minPasswordLength(), "password", errors);
+        if (newPassword != null && !newPassword.equals(confirmPassword)) {
+            errors.add("confirmPassword", "Mật khẩu xác nhận không khớp.");
+        }
+        errors.throwIfAny();
+        db.inTransaction(c -> {
+            Account account = accounts.findById(c, accountId)
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản."));
+            accounts.updatePassword(c, account.id(), hasher.hash(newPassword));
+            return null;
+        });
+    }
+    // <<< [S2-T39] kết thúc
 }

@@ -64,6 +64,17 @@ final class AccountsDialog extends JDialog {
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
         bottom.add(add);
         bottom.add(changeRole);
+        // >>> [S2-T38][S2-T39] bắt đầu: nút Vô hiệu hóa, Kích hoạt lại, Đặt lại mật khẩu
+        JButton deactivate = new JButton("Vô hiệu hóa");
+        deactivate.addActionListener(e -> deactivateSelected());
+        JButton reactivate = new JButton("Kích hoạt lại");
+        reactivate.addActionListener(e -> reactivateSelected());
+        JButton resetPassword = new JButton("Đặt lại mật khẩu...");
+        resetPassword.addActionListener(e -> resetPasswordOfSelected());
+        bottom.add(deactivate);
+        bottom.add(reactivate);
+        bottom.add(resetPassword);
+        // <<< [S2-T38][S2-T39] kết thúc
         bottom.add(close);
 
         getContentPane().add(new JScrollPane(table), BorderLayout.CENTER);
@@ -120,4 +131,59 @@ final class AccountsDialog extends JDialog {
         }
     }
 
+    // >>> [S2-T38][S2-T39] bắt đầu: vô hiệu hóa (không xóa), kích hoạt lại, đặt lại mật khẩu cho tài khoản đang chọn
+    private AccountSummary selectedAccount() {
+        int index = table.getSelectedRow();
+        if (index < 0) {
+            Ui.showInfo(this, "Vui lòng chọn một tài khoản.");
+            return null;
+        }
+        return rows.get(index);
+    }
+
+    private void deactivateSelected() {
+        AccountSummary account = selectedAccount();
+        if (account == null) {
+            return;
+        }
+        int answer = JOptionPane.showConfirmDialog(this,
+                "Vô hiệu hóa tài khoản " + account.username() + "?\nNgười này sẽ không đăng nhập được nữa; tài khoản và lịch sử vẫn được giữ lại và có thể kích hoạt lại.",
+                "Vô hiệu hóa tài khoản", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (answer != JOptionPane.OK_OPTION) {
+            return;
+        }
+        try {
+            context.accounts.deactivate(account.id());
+            reload();
+        } catch (RuntimeException e) {
+            Ui.showError(this, e);
+        }
+    }
+
+    private void reactivateSelected() {
+        AccountSummary account = selectedAccount();
+        if (account == null) {
+            return;
+        }
+        try {
+            context.accounts.reactivate(account.id());
+            reload();
+        } catch (RuntimeException e) {
+            Ui.showError(this, e);
+        }
+    }
+
+    private void resetPasswordOfSelected() {
+        AccountSummary account = selectedAccount();
+        if (account == null) {
+            return;
+        }
+        ResetPasswordDialog dialog = new ResetPasswordDialog(this, context, account);
+        dialog.setVisible(true);
+        if (dialog.wasSaved()) {
+            Ui.showInfo(this, "Đã đặt mật khẩu mới cho " + account.username() + ". Hãy báo mật khẩu tạm thời này cho người dùng qua kênh an toàn "
+                    + "và nhắc họ đổi lại ở menu Hệ thống > Đổi mật khẩu. Mật khẩu cũ không còn dùng được.");
+        }
+    }
+    // <<< [S2-T38][S2-T39] kết thúc
 }
