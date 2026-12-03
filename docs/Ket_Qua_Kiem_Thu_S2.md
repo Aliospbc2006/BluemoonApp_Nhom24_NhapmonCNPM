@@ -67,5 +67,27 @@ Giới hạn của biên bản:
 - Không có kết quả nghiệm thu, không có số liệu đo bằng tay trong mục này.
 <!-- <<< [S2-T22][S2-T25][S2-T28] kết thúc -->
 
+<!-- >>> [S2-T33][S2-T36] bắt đầu: bản ghi kiểm thử của khối D (US-25, US-26) -->
+## Khối D – Sửa / hủy thanh toán và biên lai (S2-T33, S2-T36)
+
+| Mục | Giá trị |
+|---|---|
+| Môi trường | **H2 chế độ MySQL (bộ nhớ), KHÔNG phải MySQL thật**; script `10_lich_su_thanh_toan.sql` và `SELECT ... FOR UPDATE` trên `payments` chưa kiểm chứng trên MySQL 8 |
+| Tổng số test sau khi thêm khối D | **212** (188 cũ + 24 mới của khối D), 0 lỗi, 0 bỏ qua; đếm từ `Backend/target/surefire-reports/*.txt` sau `./mvnw -q -B clean test` (24 lớp test) |
+| Phạm vi | Tầng service / DAO trên bộ dữ liệu trình diễn (`90_` + `91_`), thủ quỹ đã đăng nhập. Giao diện: `PaymentHistoryPanel` đã dựng thử không giao diện (đọc lại bảng: dòng đã hủy hiện "Đã hủy" kèm lý do, dòng đã sửa hiện "Đã sửa 1 lần"); `PaymentEditDialog`, `PaymentCancelDialog`, `PaymentReceiptDialog` chỉ biên dịch, **chưa chạy thử bằng tay, chưa in thử ra máy in**. Không thay thế nghiệm thu PO (S2-T45) |
+
+| Task | Lớp test | Số test | AC được phủ |
+|---|---|:-:|---|
+| S2-T33 (cùng T29, T30, T32) | `PaymentCorrectionTest` | 19 | AC-US26-01 (2: hủy giữ bản ghi gốc, đánh dấu Đã hủy, không còn trong tổng, có dòng lịch sử; hủy thanh toán duy nhất thì nợ quay lại đủ), AC-US26-02 (2: sửa số tiền; sửa ngày + hình thức, sửa hai lần giữ cả hai lần giá trị cũ), AC-US26-03 (3: lý do trống khi hủy, khi sửa; số tiền / ngày / hình thức sai khi sửa), AC-US26-04 (5: Đã đóng -> Đóng một phần -> Chưa đóng khi hủy; trạng thái đổi hai chiều khi sửa; sửa vượt số tối đa bị từ chối; tiền của thanh toán hủy nộp bù được; khoản tự nguyện về 0), thanh toán đã hủy không sửa / hủy lại + mã không tồn tại (1), nhật ký ai / khi nào / lý do (1), quy tắc T29 mặc định và phương án `BLOCK_WHEN_SETTLED` (2), khóa đồng thời hai người hủy một thanh toán (1), quyền (2) |
+| S2-T36 (cùng T35) | `PaymentReceiptTest` | 5 | AC-US25-01 (3: đủ trường của khoản bắt buộc; khoản tự nguyện; thanh toán đã sửa hiện giá trị mới), AC-US25-03 (1: biên lai thanh toán đã hủy mang dấu ĐÃ HỦY, lý do, người hủy), quyền / không tồn tại (1) |
+
+Giới hạn của biên bản:
+- **AC-US25-02 (thanh toán gộp chi trả nhiều khoản thu) KHÔNG được kiểm thử, theo đúng đề bài của S2-T36** ("AC-US25-01 và AC-US25-03"). Lý do: thanh toán gộp là US-24, **không nằm trong danh sách task Sprint 2** (`12_Mo_Ta_Task_Theo_Sprint.md` không có US-24), nên hệ thống chưa có khái niệm một thanh toán trả nhiều khoản; mỗi dòng `payments` chỉ ứng với MỘT khoản thu, và biên lai hiện chỉ cho một dòng. Khi làm US-24 phải bổ sung biên lai nhiều dòng và test cho AC-US25-02.
+- **Mẫu biên lai và quy tắc tính lại trạng thái là ĐỀ XUẤT** (S2-T34, S2-T29 chưa thực hiện với PO). Test kiểm tra NỘI DUNG biên lai (các trường, dấu ĐÃ HỦY) chứ không kiểm tra bố cục; nếu PO chốt mẫu khác, test phải sửa theo.
+- **Chưa có test `AccessDeniedException`** cho sửa / hủy / biên lai: hai vai trò hiện có đều có `PAYMENT_RECORD` (xem `Ma_Tran_Vai_Tro_S2.md` khối D). Chỉ có test chưa đăng nhập.
+- Test khóa (`concurrent_cancel_waits_for_lock_and_cannot_cancel_twice`) dùng hai luồng trên H2: một luồng giữ khóa `FOR UPDATE` 0,6 giây rồi hủy, luồng kia hủy cùng lúc và phải thấy thanh toán đã hủy. Chưa thử trên MySQL / InnoDB, chưa thử sửa đồng thời hai kết nối.
+- Chưa có test bắt buộc quay lui khi lỗi giữa chừng (UPDATE đã ghi rồi mà INSERT lịch sử lỗi); giao dịch dùng `Database.inTransaction` của Sprint 1 (rollback khi có ngoại lệ).
+- Không có kết quả nghiệm thu, không có số liệu đo bằng tay trong mục này.
+<!-- <<< [S2-T33][S2-T36] kết thúc -->
 
 
