@@ -70,6 +70,12 @@ final class MainFrame extends JFrame {
             addScreen(functions, "payments", "Thanh toán", payments, payments);
         }
         // <<< [S2-T18][S2-T24] kết thúc
+        // >>> [S2-T31][S2-T35] bắt đầu: màn hình Lịch sử thanh toán (sửa, hủy kèm lý do, biên lai); menu hiện với quyền xem khoản thu, nút sửa / hủy / biên lai chỉ hiện với PAYMENT_RECORD
+        if (session.can(Permission.FEE_VIEW)) {
+            PaymentHistoryPanel paymentHistory = new PaymentHistoryPanel(context);
+            addScreen(functions, "paymentHistory", "Lịch sử thanh toán", paymentHistory, paymentHistory);
+        }
+        // <<< [S2-T31][S2-T35] kết thúc
         // >>> [S1-T48] bắt đầu: các màn hình còn lại của menu (Tìm kiếm, Thống kê vẫn là chỗ giữ chỗ)
         if (session.can(Permission.HOUSEHOLD_VIEW)) {
             addScreen(functions, "search", "Tìm kiếm",
