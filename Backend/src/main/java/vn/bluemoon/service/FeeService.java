@@ -88,8 +88,10 @@ public final class FeeService {
     }
 
     private static ValidationException duplicate(Fee fee) {
+        // <<< [S2-T03] kết thúc
         return new ValidationException(Map.of("name",
                 "Khoản thu \"" + fee.name() + "\" của kỳ \"" + fee.period() + "\" đã tồn tại."));
+        // >>> [S2-T03] bắt đầu: đóng hàm báo trùng
     }
 
     /** Kiểm tra form tạo mới; có lỗi thì ném ValidationException (chưa ghi gì). */

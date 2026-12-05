@@ -25,6 +25,8 @@ public record PaymentReceipt(Payment payment, Receivable receivable, List<Paymen
     public static final String CANCELLED_MARK = "ĐÃ HỦY";
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm dd/MM/uuuu");
+// <<< [S2-T35] kết thúc
+// >>> [S2-T35] bắt đầu: tiếp tục biên lai
     private static final String RULE = "=".repeat(52);
 
     /** Số biên lai ĐỀ XUẤT: tiền tố BL- và mã thanh toán đệm 6 chữ số, duy nhất và không đổi sau khi sửa, ví dụ BL-000012. */

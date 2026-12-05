@@ -26,6 +26,8 @@ public final class App {
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> start(Arrays.asList(args).contains("--demo")));
+        // <<< [S1-T02][S1-T04] kết thúc
+        // >>> [S1-T02][S1-T04] bắt đầu: đóng hàm main
     }
 
     private static void start(boolean loadDemo) {
@@ -34,12 +36,16 @@ public final class App {
         } catch (Exception ignored) {
             // dùng giao diện mặc định của Swing
         }
+        // <<< [S1-T02][S1-T04] kết thúc
+        // >>> [S1-T02][S1-T04] bắt đầu: nạp cấu hình và kết nối cơ sở dữ liệu
         try {
             context = AppContext.fromLocalConfig();
             context.initialiseDatabase();
             if (loadDemo) {
                 SchemaLoader.loadDemoData(context.database);  // [S1-T26] nạp dữ liệu giả khi chạy với --demo
             }
+            // <<< [S1-T02][S1-T04] kết thúc
+            // >>> [S1-T02][S1-T04] bắt đầu: bắt lỗi khởi động
         } catch (DataAccessException e) {
             fatal("Không kết nối được cơ sở dữ liệu MySQL.\n"
                     + "Hãy kiểm tra MySQL đã chạy, đã tạo database \"bluemoon\" và file bluemoon.local.properties đúng thông tin.\n\n"
@@ -49,10 +55,14 @@ public final class App {
             fatal(e.getMessage());
             return;
         }
+        // <<< [S1-T02][S1-T04] kết thúc
+        // >>> [S1-T02][S1-T04] bắt đầu: đăng ký chuyển về đăng nhập khi mất phiên và mở màn hình đăng nhập
         Ui.onSessionLost(App::showLogin);
         showLogin();
     }
     // <<< [S1-T02][S1-T04] kết thúc
+
+
 
     // >>> [S1-T09] bắt đầu: hiện màn hình đăng nhập
     /** [S1-T09] Hiện màn hình đăng nhập (đóng cửa sổ chính nếu đang mở). */

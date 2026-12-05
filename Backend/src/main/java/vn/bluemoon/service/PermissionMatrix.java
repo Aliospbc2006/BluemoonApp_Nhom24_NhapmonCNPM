@@ -31,6 +31,7 @@ public final class PermissionMatrix {
     }
     // <<< [S1-T45] kết thúc
 
+
     // >>> [S1-T47] bắt đầu: allows / permissionsOf: tra ma trận cho kiểm tra quyền
     public static boolean allows(Role role, Permission permission) {
         return MATRIX.get(role).contains(permission);

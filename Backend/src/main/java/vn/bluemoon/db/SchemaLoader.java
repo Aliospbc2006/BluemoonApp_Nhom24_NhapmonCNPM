@@ -75,6 +75,7 @@ public final class SchemaLoader {
             "11_trang_thai_tai_khoan.sql");  // [S2-T38]
     // <<< [S2-T38] kết thúc
 
+
     // >>> [S1-T26] bắt đầu: hằng số tên script dữ liệu giả
     /** [S1-T26] Script dữ liệu giả để trình diễn. */
     public static final String DEMO_SCRIPT = "90_du_lieu_gia.sql";
@@ -139,6 +140,8 @@ public final class SchemaLoader {
         // >>> [S1-T26] bắt đầu: đóng hàm loadDemoData
     }
     // <<< [S1-T26] kết thúc
+
+
 
     // >>> [S1-T03] bắt đầu: chạy script trong một giao dịch, tách câu lệnh, đọc script từ /db
     private static void run(Database db, String script) {

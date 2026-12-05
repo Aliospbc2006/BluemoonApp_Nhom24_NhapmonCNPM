@@ -76,14 +76,12 @@ final class MainFrame extends JFrame {
             addScreen(functions, "paymentHistory", "Lịch sử thanh toán", paymentHistory, paymentHistory);
         }
         // <<< [S2-T31][S2-T35] kết thúc
-        // >>> [S1-T48] bắt đầu: các màn hình còn lại của menu (Tìm kiếm, Thống kê vẫn là chỗ giữ chỗ)
+        // >>> [S3-T01] bắt đầu: màn hình Tìm kiếm hộ gia đình thật thay cho chỗ giữ chỗ (menu vẫn chỉ hiện với quyền xem hộ); các màn hình tìm kiếm khác của Sprint 3 thêm vùng riêng ngay dưới
         if (session.can(Permission.HOUSEHOLD_VIEW)) {
-            addScreen(functions, "search", "Tìm kiếm",
-                    new PlaceholderPanel("Tìm kiếm", "Tìm kiếm nâng cao sẽ được bổ sung ở sprint sau. Hiện có thể tìm hộ ngay trong màn hình Hộ gia đình."), null);
+            HouseholdSearchPanel householdSearch = new HouseholdSearchPanel(context);
+            addScreen(functions, "search", "Tìm kiếm", householdSearch, householdSearch);
         }
-        addScreen(functions, "stats", "Thống kê",
-                new PlaceholderPanel("Thống kê", "Chức năng này sẽ được xây dựng ở sprint sau."), null);
-                // <<< [S1-T48] kết thúc
+        // <<< [S3-T01] kết thúc
         // >>> [S1-T04] bắt đầu: thanh trạng thái và màn hình đầu tiên khi mở
         bar.add(functions);
         setJMenuBar(bar);
@@ -92,6 +90,8 @@ final class MainFrame extends JFrame {
         getContentPane().add(content, BorderLayout.CENTER);
         getContentPane().add(status, BorderLayout.SOUTH);
 
+        // <<< [S1-T04] kết thúc
+        // >>> [S1-T04] bắt đầu: kích thước cửa sổ và màn hình đầu tiên khi mở
         setSize(960, 600);
         setLocationRelativeTo(null);
         if (session.can(Permission.HOUSEHOLD_VIEW)) {
@@ -101,6 +101,7 @@ final class MainFrame extends JFrame {
         }
     }
     // <<< [S1-T04] kết thúc
+
 
     // >>> [S1-T15] bắt đầu: menu Hệ thống: Đổi mật khẩu
     private JMenu systemMenu(Session session, Runnable onLogout) {

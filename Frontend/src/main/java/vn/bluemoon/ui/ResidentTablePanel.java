@@ -97,6 +97,8 @@ final class ResidentTablePanel extends JPanel implements Reloadable {
             panel.add(button("Tạm trú / tạm vắng", this::recordPeriod));
         }
         panel.add(button("Xem lịch sử", this::showHistory));
+        // <<< [S1-T48] kết thúc
+        // >>> [S1-T48] bắt đầu: nút Tải lại
         panel.add(button("Tải lại", this::reload));
         return panel;
     }
@@ -241,6 +243,7 @@ final class ResidentTablePanel extends JPanel implements Reloadable {
                 javax.swing.JOptionPane.PLAIN_MESSAGE);
     }
     // <<< [S1-T48] kết thúc
+
 
     // >>> [S1-T43] bắt đầu: tô đỏ ô tạm trú / tạm vắng đã hết hạn
     /** [S1-T43] Tô đỏ ô có đợt tạm trú / tạm vắng đã hết hạn. */

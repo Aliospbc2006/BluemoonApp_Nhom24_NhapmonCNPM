@@ -89,6 +89,8 @@ final class HouseholdPanel extends JPanel implements Reloadable {
         model.setRowCount(0);
         for (Household h : rows) {
             model.addRow(new Object[] {h.apartmentNumber(), h.ownerName(), h.areaM2().toPlainString(), h.contact()});
+    // <<< [S1-T04] kết thúc
+    // >>> [S1-T04] bắt đầu: tiếp tục tải lại danh sách
         }
     }
 

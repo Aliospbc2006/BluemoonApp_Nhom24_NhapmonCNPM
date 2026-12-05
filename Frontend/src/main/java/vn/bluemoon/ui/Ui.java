@@ -66,4 +66,5 @@ final class Ui {
         JOptionPane.showMessageDialog(parent, message, "Thông báo", JOptionPane.INFORMATION_MESSAGE);
     }
     // <<< [S1-T04] kết thúc
+
 }

@@ -23,6 +23,7 @@ import vn.bluemoon.service.AdminSeeder;
 import vn.bluemoon.service.AuthService;
 import vn.bluemoon.service.FeeService;
 import vn.bluemoon.service.FeeUsageGate;
+import vn.bluemoon.service.HouseholdSearchService;
 import vn.bluemoon.service.HouseholdService;
 import vn.bluemoon.service.MovementService;
 import vn.bluemoon.service.PasswordHasher;
@@ -61,6 +62,9 @@ public final class AppContext {
     // >>> [S2-T17][S2-T19] bắt đầu: dịch vụ thanh toán (khối D, E không thêm service mới; service tài khoản đã có từ Sprint 1)
     public final PaymentService payments;  // [S2-T19][S2-T20][S2-T23][S2-T26][S2-T27] ghi nhận thanh toán, số dư / trạng thái đóng phí, nợ
     // <<< [S2-T17][S2-T19] kết thúc
+    // >>> [S3-T01] bắt đầu: dịch vụ tìm hộ gia đình (các khối Sprint 3 sau thêm service của mình ngay dưới đây, mỗi khối một vùng)
+    public final HouseholdSearchService householdSearch;  // tìm hộ theo số căn hộ / tên chủ hộ kèm tổng số tiền còn nợ (T01 danh sách, T02 tìm, T03 tổng nợ)
+    // <<< [S3-T01] kết thúc
     // >>> [S1-T02] bắt đầu: các thành phần riêng và hàm tạo của AppContext
 
     private final AccountDao accountDao = new AccountDao();
@@ -103,6 +107,9 @@ public final class AppContext {
         // >>> [S2-T17][S2-T19] bắt đầu: lắp ráp dịch vụ thanh toán (cần FeeService để kiểm tra khoản thu đang áp dụng)
         this.payments = new PaymentService(database, new PaymentDao(), new ReceivableDao(), householdDao, this.fees, session, clock);
         // <<< [S2-T17][S2-T19] kết thúc
+        // >>> [S3-T01] bắt đầu: lắp ráp dịch vụ tìm hộ (chỉ cần DAO hộ và phiên đăng nhập; tổng nợ do [S3-T03] tính trong chính service)
+        this.householdSearch = new HouseholdSearchService(database, householdDao, session);
+        // <<< [S3-T01] kết thúc
         // >>> [S1-T02] bắt đầu: đóng hàm tạo AppContext
     }
     // <<< [S1-T02] kết thúc

@@ -34,6 +34,8 @@ final class HouseholdDetailDialog extends JDialog {
             info.setText("<html><b>Căn hộ " + Ui.html(detail.household().apartmentNumber()) + "</b> &nbsp;|&nbsp; Chủ hộ: "
                     + Ui.html(detail.household().ownerName()) + " &nbsp;|&nbsp; Diện tích: "
                     + detail.household().areaM2().toPlainString() + " m² &nbsp;|&nbsp; Liên hệ: "
+        // <<< [S1-T28] kết thúc
+        // >>> [S1-T28] bắt đầu: tiếp tục dựng nhãn thông tin hộ
                     + Ui.html(detail.household().contact()) + "</html>");
         } catch (RuntimeException e) {
             Ui.showError(owner, e);

@@ -78,6 +78,8 @@ final class PaymentPanel extends JPanel implements Reloadable {
             }
         });
         historyModel = readOnlyModel("Ngày nộp", "Căn hộ", "Số tiền", "Hình thức", "Người ghi nhận", "Tình trạng bản ghi");
+// <<< [S2-T18][S2-T24][S2-T26] kết thúc
+// >>> [S2-T18][S2-T24][S2-T26] bắt đầu: tiếp tục màn hình Thanh toán
         JTable historyTable = new JTable(historyModel);
         historyTable.setRowHeight(22);
         JPanel history = new JPanel(new BorderLayout());

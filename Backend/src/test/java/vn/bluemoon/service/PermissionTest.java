@@ -25,6 +25,8 @@ class PermissionTest {
     // >>> [S1-T45][S1-T49] bắt đầu: ma trận vai trò - chức năng: kiểm tra từng ô
     private static final Set<Permission> TREASURER_ALLOWED = EnumSet.of(
             Permission.HOUSEHOLD_VIEW, Permission.RESIDENT_VIEW, Permission.FEE_VIEW, Permission.PAYMENT_RECORD);
+    // <<< [S1-T45][S1-T49] kết thúc
+    // >>> [S1-T45][S1-T49] bắt đầu: (tiếp) ma trận vai trò - chức năng: kiểm tra từng ô
 
     @Test
     @DisplayName("AC-US05: ma trận - Quản trị được tất cả; Thủ quỹ chỉ được xem hộ/nhân khẩu, tra khoản thu, ghi nhận phiếu thu")
