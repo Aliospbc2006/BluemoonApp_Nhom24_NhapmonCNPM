@@ -73,6 +73,8 @@ final class ResidentFormDialog extends FormDialog {
             gender.setSelectedItem(existing.gender());
             relation.setText(existing.relationToOwner());
             idNumber.setText(existing.idNumber() == null ? "" : existing.idNumber());
+            // <<< [S1-T33] kết thúc
+            // >>> [S1-T33] bắt đầu: hết khối điền sẵn dữ liệu khi sửa
         }
         // <<< [S1-T33] kết thúc
         // >>> [S1-T23][S1-T33][S1-T38] bắt đầu: dựng nút Lưu / Hủy

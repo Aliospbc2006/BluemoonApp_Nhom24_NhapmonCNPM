@@ -63,7 +63,9 @@ final class ResidentViewBuilder {
         for (Resident r : people) {
             List<Movement> ms = movementsBy.getOrDefault(r.id(), List.of());
             result.add(new ResidentView(r, ResidentStatusCalculator.statusOn(ms, today), ms,
+            // <<< [S1-T28][S1-T39] kết thúc
                     periodsBy.getOrDefault(r.id(), List.of())));
+            // >>> [S1-T28][S1-T39] bắt đầu: hết vòng lặp dựng ResidentView
         }
         return result;
     }

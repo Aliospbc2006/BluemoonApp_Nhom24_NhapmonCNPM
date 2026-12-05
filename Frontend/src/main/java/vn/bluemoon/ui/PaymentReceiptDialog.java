@@ -40,6 +40,8 @@ final class PaymentReceiptDialog extends JDialog {
                 area.print();
             } catch (PrinterException ex) {
                 Ui.showInfo(this, "Không in được biên lai: " + ex.getMessage());
+// <<< [S2-T35] kết thúc
+// >>> [S2-T35] bắt đầu: tiếp tục hộp thoại biên lai
             }
         });
         JButton close = new JButton("Đóng");

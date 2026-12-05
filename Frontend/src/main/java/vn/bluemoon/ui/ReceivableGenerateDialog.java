@@ -77,6 +77,8 @@ final class ReceivableGenerateDialog extends JDialog {
         form.add(new JLabel("Đơn giá hiện hành"));
         form.add(priceLabel);
         form.add(new JLabel("Quy tắc làm tròn (đề xuất, chờ PO chốt)"));
+// <<< [S2-T13] kết thúc
+// >>> [S2-T13] bắt đầu: tiếp tục dựng hộp thoại sinh khoản phải thu
         form.add(new JLabel(ReceivableCalculator.DEFAULT_ROUNDING.description()));
 
         result.setEditable(false);

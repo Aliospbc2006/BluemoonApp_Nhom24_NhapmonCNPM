@@ -95,6 +95,8 @@ public final class AppConfig {
     }
     // <<< [S1-T07][S1-T12][S1-T16] kết thúc
 
+
+
     // >>> [S1-T03] bắt đầu: đọc giá trị số nguyên từ cấu hình
     private int intValue(String key) {
         String raw = props.getProperty(key);

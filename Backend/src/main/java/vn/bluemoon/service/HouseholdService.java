@@ -107,6 +107,8 @@ public final class HouseholdService {
     // >>> [S1-T20][S1-T31] bắt đầu: báo trùng số căn hộ và kiểm tra dữ liệu form dùng chung cho thêm và sửa
     private static ValidationException duplicate(String apartment) {
         return new ValidationException(java.util.Map.of("apartmentNumber", "Căn hộ " + apartment + " đã tồn tại."));
+        // <<< [S1-T20][S1-T31] kết thúc
+        // >>> [S1-T20][S1-T31] bắt đầu: đóng hàm báo trùng
     }
 
     /** [S1-T20] Kiểm tra form; nếu có lỗi ném ValidationException (chưa ghi gì vào DB). */

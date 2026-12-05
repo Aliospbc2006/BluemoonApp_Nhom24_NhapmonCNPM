@@ -147,9 +147,11 @@ final class ReceivablePanel extends JPanel implements Reloadable {
             Ui.showError(this, e);
         }
         for (Receivable r : rows) {
+        // <<< [S2-T13][S2-T15] kết thúc
             model.addRow(new Object[] {r.apartmentNumber(), r.ownerName(),
                 r.areaM2() == null ? "-" : Money.formatNumber(r.areaM2()) + " m²", Money.format(r.unitPrice()),
                 r.roundingRule().name(), Money.format(r.amountDue())});
+        // >>> [S2-T13][S2-T15] bắt đầu: đóng vòng lặp điền bảng
         }
         // <<< [S2-T13][S2-T15] kết thúc
         // >>> [S2-T24] bắt đầu: điền số đã nộp, số còn lại và trạng thái của từng khoản phải thu (cùng nguồn tính với màn hình Thanh toán)

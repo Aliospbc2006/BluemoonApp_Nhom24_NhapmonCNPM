@@ -80,6 +80,8 @@ class ReceivableExplainTest {
         assertEquals("72,5 m² × 6.543,21 đ/m² = 474.383 đ", explanation.formula());
         assertTrue(explanation.roundingNote().contains("474.382,725"), explanation.roundingNote());
         assertTrue(explanation.roundingNote().contains("VND_HALF_UP"), explanation.roundingNote());
+    // <<< [S2-T16] kết thúc
+    // >>> [S2-T16] bắt đầu: tiếp tục test AC-US20-01 (số tiền sau làm tròn)
         assertTrue(explanation.roundingNote().contains("474.383 đ"), explanation.roundingNote());
     }
 

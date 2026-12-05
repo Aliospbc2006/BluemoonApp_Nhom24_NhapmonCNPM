@@ -31,7 +31,10 @@ public final class ResidentService {
     private final ResidentViewBuilder views;
     private final SessionContext context;
     private final Clock clock;
+    // <<< [S1-T24][S1-T34][S1-T47] kết thúc
 
+
+    // >>> [S1-T24][S1-T34][S1-T47] bắt đầu: hàm khởi tạo
     public ResidentService(Database db, ResidentDao residents, HouseholdDao households, MovementDao movements,
                            TemporaryPeriodDao periods, SessionContext context, Clock clock) {
         this.db = db;
@@ -40,6 +43,8 @@ public final class ResidentService {
         this.views = new ResidentViewBuilder(residents, movements, periods);
         this.context = context;
         this.clock = clock;
+        // <<< [S1-T24][S1-T34][S1-T47] kết thúc
+        // >>> [S1-T24][S1-T34][S1-T47] bắt đầu: hết hàm khởi tạo
     }
     // <<< [S1-T24][S1-T34][S1-T47] kết thúc
 
@@ -69,6 +74,8 @@ public final class ResidentService {
             Resident existing = residents.findById(c, residentId)
                     .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu."));
             Resident updated = ResidentValidator.validate(residentId, existing.householdId(), form, today, errors);
+            // <<< [S1-T34] kết thúc
+            // >>> [S1-T34] bắt đầu: hết phần kiểm tra và lưu khi sửa nhân khẩu
             errors.throwIfAny();
             residents.update(c, updated);
             return updated;
@@ -77,6 +84,8 @@ public final class ResidentService {
     // <<< [S1-T34] kết thúc
 
     // >>> [S1-T47] bắt đầu: đọc một nhân khẩu, yêu cầu quyền xem
+
+
     public Resident get(long residentId) {
         context.require(Permission.RESIDENT_VIEW);
         return db.read(c -> residents.findById(c, residentId)
