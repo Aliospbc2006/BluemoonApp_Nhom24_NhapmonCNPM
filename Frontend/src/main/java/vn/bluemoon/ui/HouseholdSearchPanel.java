@@ -11,7 +11,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
@@ -43,9 +42,6 @@ final class HouseholdSearchPanel extends JPanel implements Reloadable {
     private Supplier<List<HouseholdSearchRow>> source;
     private String emptyMessage = EMPTY_LIST_MESSAGE;
     // <<< [S3-T01] kết thúc
-    // >>> [S3-T02] bắt đầu: ô nhập từ khóa tìm theo số căn hộ hoặc tên chủ hộ
-    private final JTextField searchField = new JTextField(24);
-    // <<< [S3-T02] kết thúc
 
     // >>> [S3-T01] bắt đầu: dựng bảng kết quả và nút của màn hình
     HouseholdSearchPanel(AppContext context) {
@@ -63,15 +59,6 @@ final class HouseholdSearchPanel extends JPanel implements Reloadable {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(24);
         // <<< [S3-T01] kết thúc
-        // >>> [S3-T02] bắt đầu: ô tìm kiếm và nút Tìm đặt trước nút Xem tất cả hộ
-        top.add(new JLabel("Tìm theo số căn hộ / tên chủ hộ:"));
-        top.add(searchField);
-        JButton searchButton = new JButton("Tìm");
-        searchButton.addActionListener(e -> runSearch());
-        searchField.addActionListener(e -> runSearch());
-        top.add(searchButton);
-        showAllButton.addActionListener(e -> searchField.setText(""));
-        // <<< [S3-T02] kết thúc
         // >>> [S3-T01] bắt đầu: nút Xem tất cả hộ, Chi tiết, Tải lại và bố cục
         showAllButton.addActionListener(e -> showAll());
         top.add(showAllButton);
@@ -132,16 +119,4 @@ final class HouseholdSearchPanel extends JPanel implements Reloadable {
     // <<< [S3-T01] kết thúc
 
 
-    // >>> [S3-T02] bắt đầu: tìm theo từ khóa; từ khóa rỗng thì quay về xem tất cả hộ; không có kết quả thì hiện thông báo
-    private void runSearch() {
-        String text = searchField.getText();
-        if (text.isBlank()) {
-            showAll();
-            return;
-        }
-        source = () -> context.householdSearch.search(text);
-        emptyMessage = HouseholdSearchService.noResultMessage(text);
-        reload();
-    }
-    // <<< [S3-T02] kết thúc
 }

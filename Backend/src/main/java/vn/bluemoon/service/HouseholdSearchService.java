@@ -99,45 +99,5 @@ public final class HouseholdSearchService {
     }
     // <<< [S3-T01] kết thúc
 
-    // >>> [S3-T02] bắt đầu: tìm theo số căn hộ hoặc tên chủ hộ (không phân biệt hoa thường và dấu) và thông báo không tìm thấy
-    /**
-     * AC-US27-01, AC-US27-02: tìm hộ có số căn hộ HOẶC tên chủ hộ chứa từ khóa (toàn bộ hoặc một phần), không phân biệt hoa thường và dấu
-     * tiếng Việt ("nguyen" khớp "Nguyễn", "dang" khớp "Đặng"). Số căn hộ còn khớp khi bỏ dấu gạch và khoảng trắng ("a101" khớp "A-101").
-     * Từ khóa rỗng (hoặc chỉ có khoảng trắng) trả về tất cả các hộ như {@link #listAll}. Kết quả theo thứ tự số căn hộ. Không có hộ nào
-     * khớp thì trả về danh sách rỗng; giao diện hiển thị {@link #noResultMessage} (AC-US27-03). Ký tự % và _ là chữ thường, không phải ký tự đại diện.
-     */
-    public List<HouseholdSearchRow> search(String query) {
-        context.require(Permission.HOUSEHOLD_VIEW);
-        String folded = SearchText.fold(query);
-        if (folded.isEmpty()) {
-            return listAll();
-        }
-        String compact = SearchText.compact(folded);
-        return db.read(c -> {
-            List<Household> matches = new ArrayList<>();
-            for (Household household : households.search(c, "")) {
-                if (matches(household, folded, compact)) {
-                    matches.add(household);
-                }
-            }
-            return rows(c, matches);
-        });
-    }
-
-    private static boolean matches(Household household, String folded, String compact) {
-        String apartment = SearchText.fold(household.apartmentNumber());
-        if (apartment.contains(folded) || SearchText.fold(household.ownerName()).contains(folded)) {
-            return true;
-        }
-        return !compact.isEmpty() && SearchText.compact(apartment).contains(compact);
-    }
-
-    /** AC-US27-03: thông báo khi không có hộ nào phù hợp với từ khóa. */
-    public static String noResultMessage(String query) {
-        String text = query == null ? "" : query.trim();
-        return "Không tìm thấy hộ gia đình nào phù hợp với \"" + text
-                + "\". Hãy kiểm tra lại số căn hộ hoặc tên chủ hộ, hoặc bấm \"Xem tất cả hộ\".";
-    }
-    // <<< [S3-T02] kết thúc
 
 }
