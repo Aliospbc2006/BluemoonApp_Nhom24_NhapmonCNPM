@@ -22,6 +22,20 @@ Ghi chú thực thi:
 - Đây là **đề xuất**: người dùng nghiệp vụ trong US-27 là "thủ quỹ"; Quản trị hệ thống cũng được tìm hộ (OQ-04 chưa chốt).
 <!-- <<< [S3-T01][S3-T03] kết thúc -->
 
+<!-- >>> [S3-T05][S3-T06] bắt đầu: ma trận quyền cho màn hình khoản thu và lịch sử thanh toán của hộ (khối 2) -->
+## Khối 2 – Khoản thu và lịch sử thanh toán của một hộ (US-29)
+
+**Không thêm quyền mới**: dùng lại `HOUSEHOLD_VIEW` và `FEE_VIEW`.
+
+| Chức năng | Quyền kiểm tra ở tầng service (`HouseholdFeeOverviewService`) | Quản trị hệ thống | Thủ quỹ |
+|---|---|:-:|:-:|
+| Xem tổng quan khoản thu của một hộ (`overview`) | `HOUSEHOLD_VIEW` và `FEE_VIEW` | ✔ | ✔ |
+| Xem lịch sử thanh toán của một hộ (`paymentHistory`) | `HOUSEHOLD_VIEW` và `FEE_VIEW` | ✔ | ✔ |
+| Mở hộp thoại từ nút "Khoản thu và thanh toán" ở màn hình Tìm kiếm | `HOUSEHOLD_VIEW` (menu Tìm kiếm); việc chặn thật ở service | ✔ | ✔ |
+
+Ghi chú: các hàm `PaymentService` mà service này gọi lại (`balancesOfHousehold`, `history`, `revisions`) tự kiểm tra `FEE_VIEW`. Chưa đăng nhập ném `AuthenticationRequiredException` (có test `HouseholdFeeOverviewTest.access_requires_login_and_existing_household`).
+Màn hình chỉ xem, không có nút sửa / hủy thanh toán nên không cần `PAYMENT_RECORD`. Chưa có vai trò "có `HOUSEHOLD_VIEW` mà thiếu `FEE_VIEW`" để test riêng (như khối 1).
+<!-- <<< [S3-T05][S3-T06] kết thúc -->
 
 
 
