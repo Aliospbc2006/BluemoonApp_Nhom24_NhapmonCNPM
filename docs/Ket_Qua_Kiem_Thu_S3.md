@@ -80,6 +80,37 @@ Giới hạn của biên bản:
 Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 2): **0 vi phạm khớp cặp / lồng vùng**; các task chưa có vùng (T09 trở đi) là việc của khối sau.
 <!-- <<< [S3-T08] kết thúc -->
 
+<!-- >>> [S3-T11] bắt đầu: bản ghi kiểm thử của khối 3a (US-31 danh sách hộ chưa đóng) -->
+## Khối 3a – Hộ chưa đóng (S3-T09 đến S3-T11)
+
+| Mục | Giá trị |
+|---|---|
+| Môi trường | **H2 chế độ MySQL (bộ nhớ), KHÔNG phải MySQL thật**; khối này không thêm câu SQL mới (gọi lại `PaymentService.outstandingDues`) |
+| Phạm vi | Tầng service trên bộ dữ liệu trình diễn (`90_` + `91_`), thủ quỹ đã đăng nhập (`PaymentTestData`). Màn hình Swing `UnpaidHouseholdPanel` (T10) **chỉ biên dịch, chưa chạy thử bằng tay**. Không thay thế nghiệm thu PO |
+| Số test của khối | **8** (`UnpaidHouseholdTest`); tổng số test của toàn bộ cây sau cả khối 3 xem cuối phần khối 3b |
+
+| Task | Lớp test | Số test | AC được phủ |
+|---|---|:-:|---|
+| S3-T11 (kiểm thử logic của T09; hiển thị T10 chưa test tự động) | `UnpaidHouseholdTest` | 8 | AC-US31-01 (3), AC-US31-02 (2), AC-US31-03 (1), khoản bắt buộc chưa sinh khoản phải thu (1), quyền và lỗi (1) |
+
+Chi tiết từng test:
+
+| AC | Test | Kiểm tra |
+|---|---|---|
+| AC-US31-01 | `ac_us31_01_lists_every_household_with_remaining_amount` | Phí dịch vụ 11/2026: liệt kê A-102 225.000 đ (Đóng một phần), B-201 150.000 đ (Đóng một phần, hai thanh toán), B-202 293.750 đ và C-301 550.000 đ (Chưa đóng) theo thứ tự căn hộ, A-101 (đã đóng đủ) vắng mặt; mỗi dòng có phải đóng, đã nộp, còn lại; tổng còn lại 1.218.750 đ; tiền qua `Money.format` |
+| AC-US31-01 | `ac_us31_01_matches_payment_service_outstanding_dues` | Danh sách và tổng trùng `PaymentService.outstandingDues`; Phí quản lý 11/2026 (đã sinh, chưa ai đóng) liệt kê đủ 5 hộ, tổng 2.773.750 đ; với từng hộ, hai khoản cộng lại bằng `PaymentService.totalOutstanding` |
+| AC-US31-01 | `ac_us31_01_filters_by_fee_and_period` | Khoản thu cùng tên kỳ 12/2026 (tạo mới, sinh khoản phải thu, A-101 đóng đủ): danh sách kỳ 12/2026 gồm 4 hộ, tổng 2.266.250 đ, thanh toán kỳ 11/2026 không lẫn vào; danh sách kỳ 11/2026 không đổi |
+| AC-US31-02 | `ac_us31_02_fully_paid_household_is_not_listed` | A-101 (đóng đủ) không có mặt; A-102 đóng nốt 225.000 đ thì rời danh sách; cả 5 hộ đóng đủ thì danh sách rỗng, tổng 0 đ, có thông báo "đã đóng đủ" |
+| AC-US31-02 | `ac_us31_02_cancelled_does_not_count_and_edited_uses_current_amount` | Hủy thanh toán đủ của A-101: hộ xuất hiện lại 362.500 đ, trạng thái Chưa đóng; sửa thanh toán của B-201 từ 100.000 lên 120.000 đ: đã nộp 320.000 đ, còn lại 130.000 đ |
+| AC-US31-03 | `ac_us31_03_voluntary_fee_lists_no_household` | Quỹ từ thiện Đợt Tết 2027 (A-101 và B-202 đã đóng góp, ba hộ chưa): danh sách rỗng, tổng 0 đ, thông báo nêu khoản tự nguyện |
+| (T09) | `mandatory_fee_without_receivables_has_message` | Phí quản lý 11/2026 chưa sinh khoản phải thu: danh sách rỗng, thông báo hướng dẫn sinh khoản phải thu, không báo lỗi |
+| Quyền | `access_requires_login_and_existing_fee` | Chưa đăng nhập bị từ chối; khoản thu không tồn tại: "Không tìm thấy khoản thu."; Quản trị cũng xem được |
+
+Giới hạn của biên bản:
+- Test chạy trên H2; chưa có lần chạy nào trên MySQL 8 (khối này không thêm SQL mới).
+- **Màn hình Swing (T10) không có test tự động và chưa được mở bấm thử**: hai ô lọc khoản thu / kỳ, cột, màu trạng thái, thông báo cần người thật kiểm tra (đối chiếu AC-US31-01..03 trên giao diện).
+- Chưa kiểm thử vai trò "có `HOUSEHOLD_VIEW` mà thiếu `FEE_VIEW`" (hiện không có vai trò như vậy).
+<!-- <<< [S3-T11] kết thúc -->
 
 
 
