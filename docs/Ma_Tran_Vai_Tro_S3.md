@@ -37,6 +37,18 @@ Ghi chú: các hàm `PaymentService` mà service này gọi lại (`balancesOfHo
 Màn hình chỉ xem, không có nút sửa / hủy thanh toán nên không cần `PAYMENT_RECORD`. Chưa có vai trò "có `HOUSEHOLD_VIEW` mà thiếu `FEE_VIEW`" để test riêng (như khối 1).
 <!-- <<< [S3-T05][S3-T06] kết thúc -->
 
+<!-- >>> [S3-T09][S3-T10] bắt đầu: ma trận quyền cho màn hình Hộ chưa đóng (khối 3a) -->
+## Khối 3a – Hộ chưa đóng (US-31)
+
+**Không thêm quyền mới**: dùng lại `HOUSEHOLD_VIEW` và `FEE_VIEW`.
+
+| Chức năng | Quyền kiểm tra ở tầng service (`UnpaidHouseholdService`) | Quản trị hệ thống | Thủ quỹ |
+|---|---|:-:|:-:|
+| Xem danh sách hộ chưa đóng của một khoản thu và kỳ (`list`) | `HOUSEHOLD_VIEW` và `FEE_VIEW` | ✔ | ✔ |
+| Mở màn hình "Hộ chưa đóng" trên menu | `HOUSEHOLD_VIEW` và `FEE_VIEW` (giao diện chỉ ẩn / hiện menu) | ✔ | ✔ |
+
+Ghi chú: chưa đăng nhập ném `AuthenticationRequiredException` (có test `UnpaidHouseholdTest.access_requires_login_and_existing_fee`). Màn hình chỉ xem. Chưa có vai trò "có `HOUSEHOLD_VIEW` mà thiếu `FEE_VIEW`" để thử riêng (như khối 1).
+<!-- <<< [S3-T09][S3-T10] kết thúc -->
 
 
 

@@ -82,6 +82,12 @@ final class MainFrame extends JFrame {
             addScreen(functions, "search", "Tìm kiếm", householdSearch, householdSearch);
         }
         // <<< [S3-T01] kết thúc
+        // >>> [S3-T10] bắt đầu: màn hình Hộ chưa đóng (US-31): menu hiện với người xem được hộ và khoản thu; việc chặn thật nằm ở UnpaidHouseholdService
+        if (session.can(Permission.HOUSEHOLD_VIEW) && session.can(Permission.FEE_VIEW)) {
+            UnpaidHouseholdPanel unpaid = new UnpaidHouseholdPanel(context);
+            addScreen(functions, "unpaid", "Hộ chưa đóng", unpaid, unpaid);
+        }
+        // <<< [S3-T10] kết thúc
         // >>> [S1-T04] bắt đầu: thanh trạng thái và màn hình đầu tiên khi mở
         bar.add(functions);
         setJMenuBar(bar);
