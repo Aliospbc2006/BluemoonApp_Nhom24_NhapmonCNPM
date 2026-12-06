@@ -21,6 +21,7 @@ import vn.bluemoon.db.SchemaLoader;
 import vn.bluemoon.service.AccountService;
 import vn.bluemoon.service.AdminSeeder;
 import vn.bluemoon.service.AuthService;
+import vn.bluemoon.service.ContributionStatisticsService;
 import vn.bluemoon.service.FeeService;
 import vn.bluemoon.service.FeeStatisticsService;
 import vn.bluemoon.service.FeeUsageGate;
@@ -77,6 +78,9 @@ public final class AppContext {
     // >>> [S3-T12] bắt đầu: dịch vụ thống kê thu phí (US-32)
     public final FeeStatisticsService feeStatistics;  // [S3-T12] tổng phải thu / đã thu / còn lại theo khoản thu và theo tháng (cần quyền REPORT_VIEW)
     // <<< [S3-T12] kết thúc
+    // >>> [S3-T16] bắt đầu: dịch vụ thống kê đợt đóng góp tự nguyện (US-33)
+    public final ContributionStatisticsService contributions;  // [S3-T16] tổng số tiền và danh sách hộ đóng góp của từng đợt tự nguyện (cần quyền REPORT_VIEW)
+    // <<< [S3-T16] kết thúc
     // >>> [S1-T02] bắt đầu: các thành phần riêng và hàm tạo của AppContext
 
     private final AccountDao accountDao = new AccountDao();
@@ -131,6 +135,9 @@ public final class AppContext {
         // >>> [S3-T12] bắt đầu: lắp ráp dịch vụ thống kê thu phí (dùng PaymentDao để đọc số dư mọi khoản phải thu bằng một truy vấn)
         this.feeStatistics = new FeeStatisticsService(database, new PaymentDao(), this.fees, session);
         // <<< [S3-T12] kết thúc
+        // >>> [S3-T16] bắt đầu: lắp ráp dịch vụ thống kê đợt đóng góp (dùng PaymentDao để đọc các lần đóng góp và FeeService ở trên để lấy danh sách đợt)
+        this.contributions = new ContributionStatisticsService(database, new PaymentDao(), this.fees, session);
+        // <<< [S3-T16] kết thúc
         // >>> [S1-T02] bắt đầu: đóng hàm tạo AppContext
     }
     // <<< [S1-T02] kết thúc
