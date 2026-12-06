@@ -19,6 +19,9 @@ public enum Permission {
     PRICE_EDIT("Thêm / sửa đơn giá"),
     PAYMENT_RECORD("Ghi nhận / in phiếu thu"),
     // <<< [S1-T45] kết thúc
+    // >>> [S3-T12] bắt đầu: quyền xem thống kê thu phí (Quản trị và Thủ quỹ; ĐỀ XUẤT, chờ PO, xem docs/Luu_Y_Cho_PO_S3.md)
+    REPORT_VIEW("Xem thống kê thu phí"),
+    // <<< [S3-T12] kết thúc
     // >>> [S1-T46][S1-T47] bắt đầu: quyền quản lý tài khoản và phần nhãn của enum
     ACCOUNT_MANAGE("Quản lý tài khoản và vai trò");
 
