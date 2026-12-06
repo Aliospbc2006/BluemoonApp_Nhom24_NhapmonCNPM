@@ -50,6 +50,21 @@ Màn hình chỉ xem, không có nút sửa / hủy thanh toán nên không cầ
 Ghi chú: chưa đăng nhập ném `AuthenticationRequiredException` (có test `UnpaidHouseholdTest.access_requires_login_and_existing_fee`). Màn hình chỉ xem. Chưa có vai trò "có `HOUSEHOLD_VIEW` mà thiếu `FEE_VIEW`" để thử riêng (như khối 1).
 <!-- <<< [S3-T09][S3-T10] kết thúc -->
 
+<!-- >>> [S3-T12][S3-T13] bắt đầu: ma trận quyền cho thống kê thu phí (khối 3b), thêm quyền REPORT_VIEW -->
+## Khối 3b – Thống kê thu phí (US-32)
+
+**Thêm quyền mới `REPORT_VIEW`** ("Xem thống kê thu phí") — ĐỀ XUẤT, chờ PO (xem `Luu_Y_Cho_PO_S3.md` mục 4.1). Khai báo ở `Permission` (vùng `[S3-T12]`), cấp cho Thủ quỹ ở `PermissionMatrix` (khối `static` `[S3-T12]`, Quản trị đã có mọi quyền).
+
+| Chức năng | Quyền kiểm tra ở tầng service (`FeeStatisticsService`) | Quản trị hệ thống | Thủ quỹ |
+|---|---|:-:|:-:|
+| Thống kê theo khoản thu và kỳ (`byFee`, `forFee`) | `REPORT_VIEW` và `FEE_VIEW` | ✔ | ✔ |
+| Thống kê theo tháng (`byMonth`, `forMonth`) | `REPORT_VIEW` và `FEE_VIEW` | ✔ | ✔ |
+| Tổng cộng (`total`) | `REPORT_VIEW` và `FEE_VIEW` | ✔ | ✔ |
+| Mở màn hình "Thống kê" trên menu | `REPORT_VIEW` (giao diện chỉ ẩn / hiện menu) | ✔ | ✔ |
+
+Ghi chú: chưa đăng nhập ném `AuthenticationRequiredException` (có test `FeeStatisticsTest.access_requires_login_and_report_view`, cùng kiểm tra ô Quản trị và Thủ quỹ của `REPORT_VIEW` trong ma trận; ô cấm cho mọi quyền khác của Thủ quỹ vẫn do `PermissionTest.ac_us05_matrix_every_cell` kiểm).
+Hiện không có vai trò nào thiếu `REPORT_VIEW` nên nhánh từ chối (`AccessDeniedException`) của service chưa có test riêng; việc duyệt mọi quyền x mọi vai trò x hàm service công khai là S3-T38.
+<!-- <<< [S3-T12][S3-T13] kết thúc -->
 
 
 
