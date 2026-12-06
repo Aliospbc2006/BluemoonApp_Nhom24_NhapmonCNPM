@@ -32,6 +32,7 @@ import vn.bluemoon.service.MovementService;
 import vn.bluemoon.service.PasswordHasher;
 import vn.bluemoon.service.PaymentService;
 import vn.bluemoon.service.ReceivableService;
+import vn.bluemoon.service.ResidentSearchService;
 import vn.bluemoon.service.ResidentService;
 import vn.bluemoon.service.SessionContext;
 import vn.bluemoon.service.TemporaryPeriodService;
@@ -81,6 +82,9 @@ public final class AppContext {
     // >>> [S3-T16] bắt đầu: dịch vụ thống kê đợt đóng góp tự nguyện (US-33)
     public final ContributionStatisticsService contributions;  // [S3-T16] tổng số tiền và danh sách hộ đóng góp của từng đợt tự nguyện (cần quyền REPORT_VIEW)
     // <<< [S3-T16] kết thúc
+    // >>> [S3-T19] bắt đầu: dịch vụ tìm nhân khẩu (US-28)
+    public final ResidentSearchService residentSearch;  // [S3-T19] tìm nhân khẩu theo họ tên / thông tin cơ bản kèm hộ gia đình (cần quyền RESIDENT_VIEW)
+    // <<< [S3-T19] kết thúc
     // >>> [S1-T02] bắt đầu: các thành phần riêng và hàm tạo của AppContext
 
     private final AccountDao accountDao = new AccountDao();
@@ -138,6 +142,9 @@ public final class AppContext {
         // >>> [S3-T16] bắt đầu: lắp ráp dịch vụ thống kê đợt đóng góp (dùng PaymentDao để đọc các lần đóng góp và FeeService ở trên để lấy danh sách đợt)
         this.contributions = new ContributionStatisticsService(database, new PaymentDao(), this.fees, session);
         // <<< [S3-T16] kết thúc
+        // >>> [S3-T19] bắt đầu: lắp ráp dịch vụ tìm nhân khẩu (dùng lại các DAO nhân khẩu, hộ, biến động, tạm trú ở trên)
+        this.residentSearch = new ResidentSearchService(database, residentDao, householdDao, movementDao, periodDao, session, clock);
+        // <<< [S3-T19] kết thúc
         // >>> [S1-T02] bắt đầu: đóng hàm tạo AppContext
     }
     // <<< [S1-T02] kết thúc
