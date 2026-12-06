@@ -56,6 +56,25 @@ AC-US29-01 chỉ nêu ba trạng thái; nếu PO muốn bỏ khoản tự nguy�
 - Chưa chạy thử giao diện bằng tay; việc PO nghiệm thu US-29 (S3-T46) là việc của con người.
 <!-- <<< [S3-T05][S3-T06][S3-T07] kết thúc -->
 
+<!-- >>> [S3-T09][S3-T10] bắt đầu: điểm cần PO quyết định của khối 3a (US-31 danh sách hộ chưa đóng) -->
+## Khối 3a – Hộ chưa đóng (US-31)
+
+### 3.1 "Khoản thu và kỳ" là một khoản thu — chờ PO xác nhận
+Mỗi khoản thu của Sprint 2 đã gắn với MỘT kỳ ("Phí dịch vụ" kỳ 11/2026 và "Phí dịch vụ" kỳ 12/2026 là hai khoản thu khác nhau). Đã chọn: bộ lọc có hai ô, "Khoản thu" (tên) rồi "Kỳ" (các kỳ của tên đó), cùng chọn ra một khoản thu; chưa có lựa chọn "mọi kỳ".
+Nếu PO muốn xem nợ cộng dồn mọi kỳ của một tên khoản thu, cần thêm một hàm tổng hợp theo tên (ghi để khối sau).
+
+### 3.2 "Chưa đóng hoặc còn nợ" gồm những hộ nào (AC-US31-01) — chờ PO xác nhận
+Đã chọn: mọi hộ có số tiền còn lại lớn hơn 0, tức cả hộ **chưa đóng** lẫn hộ **đóng một phần**, kèm số tiền còn lại (và số phải đóng, đã nộp, trạng thái). Hộ đã đóng đủ (còn lại bằng 0) không có mặt (AC-US31-02). Thanh toán đã hủy không được tính là đã đóng; thanh toán đã sửa tính theo số tiền hiện hành (cùng quy tắc nợ với Sprint 2).
+
+### 3.3 Hộ chưa có khoản phải thu — chờ PO xác nhận
+Hộ chưa được "sinh khoản phải thu" cho khoản thu đó không xuất hiện trong danh sách (hệ thống chưa biết hộ phải đóng bao nhiêu). Khi chưa sinh cho hộ nào, màn hình hiện thông báo "Chưa có khoản phải thu nào..." chỉ dẫn sinh khoản phải thu. Nếu một số hộ được sinh còn các hộ khác chưa, hộ chưa sinh vẫn không hiện; cần PO quyết định nếu muốn cảnh báo riêng.
+
+### 3.4 Khoản thu đã ngừng áp dụng và khoản tự nguyện
+- Khoản thu đã ngừng áp dụng vẫn chọn được và vẫn liệt kê hộ còn nợ (nợ đã phát sinh không mất đi; cùng giả định C6 trong `Luu_Y_Cho_PO_S2.md`).
+- Khoản tự nguyện chọn được nhưng luôn cho danh sách rỗng kèm thông báo (AC-US31-03); hộ chưa đóng góp không bị coi là nợ.
+- Quyền: `HOUSEHOLD_VIEW` và `FEE_VIEW` (không thêm quyền mới); người dùng nghiệp vụ là "thành viên Ban quản trị" trong US-31, Thủ quỹ và Quản trị đều dùng được. Xem `Ma_Tran_Vai_Tro_S3.md`.
+- Chưa chạy thử giao diện bằng tay; việc PO nghiệm thu US-31 là việc của con người.
+<!-- <<< [S3-T09][S3-T10] kết thúc -->
 
 
 
