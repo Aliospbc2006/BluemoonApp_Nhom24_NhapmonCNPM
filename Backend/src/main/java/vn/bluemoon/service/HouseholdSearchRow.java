@@ -1,5 +1,6 @@
 package vn.bluemoon.service;
 
+import java.math.BigDecimal;
 
 import vn.bluemoon.model.Household;
 
@@ -33,4 +34,18 @@ public final class HouseholdSearchRow {
     }
     // <<< [S3-T01] kết thúc
 
+    // >>> [S3-T03] bắt đầu: tổng số tiền còn nợ của hộ (chỉ khoản bắt buộc); 0 nếu không nợ
+    private BigDecimal totalOutstanding;
+
+    /** Tổng số tiền còn nợ hiện tại (chỉ khoản thu bắt buộc, theo quy tắc của {@code PaymentService}); 0 nếu không nợ. */
+    public BigDecimal totalOutstanding() {
+        return totalOutstanding;
+    }
+
+    HouseholdSearchRow withTotalOutstanding(BigDecimal total) {
+        HouseholdSearchRow copy = new HouseholdSearchRow(household);
+        copy.totalOutstanding = total;
+        return copy;
+    }
+    // <<< [S3-T03] kết thúc
 }

@@ -13,7 +13,9 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import vn.bluemoon.app.AppContext;
@@ -63,6 +65,12 @@ final class HouseholdSearchPanel extends JPanel implements Reloadable {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(24);
         // <<< [S3-T01] kết thúc
+        // >>> [S3-T03] bắt đầu: cột tổng số tiền còn nợ (căn phải)
+        model.addColumn("Tổng còn nợ");
+        DefaultTableCellRenderer right = new DefaultTableCellRenderer();
+        right.setHorizontalAlignment(SwingConstants.RIGHT);
+        table.getColumnModel().getColumn(4).setCellRenderer(right);
+        // <<< [S3-T03] kết thúc
         // >>> [S3-T02] bắt đầu: ô tìm kiếm và nút Tìm đặt trước nút Xem tất cả hộ
         top.add(new JLabel("Tìm theo số căn hộ / tên chủ hộ:"));
         top.add(searchField);
@@ -114,6 +122,9 @@ final class HouseholdSearchPanel extends JPanel implements Reloadable {
             List<Object> cells = new ArrayList<>(List.of(h.apartmentNumber(), h.ownerName(),
                     h.areaM2() == null ? "" : Money.formatNumber(h.areaM2()), h.contact()));
             // <<< [S3-T01] kết thúc
+            // >>> [S3-T03] bắt đầu: ô tổng số tiền còn nợ của dòng, dùng Money.format
+            cells.add(Money.format(row.totalOutstanding()));
+            // <<< [S3-T03] kết thúc
             // >>> [S3-T01] bắt đầu: thêm dòng vào bảng và dòng thông báo bên dưới
             model.addRow(cells.toArray());
         }
