@@ -76,6 +76,31 @@ Hộ chưa được "sinh khoản phải thu" cho khoản thu đó không xuất
 - Chưa chạy thử giao diện bằng tay; việc PO nghiệm thu US-31 là việc của con người.
 <!-- <<< [S3-T09][S3-T10] kết thúc -->
 
+<!-- >>> [S3-T12][S3-T13] bắt đầu: điểm cần PO quyết định của khối 3b (US-32 thống kê thu phí) -->
+## Khối 3b – Thống kê thu phí (US-32)
+
+### 4.1 Quyền xem thống kê `REPORT_VIEW` — chờ PO xác nhận
+Đã thêm quyền mới `Permission.REPORT_VIEW` ("Xem thống kê thu phí"): **Quản trị hệ thống và Thủ quỹ** (ĐỀ XUẤT). US-32 nói người dùng là "thành viên Ban quản trị" nhưng hệ thống chỉ có hai vai trò; cả hai cần xem số thu. Nếu PO chỉ cho Quản trị, chỉ cần bỏ khối `static` `[S3-T12]` trong `PermissionMatrix` và sửa `PermissionTest`. Quyền được kiểm ở tầng service (kèm `FEE_VIEW`), menu "Thống kê" chỉ hiện với `REPORT_VIEW`.
+
+### 4.2 "Theo tháng" nghĩa là gì — chờ PO xác nhận
+Đã chọn: **tháng của kỳ khoản thu** (kỳ có dạng "11/2026"), vì "còn phải thu" chỉ có ý nghĩa theo từng khoản phải thu của một kỳ. Các kỳ không có dạng tháng/năm (ví dụ "Đợt Tết 2027", "Quý 4/2026") được gom vào một dòng **"Kỳ khác (không theo tháng)"** ở cuối.
+Hệ quả: thanh toán nộp ngày 31/10 cho kỳ 11/2026 được tính vào tháng 11/2026, không phải tháng 10. Phương án khác: tính "đã thu theo tháng" theo **ngày nộp tiền** (`paid_on`), khi đó "còn lại" không có nghĩa theo tháng nộp; nếu PO muốn, thêm một bảng "Thu theo ngày nộp" riêng.
+Nơi sửa: `FeeStatisticsService.monthOf` (cách đọc kỳ) và `byMonth`.
+
+### 4.3 Khoản tự nguyện trong thống kê — chờ PO xác nhận
+Đã chọn: khoản tự nguyện có dòng trong bảng "Theo khoản thu và kỳ" chỉ với số **đã thu** (đóng góp còn hiệu lực) và số hộ đóng góp, cột phải thu, còn lại và số hộ chưa đóng hiện "-" (không phải nợ, AC-US21-01). Số đóng góp **được cộng vào "Tổng số đã thu"** để tổng bằng tổng các thanh toán còn hiệu lực trong danh sách thanh toán (AC-US32-02); dòng tổng ghi riêng phần tự nguyện.
+Phương án khác: chỉ thống kê khoản bắt buộc (khi đó tổng thống kê nhỏ hơn tổng danh sách thanh toán đúng bằng số tự nguyện). Thống kê riêng từng đợt tự nguyện kèm danh sách hộ đóng góp là US-33 (khối sau).
+
+### 4.4 "Số hộ chưa đóng" và các số đếm — chờ PO xác nhận
+AC-US32-01 nêu "số hộ đã đóng, chưa đóng". Đã chọn hiển thị BA số: **Đã đóng** (còn lại bằng 0), **Đóng một phần**, **Chưa đóng** (chưa nộp đồng nào); "chưa đóng đủ" = đóng một phần + chưa đóng, khớp với danh sách hộ chưa đóng của US-31 (cùng số dòng, cùng tổng còn lại; có test).
+Với một khoản thu, số đếm là số hộ; với một tháng gồm nhiều khoản thu, số đếm là số **khoản phải thu** (hộ × khoản thu), nên cột ghi "Số khoản phải thu".
+
+### 4.5 Phạm vi số liệu
+- Tổng cộng cộng mọi kỳ và mọi khoản thu, kể cả khoản thu đã ngừng áp dụng (nợ và tiền đã thu vẫn là thật).
+- Khoản thu bắt buộc chưa sinh khoản phải thu cho hiện số 0, không báo lỗi (AC-US32-03); khi chưa có khoản thu nào, các bảng trống và dòng tổng là 0 đ.
+- Thanh toán đã hủy không tính; thanh toán đã sửa tính theo số tiền hiện hành (cần PO xác nhận, cùng quy tắc OQ-14 trong `Luu_Y_Cho_PO_S2.md` mục D1).
+- Hiệu năng: hai truy vấn tổng hợp cho mọi khoản thu; chưa đo trên dữ liệu lớn (thuộc S3-T31, đo trên H2 chứ chưa phải MySQL). Chưa chạy thử giao diện bằng tay.
+<!-- <<< [S3-T12][S3-T13] kết thúc -->
 
 
 

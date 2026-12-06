@@ -88,6 +88,12 @@ final class MainFrame extends JFrame {
             addScreen(functions, "unpaid", "Hộ chưa đóng", unpaid, unpaid);
         }
         // <<< [S3-T10] kết thúc
+        // >>> [S3-T13] bắt đầu: màn hình Thống kê thu phí thật thay cho chỗ giữ chỗ (cùng khóa "stats"); menu chỉ hiện với quyền xem thống kê, việc chặn thật nằm ở FeeStatisticsService
+        if (session.can(Permission.REPORT_VIEW) && session.can(Permission.FEE_VIEW)) {  // Rà soát S3-T38: FeeStatisticsService cần cả REPORT_VIEW và FEE_VIEW
+            FeeStatisticsPanel statistics = new FeeStatisticsPanel(context);
+            addScreen(functions, "stats", "Thống kê", statistics, statistics);
+        }
+        // <<< [S3-T13] kết thúc
         // >>> [S1-T04] bắt đầu: thanh trạng thái và màn hình đầu tiên khi mở
         bar.add(functions);
         setJMenuBar(bar);
