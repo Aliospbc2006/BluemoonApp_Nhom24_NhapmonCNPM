@@ -112,6 +112,54 @@ Giới hạn của biên bản:
 - Chưa kiểm thử vai trò "có `HOUSEHOLD_VIEW` mà thiếu `FEE_VIEW`" (hiện không có vai trò như vậy).
 <!-- <<< [S3-T11] kết thúc -->
 
+<!-- >>> [S3-T14] bắt đầu: biên bản nháp đối chiếu thống kê thu phí với danh sách thanh toán (khối 3b) -->
+## Khối 3b – Đối chiếu thống kê với danh sách thanh toán (S3-T14) – BẢN NHÁP
+
+> Số liệu dưới đây do `FeeStatisticsReconciliationTest` ghi ra `Backend/target/doi_chieu_thong_ke_s3_demo.txt` và `doi_chieu_thong_ke_s3_them.txt` trong lần chạy `./mvnw -o -B test` (cả hai test xanh, tức mọi dòng đều khớp).
+> **Chạy tự động trên H2, chưa có người thật đối chiếu bằng màn hình hay bằng sổ thu thật; chờ người xác nhận.**
+
+Cách đối chiếu: với từng khoản thu và từng tháng, "tính tay" là tổng các thanh toán còn hiệu lực (`PaymentService.history(null, null)`, bỏ bản ghi `CANCELLED`) cộng lại trong test (khoản phải thu lấy từ `ReceivableService.listByFee`),
+KHÔNG dùng truy vấn số dư của thống kê, rồi so với `FeeStatisticsService`. Theo tháng: tính tay nhóm theo KỲ GHI TRÊN CHÍNH THANH TOÁN (không đi qua khoản thu). Còn so thêm tổng còn lại, số khoản đã đóng / đóng một phần / chưa đóng của từng khoản thu.
+
+**Lần 1 – dữ liệu trình diễn gốc** (6 thanh toán, 6 còn hiệu lực, 0 đã hủy)
+
+| Khoản thu | Kỳ | Phải thu | Đã thu (thống kê) | Đã thu (tính tay) | Còn lại (thống kê) | Còn lại (tính tay) | Kết quả |
+|---|---|--:|--:|--:|--:|--:|---|
+| Quỹ từ thiện (tự nguyện) | Đợt Tết 2027 | 0 đ | 250.000 đ | 250.000 đ | 0 đ | 0 đ | khớp |
+| Phí dịch vụ | 11/2026 | 1.981.250 đ | 762.500 đ | 762.500 đ | 1.218.750 đ | 1.218.750 đ | khớp |
+| Phí quản lý | 11/2026 | 0 đ | 0 đ | 0 đ | 0 đ | 0 đ | khớp (chưa sinh khoản phải thu) |
+| Phí gửi xe | 11/2026 | 0 đ | 0 đ | 0 đ | 0 đ | 0 đ | khớp |
+| Phí quản lý | 10/2026 (đã ngừng áp dụng) | 0 đ | 0 đ | 0 đ | 0 đ | 0 đ | khớp |
+
+| Tháng | Số khoản thu | Đã thu (thống kê) | Đã thu (tính tay) | Kết quả |
+|---|--:|--:|--:|---|
+| 11/2026 | 3 | 762.500 đ | 762.500 đ | khớp |
+| 10/2026 | 1 | 0 đ | 0 đ | khớp |
+| Kỳ khác (không theo tháng) | 1 | 250.000 đ | 250.000 đ | khớp |
+| **Tổng cộng** | | **1.012.500 đ** | **1.012.500 đ** | khớp |
+
+**Lần 2 – sau khi thêm khoản thu Phí dịch vụ 12/2026 (sinh khoản phải thu), 5 thanh toán mới, 1 lần sửa số tiền, 2 lần hủy** (11 bản ghi, 9 còn hiệu lực, 2 đã hủy)
+
+| Khoản thu | Kỳ | Phải thu | Đã thu (thống kê) | Đã thu (tính tay) | Còn lại (thống kê) | Còn lại (tính tay) | Kết quả |
+|---|---|--:|--:|--:|--:|--:|---|
+| Quỹ từ thiện (tự nguyện) | Đợt Tết 2027 | 0 đ | 275.000 đ | 275.000 đ | 0 đ | 0 đ | khớp |
+| Phí dịch vụ | 11/2026 | 1.981.250 đ | 970.000 đ | 970.000 đ | 1.011.250 đ | 1.011.250 đ | khớp |
+| Phí dịch vụ | 12/2026 | 2.773.750 đ | 707.500 đ | 707.500 đ | 2.066.250 đ | 2.066.250 đ | khớp |
+| Phí quản lý | 11/2026 | 2.773.750 đ | 300.000 đ | 300.000 đ | 2.473.750 đ | 2.473.750 đ | khớp |
+| Phí gửi xe | 11/2026 | 0 đ | 0 đ | 0 đ | 0 đ | 0 đ | khớp |
+| Phí quản lý | 10/2026 | 0 đ | 0 đ | 0 đ | 0 đ | 0 đ | khớp |
+
+| Tháng | Số khoản thu | Đã thu (thống kê) | Đã thu (tính tay) | Kết quả |
+|---|--:|--:|--:|---|
+| 12/2026 | 1 | 707.500 đ | 707.500 đ | khớp |
+| 11/2026 | 3 | 1.270.000 đ | 1.270.000 đ | khớp |
+| 10/2026 | 1 | 0 đ | 0 đ | khớp |
+| Kỳ khác (không theo tháng) | 1 | 275.000 đ | 275.000 đ | khớp |
+| **Tổng cộng** | | **2.252.500 đ** | **2.252.500 đ** | khớp |
+
+Kết luận của lần chạy: **không có dòng nào lệch** ở cả 2 lần (lần 1: 5 khoản thu + 3 tháng + 1 tổng = 9 so sánh; lần 2: 6 + 4 + 1 = 11 so sánh; theo khoản thu so cả số còn lại và số đếm). Thanh toán đã hủy (2 bản ghi) không có trong số đã thu; thanh toán đã sửa (100.000 → 120.000 đ của B-201) được tính 120.000 đ.
+Giới hạn: đối chiếu chỉ trên bộ dữ liệu trình diễn rất nhỏ (5 hộ) trên H2; chưa đối chiếu trên bộ dữ liệu lớn (S3-T29) và chưa trên MySQL 8; "tính tay" là tính bằng mã trong test, chưa phải một người thật cộng sổ thu.
+<!-- <<< [S3-T14] kết thúc -->
 
 
 
