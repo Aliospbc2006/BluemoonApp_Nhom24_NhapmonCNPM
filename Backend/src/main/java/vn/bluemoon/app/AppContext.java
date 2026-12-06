@@ -33,6 +33,7 @@ import vn.bluemoon.service.ReceivableService;
 import vn.bluemoon.service.ResidentService;
 import vn.bluemoon.service.SessionContext;
 import vn.bluemoon.service.TemporaryPeriodService;
+import vn.bluemoon.service.UnpaidHouseholdService;
 
 /**
  * [S1-T02] Nơi lắp ráp các tầng: Database -> DAO -> Service. Giao diện chỉ làm việc với các service ở đây.
@@ -69,6 +70,9 @@ public final class AppContext {
     // >>> [S3-T05] bắt đầu: dịch vụ xem khoản thu và lịch sử thanh toán của một hộ (US-29)
     public final HouseholdFeeOverviewService householdFees;  // [S3-T05] tổng quan khoản thu của hộ (phải đóng / đã nộp / còn lại / trạng thái) và lịch sử thanh toán của hộ
     // <<< [S3-T05] kết thúc
+    // >>> [S3-T09] bắt đầu: dịch vụ danh sách hộ chưa đóng (US-31)
+    public final UnpaidHouseholdService unpaidHouseholds;  // [S3-T09] hộ còn số tiền > 0 của một khoản thu bắt buộc và kỳ (loại khoản tự nguyện)
+    // <<< [S3-T09] kết thúc
     // >>> [S1-T02] bắt đầu: các thành phần riêng và hàm tạo của AppContext
 
     private final AccountDao accountDao = new AccountDao();
@@ -117,6 +121,9 @@ public final class AppContext {
         // >>> [S3-T05] bắt đầu: lắp ráp dịch vụ xem khoản thu của hộ (dùng lại PaymentService ở trên, không có DAO mới)
         this.householdFees = new HouseholdFeeOverviewService(database, householdDao, this.payments, session);
         // <<< [S3-T05] kết thúc
+        // >>> [S3-T09] bắt đầu: lắp ráp dịch vụ hộ chưa đóng (dùng lại FeeService và PaymentService ở trên, không có DAO mới)
+        this.unpaidHouseholds = new UnpaidHouseholdService(this.fees, this.payments, session);
+        // <<< [S3-T09] kết thúc
         // >>> [S1-T02] bắt đầu: đóng hàm tạo AppContext
     }
     // <<< [S1-T02] kết thúc
