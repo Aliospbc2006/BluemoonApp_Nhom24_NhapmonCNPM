@@ -27,6 +27,9 @@ final class HouseholdFeeOverviewDialog extends JDialog {
         HouseholdFeeOverviewPanel overview = new HouseholdFeeOverviewPanel(context, householdId);
         tabs.addTab("Khoản thu", overview);
         // <<< [S3-T06] kết thúc
+        // >>> [S3-T07] bắt đầu: thẻ "Lịch sử thanh toán" của hộ
+        tabs.addTab("Lịch sử thanh toán", new HouseholdPaymentHistoryPanel(context, householdId));
+        // <<< [S3-T07] kết thúc
         // >>> [S3-T06] bắt đầu: tải lại thẻ vừa chọn, nút Đóng và lắp bố cục
         tabs.addChangeListener(e -> {
             if (tabs.getSelectedComponent() instanceof Reloadable reloadable) {

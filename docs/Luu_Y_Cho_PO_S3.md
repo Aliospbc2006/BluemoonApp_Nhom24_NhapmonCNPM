@@ -32,6 +32,29 @@ Xem `Ma_Tran_Vai_Tro_S3.md`.
 Từ khóa được lọc trong Java sau khi đọc toàn bộ hộ, và tổng nợ tính bằng một truy vấn tổng hợp cho mọi hộ. Chưa đo trên dữ liệu lớn: việc đo (khoảng 500 hộ, trên H2 chứ chưa phải MySQL) thuộc S3-T31.
 <!-- <<< [S3-T02][S3-T03] kết thúc -->
 
+<!-- >>> [S3-T05][S3-T06][S3-T07] bắt đầu: điểm cần PO quyết định của khối 2 (US-29 xem khoản thu và lịch sử thanh toán của một hộ) -->
+## Khối 2 – Khoản thu và lịch sử thanh toán của một hộ (US-29)
+
+### 2.1 Khoản thu nào có dòng trong tổng quan (AC-US29-01) — chờ PO xác nhận
+Đã chọn: dòng cho (a) mỗi khoản phải thu BẮT BUỘC của hộ, mỗi kỳ một dòng, **kể cả khoản thu đã ngừng áp dụng** (nợ đã phát sinh vẫn phải thấy, cùng giả định C6 trong `Luu_Y_Cho_PO_S2.md`), và (b) mỗi khoản TỰ NGUYỆN đang áp dụng hoặc hộ đã đóng góp.
+Khoản bắt buộc mà hộ **chưa có khoản phải thu** (chưa bấm "Sinh khoản phải thu") **không có dòng**: màn hình không biết hộ "phải đóng" bao nhiêu. Nếu PO muốn hiện dòng "Chưa sinh khoản phải thu", cần chọn quy tắc (hộ nào thuộc đối tượng của khoản thu nào) trước.
+
+### 2.2 Khoản tự nguyện trong màn hình tổng quan — chờ PO xác nhận
+Đã chọn: khoản tự nguyện hiện dòng với "Phải đóng" và "Còn lại" là "-", cột Đã nộp là tổng đã đóng góp, trạng thái ghi "Tự nguyện (không bắt buộc)" (AC-US21-01: không có số tiền bắt buộc và số còn thiếu; không có Đã đóng / Đóng một phần / Chưa đóng vì không phải nợ). Mọi hộ đều thấy dòng của các đợt tự nguyện đang áp dụng (đã nộp 0 đ nếu chưa đóng góp). Dòng tổng chỉ cộng khoản bắt buộc; tổng đóng góp tự nguyện hiện riêng.
+AC-US29-01 chỉ nêu ba trạng thái; nếu PO muốn bỏ khoản tự nguyện khỏi màn hình này thì chỉ cần lọc `lines` ở `HouseholdFeeOverviewService.overview`.
+
+### 2.3 Thanh toán đã hủy hiển thị thế nào (AC-US29-03) — chờ PO xác nhận
+Đã chọn: ở **lịch sử** thanh toán đã hủy vẫn có mặt, in nghiêng và làm mờ, cột "Tình trạng" = "Đã hủy", cột "Ghi chú" = "Hủy: lý do (người hủy, thời điểm)". Ở **tổng quan** số đã nộp / còn lại / trạng thái chỉ tính thanh toán còn hiệu lực; cột "Ghi chú" của dòng nêu "n thanh toán đã hủy (số tiền), không tính là đã đóng". Thanh toán đã hủy là bản ghi cuối cùng, không khôi phục được (quy tắc của Sprint 2, US-26).
+
+### 2.4 "Người thu" (AC-US29-02) — chờ PO xác nhận
+Đã chọn: "người thu" là tài khoản ghi nhận thanh toán (`payments.recorded_by`, tên đăng nhập, ví dụ `thu.quy`; dữ liệu trình diễn ghi `demo`). Họ tên đầy đủ của người thu chưa được hiển thị vì thanh toán chỉ lưu tên đăng nhập. Nếu PO muốn hiện họ tên, cần nối thêm bảng tài khoản (hoặc lưu họ tên lúc ghi).
+
+### 2.5 Quyền, phạm vi lịch sử, nơi mở màn hình
+- Quyền: không thêm quyền mới; `HouseholdFeeOverviewService` yêu cầu `HOUSEHOLD_VIEW` **và** `FEE_VIEW` (Thủ quỹ và Quản trị đều có cả hai; xem `Ma_Tran_Vai_Tro_S3.md`). US-29 là việc của "thủ quỹ".
+- Lịch sử là **toàn bộ** thanh toán của hộ (mọi khoản thu, mọi kỳ, cả đã hủy), mới nhất trước, chưa phân trang; lọc theo khoản thu / kỳ / ngày là US-30 (chưa làm trong khối này).
+- Màn hình mở từ nút "Khoản thu và thanh toán" của màn hình Tìm kiếm hộ (chọn một hộ rồi bấm). Chưa có nút trong hộp thoại "Chi tiết hộ". Nếu PO muốn cả hai nơi: ghi lại để khối sau thêm nút.
+- Chưa chạy thử giao diện bằng tay; việc PO nghiệm thu US-29 (S3-T46) là việc của con người.
+<!-- <<< [S3-T05][S3-T06][S3-T07] kết thúc -->
 
 
 
