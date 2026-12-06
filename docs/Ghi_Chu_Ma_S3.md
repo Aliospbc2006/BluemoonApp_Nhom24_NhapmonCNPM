@@ -52,6 +52,49 @@ Màn hình Hộ gia đình (Sprint 1, `HouseholdPanel`) giữ nguyên, kể cả
 - Màn hình chưa có nút mở "tổng quan khoản thu của hộ" (S3-T06) và chưa tìm nhân khẩu (S3-T19, S3-T20).
 <!-- <<< [S3-T01][S3-T02][S3-T03][S3-T04] kết thúc -->
 
+<!-- >>> [S3-T05][S3-T06][S3-T07][S3-T08] bắt đầu: phần ghi chú mã của khối 2 (US-29 xem khoản thu và lịch sử thanh toán của một hộ) -->
+## 2. Khối 2 – Khoản thu và lịch sử thanh toán của một hộ (S3-T05 đến S3-T08): task → file
+
+| Task | Việc | File tạo / sửa |
+|---|---|---|
+| S3-T05 | Truy vấn trạng thái từng khoản thu của một hộ và lịch sử thanh toán của hộ | `Backend/.../service/HouseholdFeeOverviewService.java` (`overview`, `paymentHistory`, `noFeeMessage`, `noPaymentMessage`), `HouseholdFeeOverview.java`, `HouseholdFeeLine.java`, `HouseholdPaymentRow.java`; `Backend/.../app/AppContext.java` (trường `householdFees` và dòng lắp ráp, hai vùng `[S3-T05]` riêng, ngay dưới vùng `[S3-T01]`). **Không thêm DAO / câu SQL mới**: dựa hoàn toàn vào `PaymentService` |
+| S3-T06 | Màn hình tổng quan khoản thu của hộ, mở từ màn hình Tìm kiếm hộ | `Frontend/.../ui/HouseholdFeeOverviewPanel.java` (bảng: khoản thu, kỳ, phải đóng, đã nộp, còn lại, trạng thái, ghi chú; dòng tổng), `HouseholdFeeOverviewDialog.java` (hộp thoại có hai thẻ), `HouseholdSearchPanel.java` (nút "Khoản thu và thanh toán", hàm `showFees`, hai vùng `[S3-T06]` chèn vào giữa vùng `[S3-T01]`) |
+| S3-T07 | Danh sách lịch sử thanh toán của hộ, thanh toán đã hủy đánh dấu rõ | `Frontend/.../ui/HouseholdPaymentHistoryPanel.java`; `HouseholdFeeOverviewDialog.java` (thẻ "Lịch sử thanh toán", vùng `[S3-T07]` chèn giữa hai vùng `[S3-T06]`) |
+| S3-T08 | Test AC-US29-01..03 | `Backend/src/test/.../service/HouseholdFeeOverviewTest.java` (11 test); phần này của `Ket_Qua_Kiem_Thu_S3.md`, `Luu_Y_Cho_PO_S3.md`, `Ma_Tran_Vai_Tro_S3.md` |
+
+### 2.1 API công khai (khối sau cần dùng)
+
+| API | Ý nghĩa |
+|---|---|
+| `AppContext.householdFees` (`HouseholdFeeOverviewService`) | Dịch vụ xem khoản thu / lịch sử thanh toán của MỘT hộ. Mọi hàm kiểm tra `HOUSEHOLD_VIEW` **và** `FEE_VIEW` ở tầng service; hộ không tồn tại ném `NotFoundException("Không tìm thấy hộ gia đình.")`. |
+| `overview(long householdId)` → `HouseholdFeeOverview` | `household()`, `lines()`, `totalDue()`, `totalPaid()`, `totalRemaining()` (chỉ khoản BẮT BUỘC), `totalVoluntary()` (tổng đóng góp tự nguyện còn hiệu lực), `isEmpty()`. Dòng bắt buộc theo thứ tự sinh khoản phải thu, rồi dòng tự nguyện. |
+| `HouseholdFeeLine` | Bọc một `FeeBalance` của `PaymentService`: `feeName()`, `period()`, `voluntary()`, `amountDue()`, `paid()`, `remaining()` (null với khoản tự nguyện), `statusLabel()` ("Đã đóng" / "Đóng một phần" / "Chưa đóng", hoặc `VOLUNTARY_LABEL` = "Tự nguyện (không bắt buộc)"), `cancelledCount()`, `cancelledAmount()`, `cancelledNote()` ("1 thanh toán đã hủy (362.500 đ), không tính là đã đóng"). `balance()` trả bản gốc `FeeBalance`. |
+| `paymentHistory(long householdId)` → `List<HouseholdPaymentRow>` | Mọi thanh toán của hộ, **kể cả đã hủy**, mới nhất trước (cùng thứ tự `PaymentService.history`). `HouseholdPaymentRow`: `payment()` (ngày nộp `paidOn`, số tiền `amount`, người thu `recordedBy`, hình thức, khoản thu, kỳ), `cancelled()`, `statusLabel()` ("Còn hiệu lực" / "Đã hủy"), `cancellation()` (bản ghi hủy, null nếu còn hiệu lực), `editCount()`, `note()` ("Hủy: lý do (người, thời điểm)" hoặc "Đã sửa n lần"). |
+| `HouseholdFeeOverviewService.noFeeMessage(apartment)`, `noPaymentMessage()` | Thông báo cho hộ chưa có khoản thu / chưa có thanh toán nào. |
+
+Chỗ nối cho khối sau: khối US-30 / US-31 có thể dùng lại `HouseholdFeeLine` hoặc gọi thẳng `PaymentService` như dưới đây; màn hình tổng quan chỉ mở từ Tìm kiếm hộ (`HouseholdFeeOverviewDialog(owner, context, householdId)`, gói `vn.bluemoon.ui`, cùng gói nên màn hình khác trong gói gọi được).
+
+### 2.2 Cách tính (tái sử dụng, không viết lại quy tắc)
+
+- Dòng bắt buộc: `PaymentService.balancesOfHousehold` (đọc `PaymentDao.mandatoryBalances`: phải đóng từ `receivables.amount_due`, đã nộp = tổng thanh toán `ACTIVE`, còn lại = phải đóng trừ đã nộp không âm, trạng thái do `CollectionStatus.of`). **Thanh toán đã hủy không bao giờ được cộng vào "đã nộp"** nên không được tính là đã đóng (AC-US29-03); số liệu trùng với `PaymentService.totalOutstanding` và cột "Tổng còn nợ" của màn hình Tìm kiếm (có test đối chiếu cho cả 5 hộ).
+- Số thanh toán đã hủy của từng dòng lấy từ `PaymentService.history` (lọc `CANCELLED`): khoản bắt buộc ghép theo mã khoản phải thu, khoản tự nguyện ghép theo khoản thu. Thanh toán đã hủy của khoản tự nguyện đã ngừng áp dụng (không còn dòng nào) được thêm một dòng 0 để việc hủy vẫn thấy được.
+- Lịch sử: `PaymentService.history(hộ, null)` kèm `PaymentService.revisions(hộ, null)` (lý do, người, thời điểm hủy; số lần sửa). Màn hình **chỉ xem**; sửa / hủy / biên lai vẫn ở màn hình Lịch sử thanh toán của Sprint 2.
+- `overview` và `paymentHistory` gọi nhiều lần `PaymentService` nên các lần đọc là các giao dịch riêng, không cùng một ảnh chụp dữ liệu: nếu có người hủy thanh toán đúng giữa hai lần đọc, số trên một lần hiển thị có thể lệch một nhịp (đủ ở quy mô một hộ, mở lại hộp thoại / bấm Tải lại là khớp).
+
+### 2.3 Sửa trong vùng S1 / S2 (gộp vào bảng chung)
+
+| File | Thay đổi | Ghi chú |
+|---|---|---|
+| `Frontend/.../ui/HouseholdSearchPanel.java` | Không có dòng S1/S2; **tách vùng `[S3-T01]` của khối 1 hai chỗ** (sau nút "Chi tiết" và sau hàm `showDetail`) để chèn vùng `[S3-T06]` | Không sửa hay xóa dòng nào của khối 1, chỉ thêm |
+| `Backend/.../app/AppContext.java` | Thêm hai vùng `[S3-T05]` (trường `householdFees`; dòng lắp ráp) và dòng `import` | Không sửa dòng S1/S2 nào |
+
+### 2.4 Chưa làm được / giới hạn
+
+- Ba màn hình Swing (`HouseholdFeeOverviewPanel`, `HouseholdPaymentHistoryPanel`, `HouseholdFeeOverviewDialog`) chỉ biên dịch, **chưa được mở lên bấm thử bằng tay** (không có người thật trong lần làm này). Test chạy ở tầng service trên H2.
+- Chưa có nút mở từ hộp thoại "Chi tiết hộ" (`HouseholdDetailDialog`, mã Sprint 1, giữ nguyên); chỉ mở từ Tìm kiếm hộ. Nếu PO muốn mở từ cả chi tiết hộ: thêm một nút gọi `new HouseholdFeeOverviewDialog(...)` (cùng gói `ui`).
+- Chưa lọc lịch sử theo khoản thu / kỳ / khoảng ngày (là US-30, ngoài khối này).
+- Chưa chạy trên MySQL 8 thật; khối này không thêm câu SQL nào (chỉ dùng lại các truy vấn đã có của Sprint 2).
+<!-- <<< [S3-T05][S3-T06][S3-T07][S3-T08] kết thúc -->
 
 
 

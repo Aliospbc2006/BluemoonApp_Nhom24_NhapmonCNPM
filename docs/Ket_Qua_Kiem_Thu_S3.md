@@ -42,6 +42,43 @@ Giới hạn của biên bản:
 Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js` trong `sprint3_code`, sau khối 1): **0 vi phạm khớp cặp / lồng vùng**; các task chưa có vùng là task của khối sau (chưa làm), không phải lỗi.
 <!-- <<< [S3-T04] kết thúc -->
 
+<!-- >>> [S3-T08] bắt đầu: bản ghi kiểm thử của khối 2 (US-29 xem khoản thu và lịch sử thanh toán của một hộ) -->
+## Khối 2 – Khoản thu và lịch sử thanh toán của một hộ (S3-T05 đến S3-T08)
+
+| Mục | Giá trị |
+|---|---|
+| Môi trường | **H2 chế độ MySQL (bộ nhớ), KHÔNG phải MySQL thật**; khối này không thêm câu SQL mới (dùng lại truy vấn của Sprint 2) |
+| Tổng số test sau khi thêm khối 2 | **271** (260 sau khối 1, cộng 11 của khối 2), 0 lỗi, 0 thất bại, 0 bỏ qua; `BUILD SUCCESS` (lệnh `./mvnw -o -B test` trong `sprint3_code`) |
+| Phạm vi | Tầng service trên bộ dữ liệu trình diễn (`90_` + `91_`), thủ quỹ đã đăng nhập (`PaymentTestData`). Ba màn hình Swing của T06, T07 **chỉ biên dịch, chưa chạy thử bằng tay**. Không thay thế nghiệm thu PO |
+
+| Task | Lớp test | Số test | AC được phủ |
+|---|---|:-:|---|
+| S3-T08 (kiểm thử logic của T05; hiển thị T06, T07 chưa test tự động) | `HouseholdFeeOverviewTest` | 11 | AC-US29-01 (4), AC-US29-02 (3), AC-US29-03 (3), quyền và lỗi (1) |
+
+Chi tiết từng test:
+
+| AC | Test | Kiểm tra |
+|---|---|---|
+| AC-US29-01 | `ac_us29_01_each_fee_shows_due_paid_remaining_and_status` | Phí dịch vụ 11/2026 của 5 hộ: A-101 362.500 / 362.500 / 0 Đã đóng; A-102 325.000 / 100.000 / 225.000 Đóng một phần; B-201 450.000 / 300.000 / 150.000 (2 thanh toán); B-202 và C-301 Chưa đóng; tiền qua `Money.format` |
+| AC-US29-01 | `ac_us29_01_each_fee_period_is_a_line_with_totals_and_voluntary_line` | Mỗi khoản thu và kỳ một dòng (Phí dịch vụ, Phí quản lý đóng một phần 630.000 / 100.000 / 530.000, Quỹ từ thiện); tổng chỉ cộng khoản bắt buộc; dòng tự nguyện không có phải đóng / còn lại, nhãn "Tự nguyện (không bắt buộc)"; đóng góp tự nguyện không trừ vào nợ |
+| AC-US29-01 | `ac_us29_01_overview_matches_outstanding_of_payment_service_and_search` | Tổng còn lại của tổng quan = `PaymentService.totalOutstanding` = cột "Tổng còn nợ" của Tìm kiếm cho cả 5 hộ; phải đóng trừ đã nộp = còn lại |
+| AC-US29-01 | `ac_us29_01_household_without_receivables_and_without_fees` | Hộ mới chưa có khoản phải thu chỉ có dòng tự nguyện, tổng 0; hệ thống chưa có khoản thu: danh sách rỗng và thông báo "Hộ A-1 chưa có khoản thu nào." |
+| AC-US29-02 | `ac_us29_02_history_shows_date_amount_and_collector_newest_first` | B-201: ngày 02/11 rồi 01/11/2026, số tiền 100.000 / 200.000, người thu `demo`; thanh toán mới ghi có người thu là tài khoản thủ quỹ, ngày, hình thức, khoản thu, kỳ |
+| AC-US29-02 | `ac_us29_02_history_is_only_of_that_household_and_empty_when_none` | Chỉ thanh toán của hộ đó (A-101: phí dịch vụ và đóng góp tự nguyện); hộ chưa có thanh toán: rỗng và thông báo |
+| AC-US29-02 | `ac_us29_02_edited_payment_shows_edit_count` | Thanh toán đã sửa ghi "Đã sửa 1 lần"; số đã nộp theo số tiền sau khi sửa |
+| AC-US29-03 | `ac_us29_03_cancelled_payment_is_not_counted_as_paid_in_overview` | Hủy thanh toán đủ của A-101: Đã đóng quay về Chưa đóng, đã nộp 0, còn lại 362.500, ghi chú "1 thanh toán đã hủy (362.500 đ), không tính là đã đóng"; hộ khác không đổi |
+| AC-US29-03 | `ac_us29_03_cancelled_payment_is_marked_in_history_and_excluded_from_paid` | Hủy một trong hai thanh toán của B-201: vẫn Đóng một phần, đã nộp 200.000; thanh toán đã hủy vẫn có trong lịch sử, "Đã hủy", ghi chú nêu lý do và người hủy |
+| AC-US29-03 | `ac_us29_03_cancelled_voluntary_contribution_is_not_counted` | Đóng góp tự nguyện đã hủy không vào tổng; khi đợt đã ngừng áp dụng dòng vẫn còn kèm ghi chú |
+| Quyền | `access_requires_login_and_existing_household` | Chưa đăng nhập bị từ chối; hộ không tồn tại: "Không tìm thấy hộ gia đình."; Quản trị cũng xem được |
+
+Giới hạn của biên bản:
+- Test chạy trên H2; chưa có lần chạy nào trên MySQL 8 (khối này không thêm SQL mới).
+- **Ba màn hình Swing (T06, T07) không có test tự động và chưa được mở bấm thử**: cột, nhãn, màu trạng thái, thông báo và việc mở từ nút "Khoản thu và thanh toán" cần người thật kiểm tra (đối chiếu AC-US29-01..03 trên giao diện).
+- Chưa kiểm thử vai trò "có `HOUSEHOLD_VIEW` mà thiếu `FEE_VIEW`" (hiện không có vai trò như vậy).
+- Dữ liệu lớn / hiệu năng thuộc S3-T31.
+
+Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 2): **0 vi phạm khớp cặp / lồng vùng**; các task chưa có vùng (T09 trở đi) là việc của khối sau.
+<!-- <<< [S3-T08] kết thúc -->
 
 
 
