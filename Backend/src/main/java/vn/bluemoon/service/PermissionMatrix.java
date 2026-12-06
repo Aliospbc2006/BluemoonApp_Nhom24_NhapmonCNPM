@@ -31,6 +31,11 @@ public final class PermissionMatrix {
     }
     // <<< [S1-T45] kết thúc
 
+    // >>> [S3-T12] bắt đầu: Thủ quỹ được xem thống kê thu phí (Quản trị đã có mọi quyền); ĐỀ XUẤT, chờ PO
+    static {
+        MATRIX.get(Role.TREASURER).add(Permission.REPORT_VIEW);
+    }
+    // <<< [S3-T12] kết thúc
 
     // >>> [S1-T47] bắt đầu: allows / permissionsOf: tra ma trận cho kiểm tra quyền
     public static boolean allows(Role role, Permission permission) {

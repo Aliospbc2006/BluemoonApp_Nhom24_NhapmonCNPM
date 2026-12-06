@@ -24,8 +24,10 @@ class PermissionTest {
 
     // >>> [S1-T45][S1-T49] bắt đầu: ma trận vai trò - chức năng: kiểm tra từng ô
     private static final Set<Permission> TREASURER_ALLOWED = EnumSet.of(
-            Permission.HOUSEHOLD_VIEW, Permission.RESIDENT_VIEW, Permission.FEE_VIEW, Permission.PAYMENT_RECORD);
     // <<< [S1-T45][S1-T49] kết thúc
+    // >>> [S3-T12] bắt đầu: Thủ quỹ có thêm quyền xem thống kê thu phí (REPORT_VIEW) nên tập quyền mong đợi của Thủ quỹ thêm một phần tử
+            Permission.HOUSEHOLD_VIEW, Permission.RESIDENT_VIEW, Permission.FEE_VIEW, Permission.PAYMENT_RECORD, Permission.REPORT_VIEW);
+    // <<< [S3-T12] kết thúc
     // >>> [S1-T45][S1-T49] bắt đầu: (tiếp) ma trận vai trò - chức năng: kiểm tra từng ô
 
     @Test

@@ -22,6 +22,7 @@ import vn.bluemoon.service.AccountService;
 import vn.bluemoon.service.AdminSeeder;
 import vn.bluemoon.service.AuthService;
 import vn.bluemoon.service.FeeService;
+import vn.bluemoon.service.FeeStatisticsService;
 import vn.bluemoon.service.FeeUsageGate;
 import vn.bluemoon.service.HouseholdFeeOverviewService;
 import vn.bluemoon.service.HouseholdSearchService;
@@ -73,6 +74,9 @@ public final class AppContext {
     // >>> [S3-T09] bắt đầu: dịch vụ danh sách hộ chưa đóng (US-31)
     public final UnpaidHouseholdService unpaidHouseholds;  // [S3-T09] hộ còn số tiền > 0 của một khoản thu bắt buộc và kỳ (loại khoản tự nguyện)
     // <<< [S3-T09] kết thúc
+    // >>> [S3-T12] bắt đầu: dịch vụ thống kê thu phí (US-32)
+    public final FeeStatisticsService feeStatistics;  // [S3-T12] tổng phải thu / đã thu / còn lại theo khoản thu và theo tháng (cần quyền REPORT_VIEW)
+    // <<< [S3-T12] kết thúc
     // >>> [S1-T02] bắt đầu: các thành phần riêng và hàm tạo của AppContext
 
     private final AccountDao accountDao = new AccountDao();
@@ -124,6 +128,9 @@ public final class AppContext {
         // >>> [S3-T09] bắt đầu: lắp ráp dịch vụ hộ chưa đóng (dùng lại FeeService và PaymentService ở trên, không có DAO mới)
         this.unpaidHouseholds = new UnpaidHouseholdService(this.fees, this.payments, session);
         // <<< [S3-T09] kết thúc
+        // >>> [S3-T12] bắt đầu: lắp ráp dịch vụ thống kê thu phí (dùng PaymentDao để đọc số dư mọi khoản phải thu bằng một truy vấn)
+        this.feeStatistics = new FeeStatisticsService(database, new PaymentDao(), this.fees, session);
+        // <<< [S3-T12] kết thúc
         // >>> [S1-T02] bắt đầu: đóng hàm tạo AppContext
     }
     // <<< [S1-T02] kết thúc
