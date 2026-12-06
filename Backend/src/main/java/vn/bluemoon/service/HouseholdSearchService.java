@@ -1,13 +1,16 @@
 package vn.bluemoon.service;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import vn.bluemoon.dao.HouseholdDao;
+import vn.bluemoon.dao.HouseholdSearchDao;
 import vn.bluemoon.db.Database;
 import vn.bluemoon.model.Household;
 
@@ -51,6 +54,10 @@ public final class HouseholdSearchService {
             rows.add(new HouseholdSearchRow(household));
         }
         // <<< [S3-T01] kết thúc
+        // >>> [S3-T03] bắt đầu: gắn tổng số tiền còn nợ vào từng dòng (cần thêm quyền xem khoản thu)
+        context.require(Permission.FEE_VIEW);
+        rows = attachOutstanding(c, rows);
+        // <<< [S3-T03] kết thúc
         // >>> [S3-T01] bắt đầu: trả về các dòng kết quả và so sánh số căn hộ tự nhiên
         return rows;
     }
@@ -140,4 +147,17 @@ public final class HouseholdSearchService {
     }
     // <<< [S3-T02] kết thúc
 
+    // >>> [S3-T03] bắt đầu: tổng số tiền còn nợ của từng hộ bằng một truy vấn tổng hợp
+    private final HouseholdSearchDao debts = new HouseholdSearchDao();
+
+    private List<HouseholdSearchRow> attachOutstanding(Connection c, List<HouseholdSearchRow> rows) throws SQLException {
+        Map<Long, BigDecimal> totals = debts.totalOutstandingByHousehold(c);
+        BigDecimal none = BigDecimal.ZERO.setScale(2);
+        List<HouseholdSearchRow> result = new ArrayList<>(rows.size());
+        for (HouseholdSearchRow row : rows) {
+            result.add(row.withTotalOutstanding(totals.getOrDefault(row.id(), none)));
+        }
+        return result;
+    }
+    // <<< [S3-T03] kết thúc
 }

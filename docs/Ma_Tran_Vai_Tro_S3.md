@@ -1,0 +1,31 @@
+# Ma trận vai trò – chức năng Sprint 3 – BẢN NHÁP, CHỜ PO XÁC NHẬN
+
+> Đề xuất do người viết mã soạn. **Chưa được Product Owner (Thanh Tuấn) xác nhận.** File này bổ sung cho `Ma_Tran_Vai_Tro_S1.md` và `Ma_Tran_Vai_Tro_S2.md`
+> (không sửa hai file đó). Các khối việc sau của Sprint 3 **nối thêm bảng của mình vào cuối file**, mỗi khối một phần có vùng đánh dấu riêng.
+
+<!-- >>> [S3-T01][S3-T03] bắt đầu: ma trận quyền cho màn hình Tìm kiếm hộ (khối 1) -->
+## Khối 1 – Tìm hộ gia đình (US-27)
+
+**Không thêm quyền mới**: dùng lại `HOUSEHOLD_VIEW` và `FEE_VIEW` đã có trong `Permission` / `PermissionMatrix` (vùng `[S1-T45]`, `[S1-T47]`, không sửa).
+
+| Chức năng | Quyền kiểm tra ở tầng service (`HouseholdSearchService`) | Quản trị hệ thống | Thủ quỹ |
+|---|---|:-:|:-:|
+| Xem tất cả hộ theo thứ tự số căn hộ (`listAll`) | `HOUSEHOLD_VIEW` và `FEE_VIEW` (có tổng số tiền còn nợ) | ✔ | ✔ |
+| Tìm hộ theo số căn hộ / tên chủ hộ (`search`) | `HOUSEHOLD_VIEW` và `FEE_VIEW` | ✔ | ✔ |
+| Mở màn hình Tìm kiếm trên menu | `HOUSEHOLD_VIEW` (giao diện chỉ ẩn / hiện menu) | ✔ | ✔ |
+
+Ghi chú thực thi:
+
+- Quyền được kiểm tra **ở tầng service** (`SessionContext.require`); giao diện (`MainFrame`) chỉ ẩn menu Tìm kiếm với người không có `HOUSEHOLD_VIEW`.
+  Chưa đăng nhập thì ném `AuthenticationRequiredException` (có test `HouseholdSearchTest.search_requires_login_and_household_view`).
+- `FEE_VIEW` cần thêm vì mỗi dòng kết quả có số tiền còn nợ (dữ liệu khoản thu). Hiện cả hai vai trò có cả hai quyền nên chưa thể tạo vai trò "có `HOUSEHOLD_VIEW` mà thiếu `FEE_VIEW`" để thử trong test; nhánh này được bảo vệ bằng mã nhưng chưa có test riêng. Nếu PO tách vai trò, cần thêm test (xem `Luu_Y_Cho_PO_S3.md` mục 1.5).
+- Đây là **đề xuất**: người dùng nghiệp vụ trong US-27 là "thủ quỹ"; Quản trị hệ thống cũng được tìm hộ (OQ-04 chưa chốt).
+<!-- <<< [S3-T01][S3-T03] kết thúc -->
+
+
+
+
+
+
+
+
