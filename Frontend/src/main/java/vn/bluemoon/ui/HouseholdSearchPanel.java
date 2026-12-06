@@ -23,6 +23,7 @@ import vn.bluemoon.model.Household;
 import vn.bluemoon.service.HouseholdSearchRow;
 import vn.bluemoon.service.HouseholdSearchService;
 import vn.bluemoon.service.Money;
+import vn.bluemoon.service.Permission;
 
 /**
  * [S3-T01] Màn hình Tìm kiếm hộ gia đình (US-27): mở ra là thấy tất cả hộ theo thứ tự số căn hộ (AC-US27-04).
@@ -89,6 +90,11 @@ final class HouseholdSearchPanel extends JPanel implements Reloadable {
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
         bottom.add(button("Chi tiết", this::showDetail));
         // <<< [S3-T01] kết thúc
+        // >>> [S3-T06] bắt đầu: nút mở khoản thu và lịch sử thanh toán của hộ đang chọn (US-29)
+        if (context.session.requireLogin().can(Permission.FEE_VIEW)) {  // Rà soát S3-T38: HouseholdFeeOverviewService cần cả HOUSEHOLD_VIEW và FEE_VIEW
+            bottom.add(button("Khoản thu và thanh toán", this::showFees));
+        }
+        // <<< [S3-T06] kết thúc
         // >>> [S3-T01] bắt đầu: nút Tải lại và dòng thông báo
         bottom.add(button("Tải lại", this::reload));
         bottom.add(message);
@@ -142,6 +148,17 @@ final class HouseholdSearchPanel extends JPanel implements Reloadable {
     }
     // <<< [S3-T01] kết thúc
 
+    // >>> [S3-T06] bắt đầu: mở hộp thoại khoản thu (thẻ Khoản thu, thẻ Lịch sử thanh toán) của hộ đang chọn; tải lại để cột Tổng còn nợ luôn mới
+    private void showFees() {
+        int index = table.getSelectedRow();
+        if (index < 0) {
+            Ui.showInfo(this, "Vui lòng chọn một hộ trong danh sách.");
+            return;
+        }
+        new HouseholdFeeOverviewDialog(SwingUtilities.getWindowAncestor(this), context, rows.get(index).id()).setVisible(true);
+        reload();
+    }
+    // <<< [S3-T06] kết thúc
 
     // >>> [S3-T02] bắt đầu: tìm theo từ khóa; từ khóa rỗng thì quay về xem tất cả hộ; không có kết quả thì hiện thông báo
     private void runSearch() {
