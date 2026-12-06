@@ -1,0 +1,69 @@
+# Ghi chú mã Sprint 3
+
+> File chung của mọi khối việc Sprint 3. **Mỗi khối nối thêm phần của mình, không xóa phần của khối trước.** Mỗi khối có: bảng task → file, API công khai khối sau cần dùng,
+> các mục "Sửa trong vùng S1/S2" và điều chưa làm được.
+>
+> Môi trường kiểm thử: **H2 chế độ MySQL (`TestApp`), chưa chạy trên MySQL 8 thật** (máy không có MySQL). SQL đã viết theo cú pháp chung của hai bên nhưng chưa được kiểm chứng trên MySQL.
+>
+> Quy ước đánh dấu: `[S3-Txx]`, không lồng vùng. Khi phải thêm mã vào giữa một vùng S1/S2 (hoặc giữa vùng S3 của task trước), **tách** vùng cũ bằng cặp `<<<` / `>>>` rồi đặt vùng mới ở giữa. Nền tảng Sprint 2 xem `Ghi_Chu_Ma_S2.md`.
+
+<!-- >>> [S3-T01][S3-T02][S3-T03][S3-T04] bắt đầu: phần ghi chú mã của khối 1 (US-27 tìm hộ gia đình) -->
+## 1. Khối 1 – Tìm hộ gia đình (S3-T01 đến S3-T04): task → file
+
+| Task | Việc | File tạo / sửa |
+|---|---|---|
+| S3-T01 | Danh sách tất cả hộ theo thứ tự số căn hộ tự nhiên + màn hình Tìm kiếm | `Backend/.../service/HouseholdSearchService.java` (`listAll`, so sánh tự nhiên), `HouseholdSearchRow.java`; `Backend/.../app/AppContext.java` (trường `householdSearch` và lắp ráp, hai vùng riêng); `Frontend/.../ui/HouseholdSearchPanel.java`; `Frontend/.../ui/MainFrame.java` (thay chỗ giữ chỗ "Tìm kiếm", xem mục 1.3) |
+| S3-T02 | Tìm theo số căn hộ và tên chủ hộ, không phân biệt hoa thường và dấu; thông báo không tìm thấy | `HouseholdSearchService.search`, `noResultMessage`; `Backend/.../service/SearchText.java` (chuẩn hóa chữ, dùng chung); `HouseholdSearchPanel.java` (ô tìm, nút Tìm, xử lý bấm Tìm; vùng `[S3-T02]`) |
+| S3-T03 | Cột tổng số tiền còn nợ trong từng dòng | `Backend/.../dao/HouseholdSearchDao.java` (một truy vấn tổng hợp); `HouseholdSearchService` (`attachOutstanding`, vùng `[S3-T03]` chèn trong `rows`); `HouseholdSearchRow` (`totalOutstanding`); `HouseholdSearchPanel` (cột "Tổng còn nợ", dùng `Money.format`) |
+| S3-T04 | Test AC-US27-01..04 và tài liệu S3 khởi đầu | `Backend/src/test/.../service/HouseholdSearchTest.java` (12 test); `docs/Ghi_Chu_Ma_S3.md`, `Ket_Qua_Kiem_Thu_S3.md`, `Luu_Y_Cho_PO_S3.md`, `Ma_Tran_Vai_Tro_S3.md` |
+
+### 1.1 API công khai (khối sau cần dùng)
+
+| API | Ý nghĩa |
+|---|---|
+| `AppContext.householdSearch` (`HouseholdSearchService`) | Dịch vụ tìm hộ. Mọi hàm kiểm tra quyền ở tầng service (`HOUSEHOLD_VIEW`; thêm `FEE_VIEW` vì có số nợ). |
+| `listAll()` → `List<HouseholdSearchRow>` | Tất cả hộ theo thứ tự số căn hộ **tự nhiên** (`2A` trước `10A`, `A-9` trước `A-10`, không phân biệt hoa thường; bằng nhau thì theo mã hộ). Rỗng nếu chưa có hộ. |
+| `search(String query)` → `List<HouseholdSearchRow>` | Hộ có số căn hộ **hoặc** tên chủ hộ CHỨA từ khóa; không phân biệt hoa thường và dấu (kể cả `đ`); số căn hộ còn khớp khi bỏ gạch và khoảng trắng (`a101` khớp `A-101`). Từ khóa rỗng hoặc null = `listAll()`. `%` và `_` là chữ thường. Cùng thứ tự với `listAll()`. |
+| `HouseholdSearchService.noResultMessage(String query)` | Thông báo khi không có hộ nào phù hợp (AC-US27-03), nêu từ khóa. |
+| `HouseholdSearchRow` | `household()`, `id()`, `apartmentNumber()`, `ownerName()`, `totalOutstanding()` (không bao giờ null trong kết quả của service; 0 nếu không nợ). Chỉ service tạo được dòng. |
+| `SearchText.fold(String)`, `SearchText.compact(String)` | Chuẩn hóa chữ để so khớp (bỏ dấu, `đ`→`d`, hạ chữ thường, gộp khoảng trắng; `compact` giữ chữ và số). **Tìm nhân khẩu (S3-T19) nên gọi lại hàm này** để mọi nơi tìm kiếm cùng một quy tắc. |
+| `HouseholdSearchDao.totalOutstandingByHousehold(Connection)` → `Map<mã hộ, tổng nợ>` | Một câu SQL tổng hợp cho mọi hộ; hộ không nợ không có trong map. Khối thống kê / hộ chưa đóng (S3-T09, T12) có thể tham khảo cách viết, nhưng nợ theo khoản thu vẫn nên gọi `PaymentService.outstandingDues` / `PaymentDao.outstanding`. |
+
+### 1.2 Quy tắc nợ trong cột "Tổng còn nợ" (cùng quy tắc với `PaymentService`)
+
+Tổng, trên các khoản phải thu của khoản thu **bắt buộc**, của `max(phải đóng − tổng thanh toán còn hiệu lực, 0)`; thanh toán đã hủy không tính; khoản tự nguyện không bao giờ là nợ;
+khoản phải thu của khoản thu đã ngừng áp dụng **vẫn tính** (giống `PaymentService.outstandingDues`, xem `Luu_Y_Cho_PO_S2.md` C6). Test `ac_us27_01_outstanding_equals_payment_service_for_every_household`
+đối chiếu với `PaymentService.totalOutstanding` cho từng hộ. Truy vấn tổng hợp chạy MỘT lần cho mỗi lần tải danh sách (không truy vấn riêng từng hộ).
+
+### 1.3 Sửa trong vùng S1 / S2 (gộp vào bảng chung)
+
+| File | Thay đổi | Ghi chú |
+|---|---|---|
+| `Frontend/.../ui/MainFrame.java` | Bỏ 4 dòng chỗ giữ chỗ "Tìm kiếm" (dòng mở vùng `[S1-T48]`, `if`, `addScreen` với `PlaceholderPanel`, dấu `}`) | Thay bằng vùng `[S3-T01]` (màn hình `HouseholdSearchPanel`, cùng khóa `"search"`, cùng quyền `HOUSEHOLD_VIEW`, có `Reloadable`); vùng `[S1-T48]` mở lại ngay dưới cho màn hình Thống kê (vẫn là chỗ giữ chỗ cho S3-T13) |
+| `Backend/.../app/AppContext.java` | Thêm hai vùng `[S3-T01]` (trường `householdSearch`; dòng lắp ráp) | Không sửa dòng S1/S2 nào; các service Sprint 3 sau thêm vùng của mình ngay dưới hai vùng này |
+
+Màn hình Hộ gia đình (Sprint 1, `HouseholdPanel`) giữ nguyên, kể cả cách sắp thứ tự theo chữ (`HouseholdService.search`); thứ tự tự nhiên chỉ áp dụng cho màn hình Tìm kiếm mới.
+
+### 1.4 Chưa làm được / giới hạn
+
+- Giao diện `HouseholdSearchPanel` chỉ biên dịch, **chưa được mở lên bấm thử bằng tay** (không có người thật trong lần làm này). Test chạy ở tầng service trên H2.
+- Chưa chạy `HouseholdSearchDao` trên MySQL 8 thật (câu SQL chỉ dùng `CASE`, `COALESCE`, bảng dẫn xuất và `LEFT JOIN`, cú pháp chung của hai hệ).
+- Lọc theo từ khóa làm trong Java sau khi đọc toàn bộ hộ (để không phân biệt dấu, việc `LIKE` của MySQL/H2 không làm được đồng nhất); với khoảng 500 hộ là vừa phải, đo thời gian ở S3-T31.
+- Màn hình chưa có nút mở "tổng quan khoản thu của hộ" (S3-T06) và chưa tìm nhân khẩu (S3-T19, S3-T20).
+<!-- <<< [S3-T01][S3-T02][S3-T03][S3-T04] kết thúc -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
