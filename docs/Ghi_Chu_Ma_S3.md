@@ -96,6 +96,43 @@ Chỗ nối cho khối sau: khối US-30 / US-31 có thể dùng lại `Househol
 - Chưa chạy trên MySQL 8 thật; khối này không thêm câu SQL nào (chỉ dùng lại các truy vấn đã có của Sprint 2).
 <!-- <<< [S3-T05][S3-T06][S3-T07][S3-T08] kết thúc -->
 
+<!-- >>> [S3-T09][S3-T10][S3-T11] bắt đầu: phần ghi chú mã của khối 3a (US-31 danh sách hộ chưa đóng) -->
+## 3. Khối 3a – Hộ chưa đóng (S3-T09 đến S3-T11): task → file
+
+| Task | Việc | File tạo / sửa |
+|---|---|---|
+| S3-T09 | Truy vấn các hộ còn số tiền lớn hơn 0 của một khoản thu bắt buộc và kỳ, loại khoản tự nguyện | `Backend/.../service/UnpaidHouseholdService.java` (`list`, ba hàm thông báo), `UnpaidHouseholdRow.java`, `UnpaidHouseholdList.java`; `Backend/.../app/AppContext.java` (trường `unpaidHouseholds` và dòng lắp ráp, hai vùng `[S3-T09]` riêng). **Không thêm DAO / câu SQL mới**: gọi `PaymentService.outstandingDues` |
+| S3-T10 | Màn hình "Hộ chưa đóng" có bộ lọc khoản thu và kỳ | `Frontend/.../ui/UnpaidHouseholdPanel.java`; `Frontend/.../ui/MainFrame.java` (vùng `[S3-T10]` mới, menu "Hộ chưa đóng", đặt trước vùng `[S3-T01]`) |
+| S3-T11 | Test AC-US31-01..03 | `Backend/src/test/.../service/UnpaidHouseholdTest.java` (8 test); phần này của `Ket_Qua_Kiem_Thu_S3.md`, `Luu_Y_Cho_PO_S3.md`, `Ma_Tran_Vai_Tro_S3.md` |
+
+### 3.1 API công khai (khối sau cần dùng)
+
+| API | Ý nghĩa |
+|---|---|
+| `AppContext.unpaidHouseholds` (`UnpaidHouseholdService`) | Dịch vụ hộ chưa đóng. Kiểm tra `HOUSEHOLD_VIEW` **và** `FEE_VIEW` ở tầng service. |
+| `list(long feeId)` → `UnpaidHouseholdList` | Mỗi khoản thu đã gắn với MỘT kỳ (cùng tên khác kỳ là hai khoản thu khác nhau), nên "khoản thu và kỳ" là một `feeId`. `fee()`, `rows()` (theo số căn hộ tự nhiên như màn hình Tìm kiếm), `totalRemaining()`, `isEmpty()`, `emptyMessage()` (null nếu có hộ). Khoản thu tự nguyện luôn cho danh sách rỗng. Khoản thu không tồn tại: `NotFoundException("Không tìm thấy khoản thu.")`. |
+| `UnpaidHouseholdRow` | Bọc một `FeeBalance`: `householdId()`, `apartmentNumber()`, `ownerName()`, `amountDue()`, `paid()`, `remaining()` (luôn > 0), `status()` (Chưa đóng hoặc Đóng một phần). |
+| `UnpaidHouseholdService.voluntaryMessage(fee)`, `noReceivableMessage(fee)`, `allPaidMessage(fee)` | Ba thông báo khi danh sách rỗng: khoản tự nguyện (AC-US31-03), chưa sinh khoản phải thu, mọi hộ đã đóng đủ (AC-US31-02). |
+
+### 3.2 Cách tính (tái sử dụng, không viết lại quy tắc nợ)
+
+`list` gọi `PaymentService.outstandingDues(feeId)` (đọc `PaymentDao.outstanding`, chỉ khoản bắt buộc, chỉ thanh toán còn hiệu lực), rồi chỉ sắp xếp. Vì vậy thanh toán đã hủy không được tính là đã đóng,
+thanh toán đã sửa tính theo số tiền hiện hành, và số liệu trùng với màn hình Thanh toán, cột "Tổng còn nợ" của Tìm kiếm hộ và Thống kê (`FeeStatisticsService`, mục 4). Khi danh sách rỗng, một truy vấn
+`PaymentService.balancesOfFee` phân biệt "chưa sinh khoản phải thu" với "mọi hộ đã đóng đủ".
+
+### 3.3 Sửa trong vùng S1 / S2 (gộp vào bảng chung)
+
+| File | Thay đổi | Ghi chú |
+|---|---|---|
+| `Frontend/.../ui/MainFrame.java` | Thêm vùng `[S3-T10]` (menu "Hộ chưa đóng") ngay trên vùng `[S3-T01]` | Không sửa dòng S1/S2 nào |
+| `Backend/.../app/AppContext.java` | Thêm hai vùng `[S3-T09]` (trường `unpaidHouseholds`; dòng lắp ráp) và dòng `import` | Không sửa dòng S1/S2 nào |
+
+### 3.4 Chưa làm được / giới hạn
+
+- `UnpaidHouseholdPanel` chỉ biên dịch, **chưa được mở lên bấm thử bằng tay** (không có người thật trong lần làm này). Test chạy ở tầng service trên H2.
+- Hộ chưa có khoản phải thu cho khoản thu đó (chưa bấm "Sinh khoản phải thu") không có trong danh sách (xem `Luu_Y_Cho_PO_S3.md` mục 3.3).
+- Chưa có nút "Nhắc / xuất danh sách" (ngoài phạm vi US-31); chưa chạy trên MySQL 8 thật (khối này không thêm SQL).
+<!-- <<< [S3-T09][S3-T10][S3-T11] kết thúc -->
 
 
 
