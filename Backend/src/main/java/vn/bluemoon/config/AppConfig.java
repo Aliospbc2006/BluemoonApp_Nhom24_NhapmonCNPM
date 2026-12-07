@@ -95,6 +95,16 @@ public final class AppConfig {
     }
     // <<< [S1-T07][S1-T12][S1-T16] kết thúc
 
+    // >>> [S3-T22] bắt đầu: thư mục sao lưu cấu hình (backup.dir), cũng là thư mục gợi ý của hộp chọn thư mục khi sao lưu bằng tay
+    /** Thư mục sao lưu mặc định, tính từ thư mục chạy ứng dụng. */
+    public static final String DEFAULT_BACKUP_DIR = "backups";
+
+    /** Thư mục chứa các tệp sao lưu tự động (và là thư mục gợi ý khi sao lưu bằng tay). */
+    public Path backupDir() {
+        String value = props.getProperty("backup.dir", DEFAULT_BACKUP_DIR).trim();
+        return Path.of(value.isEmpty() ? DEFAULT_BACKUP_DIR : value);
+    }
+    // <<< [S3-T22] kết thúc
 
 
     // >>> [S1-T03] bắt đầu: đọc giá trị số nguyên từ cấu hình

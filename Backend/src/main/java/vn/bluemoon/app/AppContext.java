@@ -21,6 +21,7 @@ import vn.bluemoon.db.SchemaLoader;
 import vn.bluemoon.service.AccountService;
 import vn.bluemoon.service.AdminSeeder;
 import vn.bluemoon.service.AuthService;
+import vn.bluemoon.service.BackupService;
 import vn.bluemoon.service.ContributionStatisticsService;
 import vn.bluemoon.service.FeeService;
 import vn.bluemoon.service.FeeStatisticsService;
@@ -85,6 +86,9 @@ public final class AppContext {
     // >>> [S3-T19] bắt đầu: dịch vụ tìm nhân khẩu (US-28)
     public final ResidentSearchService residentSearch;  // [S3-T19] tìm nhân khẩu theo họ tên / thông tin cơ bản kèm hộ gia đình (cần quyền RESIDENT_VIEW)
     // <<< [S3-T19] kết thúc
+    // >>> [S3-T22] bắt đầu: dịch vụ sao lưu và khôi phục dữ liệu (US-38)
+    public final BackupService backups;  // [S3-T22][S3-T23] sao lưu một thao tác, xem trước và khôi phục tệp sao lưu (cần quyền BACKUP_RESTORE)
+    // <<< [S3-T22] kết thúc
     // >>> [S1-T02] bắt đầu: các thành phần riêng và hàm tạo của AppContext
 
     private final AccountDao accountDao = new AccountDao();
@@ -145,6 +149,9 @@ public final class AppContext {
         // >>> [S3-T19] bắt đầu: lắp ráp dịch vụ tìm nhân khẩu (dùng lại các DAO nhân khẩu, hộ, biến động, tạm trú ở trên)
         this.residentSearch = new ResidentSearchService(database, residentDao, householdDao, movementDao, periodDao, session, clock);
         // <<< [S3-T19] kết thúc
+        // >>> [S3-T22] bắt đầu: lắp ráp dịch vụ sao lưu (đọc / ghi trực tiếp qua Database, không có DAO riêng)
+        this.backups = new BackupService(database, session, clock);
+        // <<< [S3-T22] kết thúc
         // >>> [S1-T02] bắt đầu: đóng hàm tạo AppContext
     }
     // <<< [S1-T02] kết thúc

@@ -147,6 +147,13 @@ final class MainFrame extends JFrame {
             menu.add(accounts);
         }
         // <<< [S1-T46] kết thúc
+        // >>> [S3-T22] bắt đầu: mục Sao lưu dữ liệu... (US-38): chỉ hiện với quyền BACKUP_RESTORE (Quản trị); việc chặn thật nằm ở BackupService
+        if (session.can(Permission.BACKUP_RESTORE)) {
+            JMenuItem backup = new JMenuItem("Sao lưu dữ liệu...");
+            backup.addActionListener(e -> BackupActions.backup(this, context));
+            menu.add(backup);
+        }
+        // <<< [S3-T22] kết thúc
         // >>> [S1-T04] bắt đầu: đăng xuất, thoát và chuyển màn hình
         menu.addSeparator();
         JMenuItem logout = new JMenuItem("Đăng xuất");
