@@ -32,3 +32,11 @@ auth.min-password-length=8
 auth.pbkdf2-iterations=310000
 # <<< [S1-T07] kết thúc
 
+# >>> [S3-T24] bắt đầu: sao lưu tự động theo lịch
+# --- [S3-T24] Sao lưu dữ liệu tự động (US-38). Giá trị mặc định là ĐỀ XUẤT, chưa chốt, chờ PO xác nhận ---
+# backup.schedule: off = chỉ sao lưu bằng tay (menu Hệ thống > Sao lưu dữ liệu...); daily = mỗi ngày tự sao lưu một bản khi ứng dụng đang chạy.
+backup.schedule=daily
+# backup.dir: thư mục chứa tệp sao lưu tự động (tính từ thư mục chạy ứng dụng nếu là đường dẫn tương đối).
+# Tệp sao lưu chứa mã băm mật khẩu và dữ liệu cá nhân: đặt ở nơi chỉ Quản trị truy cập được, không đưa lên Git.
+backup.dir=backups
+# <<< [S3-T24] kết thúc

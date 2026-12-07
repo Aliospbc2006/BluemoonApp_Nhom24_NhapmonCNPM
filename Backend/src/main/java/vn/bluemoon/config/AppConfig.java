@@ -106,6 +106,15 @@ public final class AppConfig {
     }
     // <<< [S3-T22] kết thúc
 
+    // >>> [S3-T24] bắt đầu: cấu hình sao lưu theo lịch (US-38): backup.schedule = off | daily và backup.dir; mặc định đặt trong hàm đọc (không sửa hàm tạo)
+    /** Giá trị mặc định đề xuất của {@code backup.schedule}: hằng ngày (CHƯA CHỐT, chờ PO; xem docs/Luu_Y_Cho_PO_S3.md). */
+    public static final String DEFAULT_BACKUP_SCHEDULE = "daily";
+
+    /** Lịch sao lưu tự động; sai giá trị thì {@link IllegalArgumentException} (ứng dụng báo lỗi cấu hình khi khởi động). */
+    public BackupSchedule backupSchedule() {
+        return BackupSchedule.parse(props.getProperty("backup.schedule", DEFAULT_BACKUP_SCHEDULE));
+    }
+    // <<< [S3-T24] kết thúc
 
     // >>> [S1-T03] bắt đầu: đọc giá trị số nguyên từ cấu hình
     private int intValue(String key) {

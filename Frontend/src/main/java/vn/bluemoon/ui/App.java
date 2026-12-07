@@ -56,12 +56,25 @@ public final class App {
             return;
         }
         // <<< [S1-T02][S1-T04] kết thúc
+        // >>> [S3-T24] bắt đầu: khởi chạy sao lưu theo lịch sau khi CSDL sẵn sàng
+        startScheduledBackup();
+        // <<< [S3-T24] kết thúc
         // >>> [S1-T02][S1-T04] bắt đầu: đăng ký chuyển về đăng nhập khi mất phiên và mở màn hình đăng nhập
         Ui.onSessionLost(App::showLogin);
         showLogin();
     }
     // <<< [S1-T02][S1-T04] kết thúc
 
+    // >>> [S3-T24] bắt đầu: sao lưu theo lịch (US-38): khởi chạy bộ lập lịch nền và dừng nhẹ nhàng khi tắt ứng dụng
+    /**
+     * Bộ lập lịch là luồng nền kiểu daemon (không giữ ứng dụng sống); khi ứng dụng tắt (menu Thoát, đóng cửa sổ hay Ctrl+C) móc tắt gọi {@code stop()} để
+     * lượt sao lưu đang chạy được hoàn tất. Lịch {@code off} (cấu hình {@code backup.schedule}) thì {@code start()} không làm gì.
+     */
+    private static void startScheduledBackup() {
+        context.backupScheduler.start();
+        Runtime.getRuntime().addShutdownHook(new Thread(context.backupScheduler::stop, "bluemoon-backup-stop"));
+    }
+    // <<< [S3-T24] kết thúc
 
 
     // >>> [S1-T09] bắt đầu: hiện màn hình đăng nhập
