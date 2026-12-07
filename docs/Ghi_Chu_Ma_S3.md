@@ -183,6 +183,59 @@ thanh toán đã sửa tính theo số tiền hiện hành, và số liệu trù
 - Chưa chạy trên MySQL 8 thật; khối này không thêm SQL (dùng lại hai truy vấn của Sprint 2).
 <!-- <<< [S3-T12][S3-T13][S3-T14][S3-T15] kết thúc -->
 
+<!-- >>> [S3-T16][S3-T17][S3-T18][S3-T19][S3-T20][S3-T21] bắt đầu: phần ghi chú mã của khối 4 (US-33 thống kê đợt đóng góp tự nguyện, US-28 tìm nhân khẩu) -->
+## 5. Khối 4 – Đợt đóng góp tự nguyện và tìm nhân khẩu (S3-T16 đến S3-T21): task → file
+
+| Task | Việc | File tạo / sửa |
+|---|---|---|
+| S3-T16 | Tổng số tiền và danh sách hộ đóng góp (hộ, số tiền, ngày) của từng đợt tự nguyện, không tính thanh toán đã hủy | `Backend/.../service/ContributionStatisticsService.java` (`periods`, `forFee`, hai hàm thông báo), `ContributionSummary.java`, `ContributionReport.java`, `ContributionRow.java`; `Backend/.../app/AppContext.java` (trường `contributions` và dòng lắp ráp, hai vùng `[S3-T16]` riêng). **Không thêm DAO / câu SQL mới**: dùng `PaymentDao.voluntaryContributions` và `PaymentDao.list` |
+| S3-T17 | Màn hình Thống kê đợt đóng góp (menu mới "Đóng góp tự nguyện", cùng quyền `REPORT_VIEW`) | `Frontend/.../ui/ContributionStatisticsPanel.java`; `Frontend/.../ui/MainFrame.java` (vùng `[S3-T17]` mới). **Không sửa `FeeStatisticsPanel`** (tránh xung đột với khối 3b) |
+| S3-T18 | Test AC-US33-01..02 | `Backend/src/test/.../service/ContributionStatisticsTest.java` (9 test) |
+| S3-T19 | `ResidentSearchService` tìm nhân khẩu theo họ tên và thông tin cơ bản, kèm hộ gia đình | `Backend/.../service/ResidentSearchService.java` (`search`, `noResultMessage`, `idNumberText`), `ResidentSearchRow.java`; `AppContext.java` (trường `residentSearch` và dòng lắp ráp, hai vùng `[S3-T19]` riêng); dùng lại `SearchText` và `HouseholdSearchService.naturalCompare` |
+| S3-T20 | Màn hình Tìm nhân khẩu (menu mới "Tìm nhân khẩu", quyền `RESIDENT_VIEW`) | `Frontend/.../ui/ResidentSearchPanel.java`; `MainFrame.java` (vùng `[S3-T20]` mới) |
+| S3-T21 | Test AC-US28-01..02 | `Backend/src/test/.../service/ResidentSearchTest.java` (9 test) |
+
+### 5.1 API công khai (khối sau cần dùng)
+
+| API | Ý nghĩa |
+|---|---|
+| `AppContext.contributions` (`ContributionStatisticsService`) | Mọi hàm kiểm tra `REPORT_VIEW` **và** `FEE_VIEW` ở tầng service. Chưa đăng nhập: `AuthenticationRequiredException`. |
+| `periods()` → `List<ContributionSummary>` | MỌI đợt tự nguyện (kể cả đã ngừng áp dụng và đợt chưa có đóng góp: số 0), hạn gần nhất trước (thứ tự của `FeeService.list`), bằng MỘT truy vấn tổng hợp. `fee()`, `total()`, `contributorCount()` (số hộ), `paymentCount()` (số lần), `isEmpty()`. |
+| `forFee(long feeId)` → `ContributionReport` | `fee()`, `total()`, `contributors()` (`List<ContributionRow>`, theo số căn hộ tự nhiên), `contributorCount()`, `isEmpty()`, `emptyMessage()` (null nếu có người đóng góp). Khoản thu không tồn tại: `NotFoundException("Không tìm thấy khoản thu.")`; khoản thu BẮT BUỘC: `ValidationException` (khóa `fee`). |
+| `ContributionRow` | Một HỘ (không phải một thanh toán): `householdId()`, `apartmentNumber()`, `ownerName()`, `total()` (tổng các lần còn hiệu lực), `paymentCount()`, `firstPaidOn()`, `lastPaidOn()`, `hasMultiplePayments()`. |
+| `ContributionStatisticsService.noContributionMessage(fee)`, `notVoluntaryMessage(fee)` | Thông báo đợt chưa có đóng góp; thông báo khi chọn nhầm khoản bắt buộc. |
+| `AppContext.residentSearch` (`ResidentSearchService`) | Kiểm tra `RESIDENT_VIEW` ở tầng service. |
+| `search(String query)` → `List<ResidentSearchRow>` | Nhân khẩu có HỌ TÊN chứa từ khóa, hoặc ngày sinh (dd/MM/yyyy) hay số căn hộ (kể cả khi bỏ gạch, `b202` khớp `B-202`) chứa từ khóa; không phân biệt hoa thường và dấu (kể cả `đ`). Từ khóa rỗng hoặc null = mọi nhân khẩu. `%` và `_` là chữ thường. Kể cả người đã rời đi. Kết quả theo họ tên (không dấu), cùng tên thì theo số căn hộ tự nhiên rồi mã nhân khẩu. **Không tìm theo số giấy tờ.** |
+| `ResidentSearchRow` (record) | `residentId()`, `fullName()`, `dateOfBirth()`, `gender()`, `relationToOwner()`, `status()` (cư trú hôm nay), `householdId()`, `apartmentNumber()`, `ownerName()`, `householdText()`, và **`idNumberText()`** (chữ HIỂN THỊ số giấy tờ). Dòng KHÔNG chứa số giấy tờ thật. |
+| `ResidentSearchService.noResultMessage(query)` | Thông báo "Không tìm thấy nhân khẩu nào phù hợp với ..." (AC-US28-02). |
+
+### 5.2 Điểm nối cho S3-T26 / S3-T27 (che số giấy tờ)
+
+Việc hiển thị số giấy tờ của màn hình tìm nhân khẩu gom về **MỘT hàm**: `ResidentSearchService.idNumberText(Resident)` (hàm `private`, vùng `[S3-T19]` riêng, ngay dưới hàm tạo). Hiện trả số đã lưu, rỗng nếu chưa có.
+S3-T26 / S3-T27 chỉ cần thay hàm này trong vùng của mình (bọc phiên bản mới trong vùng `[S3-T26]` / `[S3-T27]`, xóa bản cũ): có `context` (quyền `ID_VIEW_FULL`) sẵn trong service. Giao diện (`ResidentSearchPanel`, cột "Số giấy tờ") chỉ đọc `row.idNumberText()` nên **không phải sửa**.
+`ResidentSearchRow` cố ý không có trường số giấy tờ thật nên mọi đường hiển thị đều đi qua hàm trên. Test `ResidentSearchTest.empty_query_lists_everyone_and_id_number_is_not_searchable` chỉ kiểm tra đuôi số (`0001`) và chuỗi rỗng cho người không có số, nên vẫn đúng sau khi che; S3-T28 nên bổ sung test che / quyền riêng.
+Các danh sách nhân khẩu cũ (Sprint 1: `ResidentTablePanel`, `ResidentService.listAll`) **không hiển thị số giấy tờ trong bảng** (chỉ hộp thoại sửa nhân khẩu có số, dành cho người có `RESIDENT_EDIT`): S3-T26 cần quyết định có che trong hộp thoại sửa hay không.
+
+### 5.3 Cách tính
+
+- Đợt đóng góp: `periods()` gộp `PaymentDao.voluntaryContributions(null, null)` (một truy vấn, chỉ thanh toán `ACTIVE`) theo khoản thu; `forFee` đọc `PaymentDao.list(null, feeId)` (một truy vấn) rồi **chỉ giữ thanh toán `ACTIVE`** và gộp theo hộ (tổng, số lần, ngày sớm nhất / muộn nhất). Thanh toán đã hủy không tính; thanh toán đã sửa tính theo số tiền và ngày hiện hành. Test đối chiếu với danh sách thanh toán, `PaymentService.balanceOf` và `FeeStatisticsService.forFee` / `total` (US-32): cùng số liệu.
+- Hộ chưa đóng góp không có dòng và không là nợ (AC-US33-02): `PaymentService.outstandingDues` và `UnpaidHouseholdService.list` của đợt tự nguyện luôn rỗng (có test).
+- Tìm nhân khẩu: đọc mọi hộ và mọi nhân khẩu bằng `ResidentViewBuilder.forAll` (cùng bộ dựng trạng thái cư trú với màn hình Nhân khẩu: vài truy vấn, không truy vấn theo từng nhân khẩu), rồi lọc trong Java bằng `SearchText` (cùng lý do với tìm hộ: `LIKE` của MySQL và H2 không bỏ dấu đồng nhất). Đo thời gian với khoảng 500 hộ ở S3-T31.
+
+### 5.4 Sửa trong vùng S1 / S2 (gộp vào bảng chung)
+
+| File | Thay đổi | Ghi chú |
+|---|---|---|
+| `Frontend/.../ui/MainFrame.java` | Thêm hai vùng mới `[S3-T17]` (menu "Đóng góp tự nguyện") và `[S3-T20]` (menu "Tìm nhân khẩu"), đặt ngay dưới vùng `[S3-T13]` | Không sửa dòng S1/S2/S3 nào có sẵn. Màn hình "Nhân khẩu" (Sprint 1, có ô tìm theo tên hoặc căn hộ không bỏ dấu) giữ nguyên |
+| `Backend/.../app/AppContext.java` | Thêm bốn vùng (`[S3-T16]` và `[S3-T19]`: trường; dòng lắp ráp) và hai dòng `import` | Không sửa dòng S1/S2 nào |
+
+### 5.5 Chưa làm được / giới hạn
+
+- Hai màn hình Swing (`ContributionStatisticsPanel`, `ResidentSearchPanel`) chỉ biên dịch, **chưa được mở lên bấm thử bằng tay** (không có người thật trong lần làm này). Test chạy ở tầng service trên H2.
+- Màn hình đợt đóng góp chỉ hiện danh sách theo hộ; chưa có danh sách từng lần đóng góp riêng lẻ (số tiền và ngày của từng lần), chưa xuất file báo cáo.
+- Màn hình tìm nhân khẩu chưa có nút xem lịch sử biến động của người đó (đã có ở màn hình Nhân khẩu); có nút "Chi tiết hộ" mở hộp thoại chi tiết hộ của Sprint 1 (ẩn nếu không có `HOUSEHOLD_VIEW`).
+- Chưa chạy trên MySQL 8 thật; khối này không thêm SQL (dùng lại hai truy vấn của Sprint 2). Chưa đo hiệu năng trên dữ liệu lớn (S3-T31).
+<!-- <<< [S3-T16][S3-T17][S3-T18][S3-T19][S3-T20][S3-T21] kết thúc -->
 
 
 
