@@ -72,8 +72,11 @@ final class ResidentFormDialog extends FormDialog {
             dateOfBirth.setText(InputParsers.format(existing.dateOfBirth()));
             gender.setSelectedItem(existing.gender());
             relation.setText(existing.relationToOwner());
-            idNumber.setText(existing.idNumber() == null ? "" : existing.idNumber());
             // <<< [S1-T33] kết thúc
+            // >>> [S3-T26] bắt đầu: dòng trong danh sách chỉ có số giấy tờ đã che, nên số lưu trữ lấy từ hồ sơ nhân khẩu (ResidentService.get), không từ dòng danh sách
+            Resident profile = context.residents.get(existing.id());
+            idNumber.setText(profile.idNumber() == null ? "" : profile.idNumber());
+            // <<< [S3-T26] kết thúc
             // >>> [S1-T33] bắt đầu: hết khối điền sẵn dữ liệu khi sửa
         }
         // <<< [S1-T33] kết thúc

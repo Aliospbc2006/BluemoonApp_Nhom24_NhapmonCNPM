@@ -62,9 +62,11 @@ final class ResidentViewBuilder {
         List<ResidentView> result = new ArrayList<>();
         for (Resident r : people) {
             List<Movement> ms = movementsBy.getOrDefault(r.id(), List.of());
-            result.add(new ResidentView(r, ResidentStatusCalculator.statusOn(ms, today), ms,
             // <<< [S1-T28][S1-T39] kết thúc
+            // >>> [S3-T26] bắt đầu: số giấy tờ trong MỌI danh sách nhân khẩu (nhân khẩu, chi tiết hộ, tìm kiếm) chỉ là bản che; số đầy đủ chỉ qua ResidentService.get
+            result.add(new ResidentView(IdNumberMask.maskedCopy(r), ResidentStatusCalculator.statusOn(ms, today), ms,
                     periodsBy.getOrDefault(r.id(), List.of())));
+            // <<< [S3-T26] kết thúc
             // >>> [S1-T28][S1-T39] bắt đầu: hết vòng lặp dựng ResidentView
         }
         return result;
