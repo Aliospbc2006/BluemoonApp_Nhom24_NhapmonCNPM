@@ -100,6 +100,12 @@ final class MainFrame extends JFrame {
             addScreen(functions, "contributions", "Đóng góp tự nguyện", contributions, contributions);
         }
         // <<< [S3-T17] kết thúc
+        // >>> [S3-T20] bắt đầu: màn hình Tìm nhân khẩu (US-28): menu chỉ hiện với quyền xem nhân khẩu, việc chặn thật nằm ở ResidentSearchService
+        if (session.can(Permission.RESIDENT_VIEW)) {
+            ResidentSearchPanel residentSearch = new ResidentSearchPanel(context);
+            addScreen(functions, "residentSearch", "Tìm nhân khẩu", residentSearch, residentSearch);
+        }
+        // <<< [S3-T20] kết thúc
         // >>> [S1-T04] bắt đầu: thanh trạng thái và màn hình đầu tiên khi mở
         bar.add(functions);
         setJMenuBar(bar);
@@ -141,6 +147,13 @@ final class MainFrame extends JFrame {
             menu.add(accounts);
         }
         // <<< [S1-T46] kết thúc
+        // >>> [S3-T22] bắt đầu: mục Sao lưu dữ liệu... (US-38): chỉ hiện với quyền BACKUP_RESTORE (Quản trị); việc chặn thật nằm ở BackupService
+        if (session.can(Permission.BACKUP_RESTORE)) {
+            JMenuItem backup = new JMenuItem("Sao lưu dữ liệu...");
+            backup.addActionListener(e -> BackupActions.backup(this, context));
+            menu.add(backup);
+        }
+        // <<< [S3-T22] kết thúc
         // >>> [S1-T04] bắt đầu: đăng xuất, thoát và chuyển màn hình
         menu.addSeparator();
         JMenuItem logout = new JMenuItem("Đăng xuất");

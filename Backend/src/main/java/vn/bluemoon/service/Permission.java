@@ -22,6 +22,9 @@ public enum Permission {
     // >>> [S3-T12] bắt đầu: quyền xem thống kê thu phí (Quản trị và Thủ quỹ; ĐỀ XUẤT, chờ PO, xem docs/Luu_Y_Cho_PO_S3.md)
     REPORT_VIEW("Xem thống kê thu phí"),
     // <<< [S3-T12] kết thúc
+    // >>> [S3-T22] bắt đầu: quyền sao lưu và khôi phục dữ liệu (chỉ Quản trị: ma trận cấp mọi quyền cho Quản trị và không cấp cho Thủ quỹ; ĐỀ XUẤT, chờ PO). Gắn T22 vì BackupService.backup là nơi đầu tiên cần quyền này
+    BACKUP_RESTORE("Sao lưu và khôi phục dữ liệu"),
+    // <<< [S3-T22] kết thúc
     // >>> [S1-T46][S1-T47] bắt đầu: quyền quản lý tài khoản và phần nhãn của enum
     ACCOUNT_MANAGE("Quản lý tài khoản và vai trò");
 
