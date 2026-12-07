@@ -308,6 +308,47 @@ Giới hạn của biên bản:
 Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 5): **0 vi phạm khớp cặp / lồng vùng**; T22, T23, T24, T25 đều có vùng; các task chưa có vùng còn lại (T26 trở đi, trừ task của con người) là việc của khối sau.
 <!-- <<< [S3-T25] kết thúc -->
 
+<!-- >>> [S3-T28] bắt đầu: bản ghi kiểm thử của khối 6 (US-35 che số giấy tờ tùy thân) -->
+## Khối 6 – Che số giấy tờ tùy thân (S3-T26 đến S3-T28)
+
+> BẢN NHÁP ghi kết quả chạy tự động, **chờ người thật xác nhận**. Không thay thế nghiệm thu của PO.
+
+| Mục | Giá trị |
+|---|---|
+| Môi trường | **H2 chế độ MySQL (bộ nhớ), KHÔNG phải MySQL thật**; khối này không thêm SQL |
+| Tổng số test sau khi thêm khối 6 | **336** (326 sau khối 5, cộng 10 của `IdNumberMaskTest`), 0 lỗi, 0 thất bại, 0 bỏ qua; `BUILD SUCCESS` (lệnh `./mvnw -o test` trong `sprint3_code`) |
+| Thời gian chạy | `IdNumberMaskTest` 0,444 giây (đọc từ `Backend/target/surefire-reports`) |
+| Phạm vi | Tầng service trên bộ dữ liệu trình diễn (`90_` + `91_`: 5 hộ, 10 nhân khẩu, 6 người có số giấy tờ), Thủ quỹ và Quản trị. **Giao diện Swing** (nút "Xem số giấy tờ", hộp thoại xác nhận, ô chỉ đọc, form sửa lấy số từ hồ sơ) **không có test tự động và chưa được mở bấm thử** |
+| Không có test cũ nào phải sửa | Thêm bản che vào mọi danh sách không làm test Sprint 1, 2 và các khối trước đỏ |
+
+| Task | Lớp test | Số test | AC được phủ |
+|---|---|:-:|---|
+| S3-T28 (kiểm thử logic của T26, T27) | `IdNumberMaskTest` | 10 | AC-US35-01 (4), AC-US35-02 (3), AC-US35-03 (2), tệp sao lưu (1) |
+
+Chi tiết:
+
+| AC | Test | Kiểm tra |
+|---|---|---|
+| AC-US35-01 | `ac_us35_01_mask_function_keeps_last_four_characters` | `mask`: `123456789` thành `*****6789`, 12 chữ số thành `********6789`, `12345` thành `*2345`, số 4 / 3 / 1 ký tự che hết, rỗng / khoảng trắng / null thành chuỗi rỗng, che rồi che lại không đổi, khoảng trắng hai đầu không lọt; `maskedCopy` đổi đúng một trường, không đổi bản gốc, số null vẫn null |
+| AC-US35-01 | `ac_us35_01_search_results_show_last_four_only` | Thủ quỹ tìm "Nguyễn Văn Mẫu": `idNumberText` = `********0001`; 10 nhân khẩu: mọi chữ là bản che (8 dấu sao + 4 chữ số) hoặc rỗng; người chưa có số cho chuỗi rỗng; **không có chuỗi `toString` nào của mọi danh sách và tìm kiếm chứa số đầy đủ nào trong CSDL** (5 hộ x `listByHousehold` và `getDetail`, `listAll` x 2, `search` x 3) |
+| AC-US35-01 | `ac_us35_01_every_list_path_is_masked_for_every_role` | `listAll`, `listByHousehold`, `getDetail.residents()` đều che; số chưa có vẫn null; **Quản trị cũng thấy bản che trong danh sách và tìm kiếm**; số lưu trong CSDL không đổi |
+| AC-US35-01 | `ac_us35_01_new_resident_is_masked_and_id_number_is_not_searchable` | Nhân khẩu mới do Quản trị thêm: Thủ quỹ thấy `********3456`; tìm theo số đầy đủ và theo "3456" không ra ai |
+| AC-US35-02 | `ac_us35_02_role_without_permission_never_gets_full_number` | Ma trận: Thủ quỹ không có `ID_VIEW_FULL`; `ResidentService.get` gọi thẳng cho Thủ quỹ: `********0001`, họ tên vẫn đủ, `toString` không chứa số đầy đủ; người chưa có số: null; chưa đăng nhập: `AuthenticationRequiredException` cho `get`, `search`, `listAll` |
+| AC-US35-02 | `ac_us35_02_export_is_refused_for_role_without_permission` | Thủ quỹ: `backup` và `preview` bị `AccessDeniedException`, thư mục xuất không có tệp nào; `update` nhân khẩu bị từ chối, dữ liệu không đổi |
+| AC-US35-02 | `ac_us35_02_error_messages_do_not_contain_numbers` | Nhập số 13 chữ số vào `update` và `add`: `ValidationException` khóa `idNumber`, thông báo không chứa số đã nhập cũng không chứa số đang lưu nào; dữ liệu không đổi; `get` nhân khẩu không có: thông báo không chứa dãy 9 chữ số |
+| AC-US35-03 | `ac_us35_03_admin_sees_full_number_in_profile` | Quản trị có `ID_VIEW_FULL` (ma trận và phiên); `get` trả `001080000001`, `001175000002`; người chưa có số null; cùng lúc danh sách vẫn che; đăng nhập lại Thủ quỹ thì cùng hồ sơ chỉ che |
+| AC-US35-03 | `ac_us35_03_edit_round_trip_keeps_stored_number` | Sửa nhân khẩu bằng số lấy từ `get`: số lưu không đổi; form gửi đúng bản che `********0001`: giữ số đang lưu; nhập số mới hợp lệ: đổi; bản che không khớp số đang lưu: bị từ chối |
+| (US-35) | `us35_backup_file_keeps_full_numbers_and_is_admin_only` | Tệp sao lưu của Quản trị có số đầy đủ (ghi nhận hiện trạng, xem `Luu_Y_Cho_PO_S3.md` mục 7.4); ma trận `BACKUP_RESTORE` |
+
+Giới hạn của biên bản:
+- Test chạy trên H2; khối này không thêm SQL.
+- **Giao diện không có test tự động**: nút "Xem số giấy tờ" chỉ hiện với Quản trị, hộp thoại xác nhận (Hủy thì không hiện số), form sửa nhân khẩu hiện số đầy đủ cho Quản trị, cột "Số giấy tờ" của màn hình Tìm nhân khẩu hiện bản che cần người thật kiểm tra (đối chiếu AC-US35-01..03 trên giao diện).
+- "Xuất dữ liệu cá nhân" (AC-US35-02) chưa có chức năng xuất riêng; test dùng sao lưu làm đại diện (xem `Ghi_Chu_Ma_S3.md` mục 7.2).
+- Chưa có vai trò nào có `RESIDENT_EDIT` mà thiếu `ID_VIEW_FULL` nên nhánh ô chỉ đọc của form chỉ được kiểm ở tầng service (`keepStoredIdNumber`), chưa qua giao diện.
+- Quyền "chưa đăng nhập" và Thủ quỹ được kiểm; việc duyệt toàn bộ quyền x vai trò x hàm công khai là S3-T38.
+
+Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 6): **0 vi phạm khớp cặp / lồng vùng**; T26, T27, T28 đều có vùng; các task chưa có vùng còn lại (T29 trở đi, trừ task của con người) là việc của khối sau.
+<!-- <<< [S3-T28] kết thúc -->
 
 
 

@@ -300,6 +300,77 @@ Mã băm SHA-256 phát hiện tệp bị cắt, sửa hoặc hỏng **do sơ ý*
 - Chỉ sao lưu dữ liệu 11 bảng, không sao lưu cấu trúc bảng (script `Database/*.sql` chạy lại khi khởi động), người dùng MySQL, hay file cấu hình `bluemoon.local.properties`.
 <!-- <<< [S3-T22][S3-T23][S3-T24][S3-T25] kết thúc -->
 
+<!-- >>> [S3-T26][S3-T27][S3-T28] bắt đầu: phần ghi chú mã của khối 6 (US-35 che số giấy tờ tùy thân) -->
+## 7. Khối 6 – Che số giấy tờ tùy thân (S3-T26 đến S3-T28): task → file
+
+| Task | Việc | File tạo / sửa |
+|---|---|---|
+| S3-T26 | Một hàm che số giấy tờ dùng chung (4 ký tự cuối) và áp dụng ở mọi danh sách nhân khẩu và kết quả tìm kiếm | `Backend/.../service/IdNumberMask.java` (`mask`, `maskedCopy`); `Backend/.../service/ResidentViewBuilder.java` (dựng `ResidentView` từ bản che, vùng `[S3-T26]` tách giữa vùng `[S1-T28][S1-T39]`); `Frontend/.../ui/ResidentFormDialog.java` (ô số giấy tờ của form sửa lấy số từ `ResidentService.get`, vùng `[S3-T26]` tách giữa vùng `[S1-T33]`) |
+| S3-T27 | `Permission.ID_VIEW_FULL` (chỉ Quản trị), kiểm ở tầng service; nút "Xem số giấy tờ" có xác nhận | `Permission.java` (hằng, vùng `[S3-T27]` riêng); `ResidentService.java` (`get` thay bằng bản có kiểm quyền; `update` dùng `keepStoredIdNumber`); `Frontend/.../ui/ResidentTablePanel.java` (nút và hàm `showIdNumber`); `ResidentFormDialog.java` (ô số giấy tờ chỉ đọc nếu không có `ID_VIEW_FULL`). `PermissionMatrix` và `PermissionTest` **không đổi mã** (xem dưới) |
+| S3-T28 | Test AC-US35-01..03 | `Backend/src/test/.../service/IdNumberMaskTest.java` (10 test); phần này của `Ket_Qua_Kiem_Thu_S3.md`, `Luu_Y_Cho_PO_S3.md`, `Ma_Tran_Vai_Tro_S3.md` |
+
+### 7.1 API công khai (khối sau cần dùng)
+
+| API | Ý nghĩa |
+|---|---|
+| `IdNumberMask.mask(String)` | MỘT hàm che duy nhất. Giữ `VISIBLE_TAIL` = 4 ký tự cuối, mỗi ký tự còn lại thành `*` (số 9 chữ số: `*****6789`; 12 chữ số: `********6789`). Số có không quá 4 ký tự: che hết (`****`). `null`, rỗng, chỉ khoảng trắng: chuỗi rỗng. Che rồi che lại không đổi. Mọi nơi MỚI hiển thị số giấy tờ trong danh sách phải gọi hàm này (đừng viết hàm che thứ hai). |
+| `IdNumberMask.maskedCopy(Resident)` | Bản sao nhân khẩu với số đã che; số `null` vẫn `null`. |
+| `ResidentService.get(long)` | **Hồ sơ một nhân khẩu**: số ĐẦY ĐỦ với vai trò có `ID_VIEW_FULL` (Quản trị), bản che với vai trò khác (Thủ quỹ). Đây là NƠI DUY NHẤT của tầng service trả số đầy đủ cho người dùng. Chưa đăng nhập: `AuthenticationRequiredException`. |
+| `ResidentService.listAll`, `listByHousehold`, `HouseholdService.getDetail`, `ResidentSearchService.search` | **Luôn là bản che, kể cả với Quản trị** (AC-US35-01 không phân vai trò). Đều đi qua `ResidentViewBuilder.build` nên không đường nào bỏ sót. |
+| `Permission.ID_VIEW_FULL` ("Xem đầy đủ số giấy tờ tùy thân") | Chỉ Quản trị (`EnumSet.allOf`); Thủ quỹ không được liệt kê. Xem `Ma_Tran_Vai_Tro_S3.md`. Khối US-36 (nhật ký) nên ghi lại mỗi lần `get` của người có quyền nếu PO muốn truy vết việc xem số đầy đủ (hiện không ghi). |
+
+### 7.2 Cách làm và vì sao
+
+- **Che ở một chỗ thượng nguồn:** `ResidentViewBuilder.build` là nơi duy nhất dựng danh sách nhân khẩu cho `ResidentService`, `HouseholdService` (chi tiết hộ) và `ResidentSearchService`. Dòng dựng `ResidentView` nay nhận `IdNumberMask.maskedCopy(r)`. Hệ quả: `ResidentView.resident().idNumber()` trong mọi danh sách là bản che; không có dòng nào của dịch vụ khác phải sửa.
+- **`ResidentSearchService.idNumberText` KHÔNG sửa mã** (khác điều Ghi chú mục 5.2 dự kiến): vì thượng nguồn đã che nên hàm nhận số đã che và trả đúng chữ đó. Lý do không thay hàm: nó nằm trong vùng `[S3-T19]` và quy ước vùng cấm xóa mã S3 của bước trước (bước sinh commit T19 đến T25 sẽ thiếu hàm). **Lời giải thích trong javadoc của hàm đó ("hiện để nguyên số đã lưu...") nay lỗi thời nhưng cố ý để nguyên** vì nằm trong vùng T19; thông tin đúng là mục này. Test `IdNumberMaskTest` kiểm kết quả cuối (kết quả tìm kiếm chỉ có bản che) nên nếu ai đổi bộ dựng danh sách mà làm mất việc che thì test đỏ.
+- **`get` là hồ sơ, danh sách là danh sách:** AC-US35-02/03 nói "mở một nhân khẩu / mở hồ sơ nhân khẩu" tức `ResidentService.get`; AC-US35-01 nói "danh sách hoặc kết quả tìm kiếm". Vì vậy chỉ `get` phân quyền; nút "Xem số giấy tờ" và form sửa (Quản trị) gọi `get`.
+- **Form sửa nhân khẩu:** dòng trong danh sách giờ chỉ có bản che nên `ResidentFormDialog` không điền số từ dòng đó mà gọi `context.residents.get(id)`. Nếu không có `ID_VIEW_FULL` ô số giấy tờ chỉ đọc; nếu form vẫn gửi đúng bản che của số đang lưu thì `ResidentService.update` (hàm phụ `keepStoredIdNumber`) giữ nguyên số đang lưu thay vì báo "phải gồm 9 hoặc 12 chữ số". Hiện chỉ Quản trị có `RESIDENT_EDIT` nên nhánh này chỉ chạy nếu PO tách vai trò (có test ở tầng service).
+- **Trạng thái ở bước T26 (trước T27):** `ResidentService.get` còn là bản Sprint 1 (trả số đầy đủ cho mọi người có `RESIDENT_VIEW`); T27 mới kiểm quyền. Sau T27 trạng thái cuối đúng như bảng 7.1.
+- **Xuất dữ liệu (AC-US35-02):** ứng dụng chưa có chức năng xuất danh sách nhân khẩu. Đường duy nhất tạo tệp chứa dữ liệu cá nhân là **sao lưu** (`BackupService`, `BACKUP_RESTORE`, chỉ Quản trị): Thủ quỹ bị `AccessDeniedException` và không có tệp nào được tạo (test). Khi US-36 hoặc sau này thêm xuất dữ liệu, chức năng mới phải kiểm `ID_VIEW_FULL` hoặc dùng `IdNumberMask`.
+
+### 7.3 Rà soát nơi số giấy tờ lộ ra (grep `idNumber`, `id_number`, `CCCD`, `giấy tờ` trên `Backend/src/main`, `Frontend/src/main`, `Database`)
+
+| Nơi | Trạng thái | Ghi chú |
+|---|---|---|
+| `dao/ResidentDao` (`COLUMNS`, `insert`, `update`, `map`) | Đọc / ghi số đầy đủ | Nội bộ, chỉ service gọi. Không có DAO nào ghi log số này |
+| `model/Resident`, `service/ResidentForm` | Mang số đầy đủ khi vào / ra service | Bản ra danh sách đã che (`maskedCopy`) |
+| `service/ResidentValidator` | Kiểm tra 9 hoặc 12 chữ số | Thông báo lỗi "Số CCCD/CMND phải gồm 9 hoặc 12 chữ số." **không lặp lại số đã nhập** (test) |
+| `ResidentViewBuilder.build` | **Che (T26)** | Nguồn của `listAll`, `listByHousehold`, `getDetail`, `search` |
+| `ResidentService.listAll` / `listByHousehold` | Bản che | Không lọc theo số giấy tờ (chỉ họ tên và số căn hộ) |
+| `ResidentService.get` | Đầy đủ nếu có `ID_VIEW_FULL`, che nếu không (**T27**) | Nơi duy nhất trả số đầy đủ |
+| `ResidentService.add` / `update` | Trả lại chính số người gọi vừa nhập | Chỉ người có `RESIDENT_EDIT` (hiện chỉ Quản trị). Không lộ số của người khác |
+| `MovementService.recordArrival` | Trả lại số người gọi vừa nhập | Cần `MOVEMENT_RECORD` và `RESIDENT_EDIT` (Quản trị). `record`, `history` không đụng số |
+| `HouseholdService.getDetail` | Bản che | Qua `ResidentViewBuilder` |
+| `ResidentSearchService.search`, `ResidentSearchRow.idNumberText` | Bản che; **không tìm theo số** | Xem mục 7.2 |
+| `TemporaryPeriodService` | Đọc nhân khẩu nội bộ, không trả số | |
+| `BackupService` (`SELECT *` mọi bảng) | **Số đầy đủ trong tệp sao lưu** | Không đổi (cần đủ dữ liệu để khôi phục). Chỉ Quản trị tạo / đọc được qua ứng dụng; tệp chưa mã hóa: xem `Luu_Y_Cho_PO_S3.md` mục 6.1 và 7.4 |
+| `Database/90_du_lieu_gia.sql` | 6 số giả (`001080000001`...) | Dữ liệu trình diễn, không phải dữ liệu thật |
+| `ResidentSearchPanel` (cột "Số giấy tờ") | Bản che | Chỉ đọc `row.idNumberText()` |
+| `ResidentTablePanel` / `ResidentPanel` / `HouseholdDetailDialog` | **Không có cột số giấy tờ**; nút "Xem số giấy tờ" chỉ hiện với `ID_VIEW_FULL`, có xác nhận, số lấy từ `get` | Hộp thoại chi tiết hộ dùng chung `ResidentTablePanel` |
+| `ResidentFormDialog` | Số đầy đủ lấy từ `get` (Quản trị); ô chỉ đọc nếu không có quyền | Form thêm mới trống |
+| `MovementDialog`, `TemporaryPeriodDialog` | Không hiển thị số | |
+| Nhật ký / thông báo lỗi | `Ui.showError` ghi log ngoại lệ; thông báo lỗi nghiệp vụ không chứa số | Lỗi CSDL kiểu "giá trị quá dài" (có thể chứa giá trị) không xảy ra vì `ResidentValidator` chặn số khác 9 hoặc 12 chữ số trước khi lưu (cột 20 ký tự) |
+| `Receipt` / thanh toán | Không có số giấy tờ | Đã kiểm bằng grep |
+
+### 7.4 Sửa trong vùng S1 / S2 (gộp vào bảng chung)
+
+| File | Thay đổi | Ghi chú |
+|---|---|---|
+| `Backend/.../service/ResidentViewBuilder.java` | Thay 2 dòng `result.add(new ResidentView(r, ...` bằng vùng `[S3-T26]` (cùng câu lệnh, `r` thành `IdNumberMask.maskedCopy(r)`); vùng `[S1-T28][S1-T39]` tách đôi | Bản cũ xóa, bản mới trong vùng |
+| `Frontend/.../ui/ResidentFormDialog.java` | Thay 1 dòng `idNumber.setText(existing.idNumber()...)` bằng vùng `[S3-T26]` (lấy từ `get`); thêm vùng `[S3-T27]` (ô chỉ đọc); vùng `[S1-T33]` tách thành hai chỗ; thêm `import Permission` | |
+| `Backend/.../service/ResidentService.java` | `get` (vùng `[S1-T47]`) thay bằng vùng `[S3-T27]` có kiểm quyền; một dòng `validate` trong `update` thay bằng vùng `[S3-T27]` (vùng `[S1-T34]` tách đôi); thêm hàm phụ `keepStoredIdNumber` | |
+| `Backend/.../service/Permission.java` | Thêm hằng `ID_VIEW_FULL` ở vùng `[S3-T27]` riêng (giữa vùng `[S3-T22]` và `[S1-T46][S1-T47]`) | Không sửa dòng cũ |
+| `Frontend/.../ui/ResidentTablePanel.java` | Vùng `[S3-T27]` thêm nút trong `buttons()` (vùng `[S1-T48]` tách đôi) và vùng `[S3-T27]` chứa `showIdNumber` | |
+| `PermissionMatrix`, `PermissionTest` | **Không sửa**: Quản trị đã có `EnumSet.allOf`, Thủ quỹ không được liệt kê quyền mới nên `ac_us05_matrix_every_cell` tự đúng (tập `TREASURER_ALLOWED` không chứa `ID_VIEW_FULL`); ô Quản trị có / Thủ quỹ không của `ID_VIEW_FULL` được `IdNumberMaskTest` kiểm riêng | Giống `BACKUP_RESTORE` ở mục 6 |
+
+### 7.5 Chưa làm được / giới hạn
+
+- Nút "Xem số giấy tờ", hộp thoại xác nhận, ô chỉ đọc và việc form sửa lấy số từ `get` **chỉ biên dịch, chưa được mở lên bấm thử bằng tay** (không có người thật trong lần làm này). Test chạy ở tầng service trên H2.
+- Việc xem số đầy đủ chưa được ghi nhật ký (US-36 là khối sau).
+- Tệp sao lưu vẫn chứa số đầy đủ và không mã hóa (xem `Luu_Y_Cho_PO_S3.md`).
+- Không có chức năng xuất danh sách nhân khẩu để kiểm "việc xuất bị từ chối" ngoài sao lưu; test dùng sao lưu làm đại diện cho "xuất dữ liệu cá nhân".
+- Danh sách nhân khẩu cũ vẫn không có cột số giấy tờ; Quản trị xem số của MỘT người qua nút hoặc form sửa, không xem được số của cả danh sách (đề xuất: cố ý).
+<!-- <<< [S3-T26][S3-T27][S3-T28] kết thúc -->
 
 
 
