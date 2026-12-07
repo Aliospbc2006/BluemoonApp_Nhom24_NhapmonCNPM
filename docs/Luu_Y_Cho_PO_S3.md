@@ -212,6 +212,15 @@ Mỗi lần Quản trị xem số đầy đủ (nút hoặc form sửa) hiện *
 - Chưa chạy thử giao diện (nút xem số, hộp thoại xác nhận, ô chỉ đọc) bằng tay; việc PO nghiệm thu US-35 là việc của con người.
 <!-- <<< [S3-T26][S3-T27] kết thúc -->
 
+<!-- >>> [S3-T29] bắt đầu: điểm cần PO quyết định của khối 7 (US-39 hiệu năng), phần dữ liệu lớn -->
+## Khối 7 – Hiệu năng: dữ liệu lớn, chỉ mục, đo thời gian (US-39)
+
+### 8.1 Quy mô và nội dung bộ dữ liệu lớn — chờ PO xác nhận
+AC-US39-01 đề xuất "500 hộ, 2.000 nhân khẩu" (chưa chốt). Đã chọn đúng quy mô đó: 500 hộ (`T1-0101` đến `T5-2005`), 2.000 nhân khẩu, 2.000 khoản phải thu, 2.640 thanh toán (gồm 415 đã hủy); toàn bộ bịa đặt, không dữ liệu thật.
+Hai điều PO nên biết: (a) bộ này có khoản thu của riêng nó (Phí vệ sinh, Phí an ninh, Quỹ khuyến học); nếu PO đã tạo khoản thu trùng tên và kỳ thì việc nạp bị từ chối bằng thông báo và không ghi gì. (b) Bộ này chỉ để trình diễn và đo hiệu năng, KHÔNG nên nạp vào CSDL dùng thật: cờ `--demo-large` chỉ nạp được khi chưa có hộ `T1-0101` trở đi, nhưng không có chức năng xóa bộ này đi.
+Không có biến động, tạm trú, tài khoản trong bộ lớn. Phân bố trạng thái (1.000 đã đóng, 600 đóng một phần, 400 chưa đóng) do người viết mã tự chọn để các danh sách "hộ chưa đóng" đủ dài để đo; không phản ánh thực tế thu phí của tòa nhà.
+Nạp lần hai bằng `--demo-large` làm ứng dụng báo lỗi rồi thoát (giống `--demo`); dùng cờ này một lần cho mỗi CSDL.
+<!-- <<< [S3-T29] kết thúc -->
 
 
 

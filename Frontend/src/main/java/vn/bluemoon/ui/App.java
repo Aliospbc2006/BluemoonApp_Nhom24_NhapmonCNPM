@@ -1,6 +1,7 @@
 package vn.bluemoon.ui;
 
 import java.util.Arrays;
+import java.util.List;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -25,8 +26,12 @@ public final class App {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> start(Arrays.asList(args).contains("--demo")));
         // <<< [S1-T02][S1-T04] kết thúc
+        // >>> [S3-T29] bắt đầu: đọc thêm cờ --demo-large (nạp bộ dữ liệu giả lớn để đo hiệu năng)
+        List<String> flags = Arrays.asList(args);
+        loadLargeDemo = flags.contains("--demo-large");
+        SwingUtilities.invokeLater(() -> start(flags.contains("--demo")));
+        // <<< [S3-T29] kết thúc
         // >>> [S1-T02][S1-T04] bắt đầu: đóng hàm main
     }
 
@@ -45,6 +50,11 @@ public final class App {
                 SchemaLoader.loadDemoData(context.database);  // [S1-T26] nạp dữ liệu giả khi chạy với --demo
             }
             // <<< [S1-T02][S1-T04] kết thúc
+            // >>> [S3-T29] bắt đầu: nạp dữ liệu giả lớn khi chạy với --demo-large (sau --demo nếu có cả hai)
+            if (loadLargeDemo) {
+                loadLargeDemoOrExplain();  // Rà soát S3-T41 (F-06): chạy lần hai không phải lỗi chết
+            }
+            // <<< [S3-T29] kết thúc
             // >>> [S1-T02][S1-T04] bắt đầu: bắt lỗi khởi động
         } catch (DataAccessException e) {
             fatal("Không kết nối được cơ sở dữ liệu MySQL.\n"
@@ -76,6 +86,23 @@ public final class App {
     }
     // <<< [S3-T24] kết thúc
 
+    // >>> [S3-T29] bắt đầu: cờ --demo-large (US-39): nạp bộ dữ liệu giả lớn (500 hộ) để trình diễn và đo thời gian phản hồi
+    /** Đặt trong {@link #main} khi có tham số {@code --demo-large}; {@link #start} nạp bằng {@code SchemaLoader.loadLargeDemoData} (từ chối nếu đã nạp). */
+    private static boolean loadLargeDemo;
+
+    /**
+     * Rà soát S3-T41 (F-06): {@code SchemaLoader.loadLargeDemoData} từ chối ({@link IllegalStateException}) khi bộ lớn đã được nạp ở lần chạy trước. Với người dùng đó KHÔNG phải
+     * lỗi nghiêm trọng: báo bằng hộp thoại thông tin rồi tiếp tục mở màn hình đăng nhập, không thoát ứng dụng. Lỗi khác (kết nối, SQL) vẫn đi theo đường báo lỗi khởi động.
+     */
+    private static void loadLargeDemoOrExplain() {
+        try {
+            SchemaLoader.loadLargeDemoData(context.database);
+        } catch (IllegalStateException e) {
+            JOptionPane.showMessageDialog(null, e.getMessage() + "\nỨng dụng vẫn tiếp tục với dữ liệu hiện có.", "BlueMoon - dữ liệu giả lớn",
+                    JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+    // <<< [S3-T29] kết thúc
 
     // >>> [S1-T09] bắt đầu: hiện màn hình đăng nhập
     /** [S1-T09] Hiện màn hình đăng nhập (đóng cửa sổ chính nếu đang mở). */

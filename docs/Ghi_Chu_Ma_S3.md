@@ -372,6 +372,53 @@ Mã băm SHA-256 phát hiện tệp bị cắt, sửa hoặc hỏng **do sơ ý*
 - Danh sách nhân khẩu cũ vẫn không có cột số giấy tờ; Quản trị xem số của MỘT người qua nút hoặc form sửa, không xem được số của cả danh sách (đề xuất: cố ý).
 <!-- <<< [S3-T26][S3-T27][S3-T28] kết thúc -->
 
+<!-- >>> [S3-T29] bắt đầu: phần ghi chú mã của khối 7 (US-39), task T29 bộ dữ liệu trình diễn lớn -->
+## 8. Khối 7 – Dữ liệu lớn, chỉ mục và đo thời gian phản hồi (S3-T29 đến S3-T31, US-39)
+
+### 8.1 S3-T29 – Bộ dữ liệu trình diễn lớn: task → file
+
+| Việc | File tạo / sửa |
+|---|---|
+| Script dữ liệu (kết quả được commit, KHÔNG sửa tay) | `Database/92_du_lieu_lon.sql` (khoảng 5.200 dòng, 1,6 MB) |
+| Chương trình sinh script (Node.js, tất định) | `tools/gen_large_demo.js` |
+| Hàm nạp, từ chối nạp trùng | `Backend/.../db/SchemaLoader.java`: `LARGE_DEMO_SCRIPT`, `LARGE_DEMO_APARTMENT_PATTERN`, `loadLargeDemoData(Database)` (vùng `[S3-T29]` sau `loadDemoData`) |
+| Cờ dòng lệnh `--demo-large` | `Frontend/.../ui/App.java` (đọc cờ trong `main`, nạp trong `start`; vùng `[S1-T02][S1-T04]` tách hai chỗ) |
+| Test | `Backend/src/test/.../service/LargeDemoDataTest.java` (9 test), `LargeDemoTestData.java` (hàm dựng sẵn dữ liệu cho test) |
+
+**Nội dung bộ dữ liệu** (mọi tên, số điện thoại, số giấy tờ, số tiền đều bịa đặt; tên ghép họ phổ biến với tên tự đặt như "Mẫu", "Thử", "Phỏng", "Nghiệm"):
+
+| Bảng | Số dòng | Ghi chú |
+|---|---:|---|
+| `households` | 500 | Số căn hộ `T1-0101` đến `T5-2005` (5 tòa x 20 tầng x 5 căn), không trùng nhau, không trùng `A-101`... của dữ liệu giả nhỏ; diện tích 45,50 đến 105,75 m2 cộng thêm theo tầng (bội của 0,25) |
+| `residents` | 2.000 | 2 đến 6 người mỗi hộ (trung bình 4); người đầu tiên là chủ hộ và trùng `owner_name`; một phần người lớn có số giấy tờ giả 12 chữ số (không trùng nhau) |
+| `fees` | 6 | 4 khoản BẮT BUỘC: Phí vệ sinh 09/2026, 10/2026, 11/2026 (theo m2) và Phí an ninh 11/2026 (cố định 85.000 đ); 2 đợt TỰ NGUYỆN: Quỹ khuyến học (Đợt Trung thu 2026, Đợt Tết 2027) |
+| `fee_price_versions` | 5 | Phí vệ sinh 11/2026 có hai phiên bản (3.000 rồi 3.200 đ/m2) |
+| `receivables` | 2.000 | 4 khoản bắt buộc x 500 hộ, tổng phải đóng **400.150.000 đ**; sinh bằng một câu `INSERT ... SELECT` cho mỗi khoản thu, chụp diện tích và đơn giá đúng như `ReceivableService.generate` |
+| `payments` | 2.640 | **2.225 còn hiệu lực (tổng 283.880.000 đ)** và **415 đã hủy**; gồm thanh toán đủ một / hai lần, một phần, đã hủy, và đóng góp tự nguyện (không có khoản phải thu, vài lượt đã hủy) |
+| `payment_revisions` | 415 | Một dòng `CANCEL` cho mỗi thanh toán đã hủy (lý do và giá trị cũ), một câu `INSERT ... SELECT` |
+
+Mười kịch bản thanh toán xoay vòng theo `(7 x thứ tự hộ + 3 x thứ tự khoản thu) mod 10`, mỗi kịch bản đúng 200 khoản phải thu: (0, 1, 2) đóng đủ một lần; (3) đã hủy một lần ghi nhầm rồi đóng đủ; (4, 5) đóng 40%; (6) đóng đủ trong hai lần;
+(7) đóng 50% rồi 20%; (8) có thanh toán rồi hủy, thành chưa đóng; (9) chưa đóng. Kết quả: 1.000 khoản **Đã đóng**, 600 **Đóng một phần**, 400 **Chưa đóng** (trên 500 khoản của Phí vệ sinh 11/2026: 250 / 150 / 100). Không khoản nào nộp vượt số phải đóng (test).
+Ngày nộp nằm trong khoảng 05/09/2026 đến 02/11/2026, trước "hôm nay" của đồng hồ kiểm thử (03/11/2026). Khoản tự nguyện: một phần tư số hộ đóng góp đợt Trung thu, một phần năm đóng góp đợt Tết.
+Dữ liệu KHÔNG có biến động, tạm trú / tạm vắng và tài khoản: mọi nhân khẩu có trạng thái "Đang cư trú".
+
+**Cách sinh lại** (trong thư mục `sprint3_code`, cần Node.js): `node tools/gen_large_demo.js` ghi đè `Database/92_du_lieu_lon.sql` (`--stdout` để in ra màn hình). Chương trình không dùng số ngẫu nhiên hay giờ hiện tại: chạy hai lần cho hai file giống hệt (đã so MD5).
+Đổi quy mô thì sửa hằng số ở đầu chương trình rồi cập nhật các hằng số trong `LargeDemoTestData` theo dòng "Tổng cộng" ở đầu file sinh ra (cả hai chỗ phải khớp, test `counts_match_the_generated_header` kiểm).
+
+**Quy ước script** (test `script_follows_the_portable_conventions`): chỉ `INSERT` thuần, mỗi câu kết thúc bằng `;` ở cuối dòng và đó là dấu `;` duy nhất của dòng, chỉ chú thích cả dòng `-- `, không `;` trong chuỗi; không `ON DUPLICATE KEY` và không `MERGE INTO` (cú pháp riêng một bên).
+Hộ nạp theo lô 50 hộ một câu (`VALUES` nhiều dòng); nhân khẩu và thanh toán tra khóa ngoại bằng `INSERT ... SELECT ... WHERE apartment_number = '...'` (điều kiện chỉ so cột với chuỗi hằng, cùng kiểu với `91_du_lieu_gia_s2.sql`, nên không phát sinh xung đột collation của MySQL như khi so hai cột).
+Nhận biết hộ của bộ lớn bằng `apartment_number LIKE 'T_-____'`.
+
+**API khối sau cần biết**
+
+| API | Ý nghĩa |
+|---|---|
+| `SchemaLoader.loadLargeDemoData(Database)` | Nạp bộ dữ liệu lớn trong MỘT giao dịch (lỗi thì không đổi gì). Chạy được trên CSDL trống lẫn sau `loadDemoData`. Ném `IllegalStateException` nếu đã có hộ khớp `LARGE_DEMO_APARTMENT_PATTERN` ("đã có dữ liệu giả lớn") hoặc nếu trùng khoản thu / số căn hộ với dữ liệu đang có ("chưa có gì được ghi"). KHÔNG nằm trong `loadDemoData`, nên các test đếm dữ liệu giả cũ (5 hộ, 10 nhân khẩu...) không đổi |
+| `--demo-large` (ứng dụng) | Nạp bộ lớn khi khởi động; kết hợp được với `--demo` (nạp bộ nhỏ trước). Nạp lần hai: ứng dụng báo lỗi và thoát, giống `--demo` |
+| `LargeDemoTestData.treasurer()` (chỉ test) | `TestApp` mới đã nạp bộ lớn và đăng nhập Thủ quỹ (mất khoảng 1,5 đến 3 giây); `fee(app, tên, kỳ)`, `scalar(app, sql)`; hằng số `HOUSEHOLDS`, `RESIDENTS`... Khối hồi quy (T35 đến T37) có thể dùng lại |
+
+Không test cũ nào phải sửa (336 test cũ vẫn xanh); `SchemaAndSeedTest.demo_data_loads_once` vẫn đúng 5 hộ vì bộ lớn có hàm nạp riêng.
+<!-- <<< [S3-T29] kết thúc -->
 
 
 
