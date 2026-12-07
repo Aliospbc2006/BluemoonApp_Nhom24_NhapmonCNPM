@@ -102,6 +102,40 @@ Với một khoản thu, số đếm là số hộ; với một tháng gồm nhi
 - Hiệu năng: hai truy vấn tổng hợp cho mọi khoản thu; chưa đo trên dữ liệu lớn (thuộc S3-T31, đo trên H2 chứ chưa phải MySQL). Chưa chạy thử giao diện bằng tay.
 <!-- <<< [S3-T12][S3-T13] kết thúc -->
 
+<!-- >>> [S3-T16][S3-T17][S3-T19][S3-T20] bắt đầu: điểm cần PO quyết định của khối 4 (US-33 thống kê đợt đóng góp tự nguyện, US-28 tìm nhân khẩu) -->
+## Khối 4 – Đợt đóng góp tự nguyện (US-33) và tìm nhân khẩu (US-28)
+
+### 5.1 Quyền xem thống kê đợt đóng góp — chờ PO xác nhận
+Đã chọn: dùng lại `REPORT_VIEW` của khối 3b (Quản trị và Thủ quỹ, ĐỀ XUẤT, xem mục 4.1) cùng `FEE_VIEW`, kiểm ở tầng service (`ContributionStatisticsService`); menu "Đóng góp tự nguyện" chỉ hiện với `REPORT_VIEW`. Nếu PO đổi `REPORT_VIEW` (ví dụ chỉ Quản trị) thì màn hình này đổi theo, không cần sửa gì thêm.
+
+### 5.2 "Người đóng góp" là hộ, và cột "ngày" — chờ PO xác nhận
+US-33 nói "các hộ đã đóng góp cùng số tiền của họ". Đã chọn: **mỗi hộ MỘT dòng**, số tiền là tổng các lần hộ đó đóng góp còn hiệu lực, kèm số lần. Cột "Ngày đóng góp" hiện ngày đó nếu đóng một lần; đóng nhiều lần thì hiện ngày gần nhất kèm ngày lần đầu (ví dụ "03/11/2026 (gần nhất; lần đầu 02/11/2026)").
+Phương án khác: mỗi LẦN đóng góp một dòng (hộ, số tiền, ngày từng lần). Chưa làm vì AC nói theo hộ; nếu PO cần thì thêm một hàm đọc `PaymentDao.list` (đã có sẵn dữ liệu trong `forFee`).
+Cũng chưa có tên người nộp: thanh toán chỉ gắn với hộ, không ghi người trong hộ đã nộp tiền (cùng giới hạn như "người thu" ở mục 2.4).
+
+### 5.3 Cách tính đóng góp — chờ PO xác nhận
+Giống mọi nơi khác (US-21, US-26, US-32): chỉ thanh toán CÒN HIỆU LỰC; thanh toán đã hủy không tính (hộ chỉ có đóng góp đã hủy thì rời khỏi danh sách); thanh toán đã sửa tính theo số tiền và ngày hiện hành. Đợt đã ngừng áp dụng vẫn xem được (tiền đã đóng góp là thật). Đợt chưa có ai đóng góp: tổng 0 đ, danh sách rỗng, thông báo "chưa có khoản đóng góp nào" (không báo lỗi).
+
+### 5.4 Hộ chưa đóng góp không bị đánh dấu nợ (AC-US33-02)
+Màn hình không có cột trạng thái và không liệt kê hộ chưa đóng góp; dưới bảng luôn có dòng ghi "Hộ không có trong danh sách là hộ chưa đóng góp; đóng góp tự nguyện không phải là khoản nợ." Có test xác nhận danh sách nợ (`PaymentService.outstandingDues`) và danh sách hộ chưa đóng (US-31) của đợt tự nguyện luôn rỗng, và tổng nợ của hộ không đổi theo đợt tự nguyện.
+Chọn một khoản thu BẮT BUỘC ở màn hình này không xảy ra (ô chọn chỉ có đợt tự nguyện); gọi thẳng service bị từ chối kèm hướng dẫn xem màn hình "Thống kê".
+
+### 5.5 Nơi đặt màn hình đợt đóng góp
+Đã chọn: **menu riêng "Đóng góp tự nguyện"** thay vì thêm thẻ vào màn hình Thống kê, để không sửa `FeeStatisticsPanel` của khối 3b (ít xung đột). Nếu PO muốn gộp thành một thẻ trong "Thống kê": chuyển nội dung `ContributionStatisticsPanel` thành thẻ thứ ba của `FeeStatisticsPanel` và bỏ menu.
+
+### 5.6 Tìm nhân khẩu: tìm theo những gì — chờ PO xác nhận
+AC-US28-01 nêu "họ tên hoặc thông tin cơ bản". Đã chọn: khớp khi **họ tên** chứa từ khóa (không phân biệt hoa thường và dấu), hoặc **ngày sinh** (dạng dd/MM/yyyy, gõ "12/03/1980" hoặc "1980"), hoặc **số căn hộ** của hộ chứa từ khóa (`b202` khớp `B-202`). Đã cố ý **không** tìm theo: số giấy tờ, quan hệ với chủ hộ, tên chủ hộ (một từ khóa như "hộ" khớp mọi chủ hộ, "Nguyễn" khớp mọi người trong hộ của chủ hộ họ Nguyễn: nhiều kết quả không phải người cần tìm).
+**Số giấy tờ không được tìm**: US-35 yêu cầu che số giấy tờ, nên nếu cho tìm theo số thì người chỉ thấy bản che (Thủ quỹ) vẫn dò ra số đầy đủ. Nếu PO muốn tìm theo số giấy tờ, chỉ cho người có quyền xem đầy đủ (S3-T27 `ID_VIEW_FULL`) và so cả số; nơi sửa: `ResidentSearchService.matches`.
+Từ khóa rỗng trả về mọi nhân khẩu (màn hình mở ra là thấy tất cả, như Tìm kiếm hộ). Người đã rời đi vẫn có trong kết quả kèm trạng thái "Đã rời đi" (vẫn nằm trong lịch sử, AC-US11-03); nếu PO muốn mặc định ẩn người đã rời đi thì lọc theo `status()`.
+Kết quả theo họ tên (không dấu), không phải theo số căn hộ như tìm hộ: người cần tìm là một con người, hộ chỉ là thông tin kèm theo.
+
+### 5.7 Quyền và thông tin hộ trong kết quả
+Đã chọn: chỉ cần `RESIDENT_VIEW` (đúng yêu cầu của khối; Thủ quỹ và Quản trị đều có); kết quả kèm số căn hộ và tên chủ hộ của hộ chứa nhân khẩu mà không đòi thêm `HOUSEHOLD_VIEW` (giống `ResidentService.listAll` của Sprint 1 đã kèm số căn hộ). Nếu PO tách vai trò chỉ được xem nhân khẩu mà không được xem hộ thì cần quyết định: ẩn tên chủ hộ hay đòi cả hai quyền. Nút "Chi tiết hộ" chỉ hiện với `HOUSEHOLD_VIEW`.
+
+### 5.8 Số giấy tờ trong kết quả (liên quan US-35, S3-T26 / S3-T27)
+Khối này **hiện số giấy tờ nguyên văn** (nếu nhân khẩu có) ở cột "Số giấy tờ"; việc che (đề xuất `*****6789`) và phân quyền xem đầy đủ do T26 / T27 làm sau, chỉ phải thay MỘT hàm `ResidentSearchService.idNumberText` (xem `Ghi_Chu_Ma_S3.md` mục 5.2). Trong lúc chờ, cột này lộ số giấy tờ đầy đủ cho cả Thủ quỹ: **không nên phát hành bản này trước khi T26 và T27 xong**.
+- Chưa chạy thử giao diện hai màn hình mới bằng tay; việc PO nghiệm thu US-33 và US-28 (S3-T46 trở đi) là việc của con người.
+<!-- <<< [S3-T16][S3-T17][S3-T19][S3-T20] kết thúc -->
 
 
 
