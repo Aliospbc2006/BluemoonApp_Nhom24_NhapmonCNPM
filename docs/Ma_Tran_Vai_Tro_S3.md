@@ -105,5 +105,23 @@ Ghi chú:
 - Khôi phục kết thúc phiên đăng nhập hiện tại (xem `Luu_Y_Cho_PO_S3.md` mục 6.4).
 <!-- <<< [S3-T22][S3-T24] kết thúc -->
 
+<!-- >>> [S3-T26][S3-T27] bắt đầu: ma trận quyền cho che số giấy tờ (khối 6), thêm quyền ID_VIEW_FULL -->
+## Khối 6 – Che số giấy tờ tùy thân (US-35)
+
+**Thêm quyền mới `ID_VIEW_FULL`** ("Xem đầy đủ số giấy tờ tùy thân") — ĐỀ XUẤT, chờ PO (xem `Luu_Y_Cho_PO_S3.md` mục 7.3). Khai báo ở `Permission` (vùng `[S3-T27]`). `PermissionMatrix` **không phải sửa mã**: Quản trị đã có mọi quyền (`EnumSet.allOf`), Thủ quỹ không được liệt kê quyền này nên bị cấm. `PermissionTest.ac_us05_matrix_every_cell` tự đúng vì tập `TREASURER_ALLOWED` không có quyền này.
+
+| Chức năng | Quyền kiểm tra ở tầng service | Quản trị hệ thống | Thủ quỹ |
+|---|---|:-:|:-:|
+| Xem số giấy tờ trong danh sách nhân khẩu, nhân khẩu của hộ, chi tiết hộ (`ResidentService.listAll`, `listByHousehold`, `HouseholdService.getDetail`) | `RESIDENT_VIEW` (chi tiết hộ: `HOUSEHOLD_VIEW`); **luôn bản che** | che | che |
+| Xem số giấy tờ trong kết quả tìm nhân khẩu (`ResidentSearchService.search`) | `RESIDENT_VIEW`; **luôn bản che** | che | che |
+| Mở hồ sơ một nhân khẩu, xem **số đầy đủ** (`ResidentService.get`) | `RESIDENT_VIEW` để mở; `ID_VIEW_FULL` để nhận số đầy đủ (không có thì nhận bản che) | ✔ đầy đủ | ✘ bản che |
+| Nút "Xem số giấy tờ" (kèm xác nhận) ở màn hình Nhân khẩu và Chi tiết hộ | `ID_VIEW_FULL` (giao diện chỉ ẩn / hiện nút; số lấy từ `get` nên service chặn thật) | ✔ | không hiện |
+| Số giấy tờ trong form sửa nhân khẩu | `RESIDENT_EDIT` để sửa (Quản trị); số lấy từ `get`: đầy đủ nếu có `ID_VIEW_FULL`, nếu không ô chỉ đọc (bản che) | ✔ đầy đủ | (không có `RESIDENT_EDIT`) |
+| Xuất dữ liệu cá nhân: hiện chỉ có sao lưu (`BackupService`) | `BACKUP_RESTORE` (khối 5); tệp chứa số đầy đủ | ✔ | ✘ bị từ chối |
+
+Ghi chú:
+- Chưa đăng nhập ném `AuthenticationRequiredException` cho `get` và mọi danh sách (test `IdNumberMaskTest.ac_us35_02_role_without_permission_never_gets_full_number`). Thủ quỹ gọi thẳng `ResidentService.get` nhận bản che (cùng test); Quản trị nhận đầy đủ (`ac_us35_03_admin_sees_full_number_in_profile`); Thủ quỹ sao lưu bị `AccessDeniedException` và không tạo tệp (`ac_us35_02_export_is_refused_for_role_without_permission`).
+- Chỉ có hai vai trò; chưa có vai trò "có `RESIDENT_VIEW` mà thiếu `ID_VIEW_FULL` và có `RESIDENT_EDIT`" nên nhánh form chỉ đọc chỉ được kiểm ở tầng service (`keepStoredIdNumber`). Việc duyệt mọi quyền x mọi vai trò x hàm service công khai là S3-T38 (cần thêm `ResidentService.get` vào danh sách duyệt: kết quả phụ thuộc quyền `ID_VIEW_FULL`, không chỉ có / không có quyền gọi).
+<!-- <<< [S3-T26][S3-T27] kết thúc -->
 
 

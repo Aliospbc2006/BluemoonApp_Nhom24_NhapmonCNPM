@@ -98,6 +98,11 @@ final class ResidentTablePanel extends JPanel implements Reloadable {
         }
         panel.add(button("Xem lịch sử", this::showHistory));
         // <<< [S1-T48] kết thúc
+        // >>> [S3-T27] bắt đầu: nút xem số giấy tờ đầy đủ, chỉ hiện với vai trò có quyền ID_VIEW_FULL
+        if (session.can(Permission.ID_VIEW_FULL)) {
+            panel.add(button("Xem số giấy tờ", this::showIdNumber));
+        }
+        // <<< [S3-T27] kết thúc
         // >>> [S1-T48] bắt đầu: nút Tải lại
         panel.add(button("Tải lại", this::reload));
         return panel;
@@ -244,6 +249,30 @@ final class ResidentTablePanel extends JPanel implements Reloadable {
     }
     // <<< [S1-T48] kết thúc
 
+    // >>> [S3-T27] bắt đầu: xem số giấy tờ đầy đủ của nhân khẩu đang chọn, có xác nhận (AC-US35-03); số lấy từ ResidentService.get nên service tự kiểm quyền
+    private void showIdNumber() {
+        ResidentRow row = selected();
+        if (row == null) {
+            return;
+        }
+        Resident listed = row.view().resident();
+        int answer = javax.swing.JOptionPane.showConfirmDialog(this,
+                "Hiển thị số giấy tờ tùy thân đầy đủ của \"" + listed.fullName() + "\"?\n"
+                        + "Đây là dữ liệu cá nhân; hãy chắc chắn không có người không liên quan đứng gần màn hình.",
+                "Xem số giấy tờ đầy đủ", javax.swing.JOptionPane.OK_CANCEL_OPTION);
+        if (answer != javax.swing.JOptionPane.OK_OPTION) {
+            return;
+        }
+        try {
+            String number = context.residents.get(listed.id()).idNumber();
+            Ui.showInfo(this, number == null || number.isBlank()
+                    ? "Nhân khẩu \"" + listed.fullName() + "\" chưa có số giấy tờ."
+                    : "Số giấy tờ của \"" + listed.fullName() + "\": " + number);
+        } catch (RuntimeException e) {
+            Ui.showError(this, e);
+        }
+    }
+    // <<< [S3-T27] kết thúc
 
     // >>> [S1-T43] bắt đầu: tô đỏ ô tạm trú / tạm vắng đã hết hạn
     /** [S1-T43] Tô đỏ ô có đợt tạm trú / tạm vắng đã hết hạn. */

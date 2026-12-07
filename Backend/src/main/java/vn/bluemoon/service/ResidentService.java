@@ -73,8 +73,10 @@ public final class ResidentService {
         return db.inTransaction(c -> {
             Resident existing = residents.findById(c, residentId)
                     .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu."));
-            Resident updated = ResidentValidator.validate(residentId, existing.householdId(), form, today, errors);
             // <<< [S1-T34] kết thúc
+            // >>> [S3-T27] bắt đầu: form mang đúng bản che của số đang lưu (người không có ID_VIEW_FULL chỉ thấy bản che) thì giữ nguyên số đang lưu, không báo sai định dạng
+            Resident updated = ResidentValidator.validate(residentId, existing.householdId(), keepStoredIdNumber(existing, form), today, errors);
+            // <<< [S3-T27] kết thúc
             // >>> [S1-T34] bắt đầu: hết phần kiểm tra và lưu khi sửa nhân khẩu
             errors.throwIfAny();
             residents.update(c, updated);
@@ -83,15 +85,29 @@ public final class ResidentService {
     }
     // <<< [S1-T34] kết thúc
 
-    // >>> [S1-T47] bắt đầu: đọc một nhân khẩu, yêu cầu quyền xem
-
-
-    public Resident get(long residentId) {
-        context.require(Permission.RESIDENT_VIEW);
-        return db.read(c -> residents.findById(c, residentId)
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu.")));
+    // >>> [S3-T27] bắt đầu: hàm phụ của update: số giấy tờ trong form chính là bản che của số đang lưu thì dùng số đang lưu
+    private static ResidentForm keepStoredIdNumber(Resident existing, ResidentForm form) {
+        String typed = form.idNumber() == null ? "" : form.idNumber().strip();
+        if (existing.idNumber() == null || typed.isEmpty() || !typed.equals(IdNumberMask.mask(existing.idNumber()))) {
+            return form;
+        }
+        return new ResidentForm(form.fullName(), form.dateOfBirthText(), form.gender(), form.relationToOwner(), existing.idNumber());
     }
-    // <<< [S1-T47] kết thúc
+    // <<< [S3-T27] kết thúc
+
+
+    // >>> [S3-T27] bắt đầu: hồ sơ một nhân khẩu: số giấy tờ ĐẦY ĐỦ chỉ cho vai trò có ID_VIEW_FULL, vai trò khác nhận bản che (AC-US35-02, AC-US35-03)
+    /**
+     * Hồ sơ một nhân khẩu (cần RESIDENT_VIEW). Người có quyền ID_VIEW_FULL (Quản trị) nhận số giấy tờ đầy đủ; người khác (Thủ quỹ) chỉ nhận bản che
+     * ({@link IdNumberMask}), kiểm tra ở đây nên gọi thẳng service cũng không lấy được số đầy đủ. Danh sách (listAll, listByHousehold, chi tiết hộ, tìm kiếm) luôn là bản che.
+     */
+    public Resident get(long residentId) {
+        Session session = context.require(Permission.RESIDENT_VIEW);
+        Resident resident = db.read(c -> residents.findById(c, residentId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu.")));
+        return session.can(Permission.ID_VIEW_FULL) ? resident : IdNumberMask.maskedCopy(resident);
+    }
+    // <<< [S3-T27] kết thúc
 
     // >>> [S1-T28] bắt đầu: nhân khẩu của một hộ kèm trạng thái, biến động, tạm trú/vắng
     /** [S1-T28] Nhân khẩu của một hộ kèm trạng thái, biến động và tạm trú/vắng. */
