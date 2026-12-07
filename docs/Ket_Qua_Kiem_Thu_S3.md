@@ -198,6 +198,59 @@ Giới hạn của biên bản:
 Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 3): **0 vi phạm khớp cặp / lồng vùng**; các task chưa có vùng (T16 trở đi) là việc của khối sau.
 <!-- <<< [S3-T15] kết thúc -->
 
+<!-- >>> [S3-T18][S3-T21] bắt đầu: bản ghi kiểm thử của khối 4 (US-33 đợt đóng góp tự nguyện, US-28 tìm nhân khẩu) -->
+## Khối 4 – Đợt đóng góp tự nguyện và tìm nhân khẩu (S3-T16 đến S3-T21)
+
+> BẢN NHÁP ghi kết quả chạy tự động, **chờ người thật xác nhận**. Không thay thế nghiệm thu của PO.
+
+| Mục | Giá trị |
+|---|---|
+| Môi trường | **H2 chế độ MySQL (bộ nhớ), KHÔNG phải MySQL thật**; khối này không thêm câu SQL mới (dùng lại `PaymentDao.voluntaryContributions`, `PaymentDao.list` và các truy vấn nhân khẩu / hộ / biến động của Sprint 1) |
+| Tổng số test sau khi thêm khối 4 | **307** (289 sau khối 3, cộng 9 của `ContributionStatisticsTest` và 9 của `ResidentSearchTest`), 0 lỗi, 0 thất bại, 0 bỏ qua; `BUILD SUCCESS` (lệnh `./mvnw -o -B test` trong `sprint3_code`) |
+| Phạm vi | Tầng service trên bộ dữ liệu trình diễn (`90_` + `91_`: 5 hộ, 10 nhân khẩu, "Quỹ từ thiện - Đợt Tết 2027": A-101 đóng góp 200.000 đ, B-202 đóng góp 50.000 đ), thủ quỹ đã đăng nhập; test tìm nhân khẩu có thêm 3 nhân khẩu ở 3 hộ do Quản trị thêm. Hai màn hình Swing (`ContributionStatisticsPanel` T17, `ResidentSearchPanel` T20) **chỉ biên dịch, chưa chạy thử bằng tay** |
+
+| Task | Lớp test | Số test | AC được phủ |
+|---|---|:-:|---|
+| S3-T18 (kiểm thử logic của T16; hiển thị T17 chưa test tự động) | `ContributionStatisticsTest` | 9 | AC-US33-01 (4), AC-US33-02 (2), danh sách đợt (2), quyền và lỗi (1) |
+| S3-T21 (kiểm thử logic của T19; hiển thị T20 chưa test tự động) | `ResidentSearchTest` | 9 | AC-US28-01 (5), AC-US28-02 (2), từ khóa rỗng và số giấy tờ (1), quyền (1) |
+
+Chi tiết `ContributionStatisticsTest`:
+
+| AC | Test | Kiểm tra |
+|---|---|---|
+| AC-US33-01 | `ac_us33_01_shows_total_and_contributing_households` | Quỹ từ thiện: tổng 250.000 đ ("250.000 đ"), hai hộ A-101 (200.000 đ) và B-202 (50.000 đ) theo số căn hộ, kèm chủ hộ, số lần 1, ngày 02/11/2026; không có thông báo rỗng |
+| AC-US33-01 | `ac_us33_01_household_with_several_contributions_has_one_summed_row` | A-101 đóng thêm 30.000 đ ngày 03/11/2026: vẫn hai hộ, A-101 một dòng 230.000 đ, 2 lần, ngày đầu 02/11 và gần nhất 03/11; tổng 280.000 đ |
+| AC-US33-01 | `ac_us33_01_cancelled_not_counted_and_edited_uses_current_amount` | Hủy đóng góp của B-202: chỉ còn A-101, tổng 200.000 đ; sửa đóng góp A-101 thành 220.000 đ: tính 220.000 đ; hủy nốt: danh sách rỗng, tổng 0 đ, có thông báo |
+| AC-US33-01 | `ac_us33_01_matches_payment_list_and_fee_statistics` | Tổng bằng tổng thanh toán còn hiệu lực trong `PaymentService.history`; số của từng hộ bằng `PaymentService.balanceOf`; tổng và số hộ bằng `FeeStatisticsService.forFee` (US-32) |
+| AC-US33-02 | `ac_us33_02_household_without_contribution_is_absent_and_not_in_debt` | A-102, B-201, C-301 (chưa đóng góp) không có trong danh sách, không có thanh toán, không có trong `outstandingDues` của đợt; `outstandingDues` và hộ chưa đóng (US-31) của đợt đều rỗng; tổng nợ A-102 = 225.000 đ, C-301 = 550.000 đ (chỉ khoản bắt buộc) |
+| AC-US33-02 | `ac_us33_02_period_without_contributions_is_empty_not_error` | Đợt tự nguyện mới chưa có đóng góp: danh sách rỗng, tổng 0 đ, thông báo "chưa có khoản đóng góp nào", không có hộ nào là nợ |
+| (T16) | `periods_lists_only_voluntary_with_totals` | Chỉ đợt tự nguyện (2 đợt): Đợt Tết 250.000 đ / 2 hộ / 2 lần; đợt mới 0 đ; tổng các đợt bằng `FeeStatisticsService.total().voluntaryCollected()` |
+| (T16) | `periods_empty_when_no_voluntary_fee` | Chưa có đợt tự nguyện: danh sách rỗng, không lỗi |
+| Quyền | `access_requires_login_and_voluntary_fee` | Chưa đăng nhập bị từ chối (2 hàm); khoản thu không tồn tại: "Không tìm thấy khoản thu."; khoản bắt buộc bị từ chối kèm "khoản bắt buộc"; ma trận: Thủ quỹ có `REPORT_VIEW`; Quản trị cũng xem được |
+
+Chi tiết `ResidentSearchTest`:
+
+| AC | Test | Kiểm tra |
+|---|---|---|
+| AC-US28-01 | `ac_us28_01_partial_name_lists_every_match_with_household_apartment` | "Nguyễn" ở nhiều hộ: 4 người theo họ tên (Nguyễn Minh Mẫu, Nguyễn Thị Hoa, Nguyễn Văn An, Nguyễn Văn Mẫu) kèm số căn hộ A-101, B-202, C-301, A-101 và tên chủ hộ, `householdText` |
+| AC-US28-01 | `ac_us28_01_household_of_each_result_is_the_real_household` | Mọi nhân khẩu (13): mã hộ, số căn hộ, chủ hộ của kết quả bằng dữ liệu thật (`ResidentService.get`, `HouseholdService.get`) |
+| AC-US28-01 | `ac_us28_01_case_and_diacritic_insensitive` | "nguyen van", "NGUYỄN VĂN", "  nguyễn   VAN  " cùng kết quả; "dang" / "ĐẶNG" tìm được "Đặng Văn Bình"; "mau" ra 3 người hộ A-101 |
+| AC-US28-01 | `ac_us28_01_resident_who_left_is_found_with_status` | "thử": Trần Thị Thử (Đang cư trú) và Trần Văn Thử (Đã rời đi, chuyển đi 01/09/2026) cùng hộ A-102 |
+| AC-US28-01 | `ac_us28_01_basic_information_date_of_birth_and_apartment` | Ngày sinh "12/03/1980" ra đúng Nguyễn Văn Mẫu (giới tính, quan hệ, ngày sinh); "B-202" và "b202" ra hai người hộ B-202 |
+| (T19) | `empty_query_lists_everyone_and_id_number_is_not_searchable` | Từ khóa rỗng / khoảng trắng / null: 10 nhân khẩu; tìm theo số giấy tờ "001080000001" không ra gì (cố ý); `idNumberText` kết thúc bằng "0001" với người có số và rỗng với người không có (đúng cả sau khi T26 che số) |
+| AC-US28-02 | `ac_us28_02_no_match_gives_empty_list_and_message` | Không khớp: danh sách rỗng; thông báo "Không tìm thấy nhân khẩu nào" nêu từ khóa (đã bỏ khoảng trắng đầu cuối) |
+| AC-US28-02 | `ac_us28_02_wildcards_are_plain_text` | "%", "_", "Nguyễn%" không khớp ai (ký tự đại diện là chữ thường) |
+| Quyền | `access_requires_login_and_resident_view` | Chưa đăng nhập bị từ chối; ma trận: Thủ quỹ có `RESIDENT_VIEW`; thủ quỹ và Quản trị đều tìm được |
+
+Giới hạn của biên bản:
+- Test chạy trên H2; chưa có lần chạy nào trên MySQL 8 (khối này không thêm SQL mới).
+- **Hai màn hình Swing không có test tự động và chưa được mở bấm thử**: chọn đợt, bảng hộ đóng góp, dòng tổng, ô tìm họ tên, thông báo không tìm thấy, cột "Số giấy tờ", nút "Chi tiết hộ" cần người thật kiểm tra (đối chiếu AC-US33-01..02 và AC-US28-01..02 trên giao diện).
+- Chưa kiểm thử nhánh từ chối `AccessDeniedException` của `REPORT_VIEW` / `RESIDENT_VIEW` (không có vai trò nào thiếu các quyền này); việc duyệt quyền toàn diện là S3-T38.
+- Số giấy tờ trong kết quả tìm nhân khẩu đang hiện nguyên văn (chờ S3-T26 / T27 che số và phân quyền); test che số thuộc S3-T28.
+- Hiệu năng trên dữ liệu lớn (khoảng 500 hộ) thuộc S3-T31.
+
+Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 4): **0 vi phạm khớp cặp / lồng vùng**; các task chưa có vùng (T22 trở đi, trừ task của con người) là việc của khối sau.
+<!-- <<< [S3-T18][S3-T21] kết thúc -->
 
 
 
