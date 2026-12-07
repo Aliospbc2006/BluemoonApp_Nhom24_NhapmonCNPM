@@ -16,3 +16,9 @@ target/
 .settings/
 # <<< [S1-T03] kết thúc
 
+# >>> [S3-T24] bắt đầu: không đưa tệp sao lưu dữ liệu lên Git (chứa mã băm mật khẩu và dữ liệu cá nhân)
+# [S3-T24] Tệp sao lưu dữ liệu và thư mục sao lưu mặc định
+backups/
+*.bmbak
+*.bmbak.tmp
+# <<< [S3-T24] kết thúc

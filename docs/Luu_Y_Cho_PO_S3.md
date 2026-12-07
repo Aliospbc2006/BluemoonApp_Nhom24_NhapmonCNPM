@@ -137,6 +137,48 @@ Khối này **hiện số giấy tờ nguyên văn** (nếu nhân khẩu có) �
 - Chưa chạy thử giao diện hai màn hình mới bằng tay; việc PO nghiệm thu US-33 và US-28 (S3-T46 trở đi) là việc của con người.
 <!-- <<< [S3-T16][S3-T17][S3-T19][S3-T20] kết thúc -->
 
+<!-- >>> [S3-T22][S3-T23][S3-T24] bắt đầu: điểm cần PO quyết định của khối 5 (US-38 sao lưu và khôi phục dữ liệu) -->
+## Khối 5 – Sao lưu và khôi phục dữ liệu (US-38)
+
+### 6.1 Tệp sao lưu chứa mã băm mật khẩu và dữ liệu cá nhân — cần bảo vệ
+Tệp sao lưu có MỌI bảng: mã băm và muối mật khẩu của mọi tài khoản (`accounts`), họ tên, ngày sinh, **số giấy tờ ĐẦY ĐỦ chưa che** (`residents.id_number`; việc che của US-35 chỉ áp dụng khi hiển thị, không áp dụng cho tệp sao lưu), thông tin liên hệ của chủ hộ, và toàn bộ thanh toán.
+Hệ quả: (a) ai lấy được tệp có thể dò mật khẩu ngoại tuyến (PBKDF2, vẫn là tấn công khả thi với mật khẩu yếu) và đọc dữ liệu cá nhân; (b) tệp **không được mã hóa** và không được đưa lên Git (`.gitignore` đã bỏ qua `backups/`, `*.bmbak`); (c) tệp tạo ra có quyền `rw-------` trên hệ điều hành POSIX; **từ khối 9 (F-02) trên Windows tệp cũng được đặt quyền chỉ còn chủ sở hữu** (ACL), và thư mục cũng vậy nếu ứng dụng tự tạo ra nó; thư mục có sẵn do người dùng chọn thì KHÔNG bị đổi quyền. Nếu không đặt được quyền (ví dụ ổ đĩa không hỗ trợ ACL) thì ứng dụng ghi cảnh báo vào nhật ký và vẫn sao lưu, nên vẫn nên đặt `backup.dir` ở nơi chỉ Quản trị truy cập.
+Đề xuất cho PO: đặt `backup.dir` ở nơi chỉ Quản trị truy cập; xem xét mã hóa tệp bằng mật khẩu hoặc dùng ổ đĩa mã hóa nếu sao lưu ra ngoài máy (chưa làm: cần quyết định quản lý khóa). Đây là rủi ro liên quan NFR bảo vệ dữ liệu cá nhân và US-35.
+
+### 6.2 Sao lưu logic JDBC khác `mysqldump` — chờ PO xác nhận
+Đã chọn: sao lưu bằng chính kết nối JDBC của ứng dụng (đọc từng bảng, ghi tệp định dạng riêng), vì `mysqldump` không có trên máy người dùng cuối và không chạy được trên H2 dùng để kiểm thử. Khác biệt cần biết:
+- chỉ sao lưu DỮ LIỆU của 11 bảng của ứng dụng; không sao lưu cấu trúc bảng, chỉ mục, người dùng và quyền MySQL, cấu hình MySQL, file `bluemoon.local.properties`;
+- tệp **chỉ khôi phục được bằng ứng dụng này** (không nạp được bằng `mysql < tệp`), và chỉ vào CSDL có cùng tập cột (tệp của phiên bản cấu trúc khác bị từ chối rõ ràng, không đoán mò);
+- với kho dữ liệu lớn hoặc cần sao lưu vật lý / theo thời điểm (binlog), nên dùng thêm công cụ của MySQL; nếu PO muốn đổi sang `mysqldump`, nơi thay là `BackupService`.
+
+### 6.3 Giá trị đề xuất chưa chốt — chờ PO xác nhận
+| Mục | Giá trị đã chọn | Ghi chú |
+|---|---|---|
+| Lịch sao lưu tự động | `backup.schedule=daily` (mặc định trong `AppConfig` và file mẫu) | US-38 ghi "đề xuất: hằng ngày, chưa chốt". Đặt `off` để tắt. Nếu PO chọn mặc định `off` thì sửa `AppConfig.DEFAULT_BACKUP_SCHEDULE` và file mẫu. |
+| Thế nào là "hằng ngày" | Mỗi ngày dương lịch (múi giờ Việt Nam) có tối đa MỘT bản tự động, làm khi ứng dụng đang chạy | Máy tắt cả ngày thì ngày đó không có bản. Không có giờ cố định (ví dụ 23:00) vì ứng dụng là phần mềm máy bàn, không chạy nền suốt ngày. |
+| Thư mục sao lưu | `backup.dir=backups` (cạnh nơi chạy ứng dụng) | Đường dẫn tương đối tính từ thư mục chạy; nên đặt đường dẫn tuyệt đối trên ổ KHÁC ổ chứa MySQL, nếu không sự cố ổ đĩa mất cả hai. |
+| Số bản giữ lại | Không giới hạn, không tự xóa bản cũ | Mỗi ngày một tệp sẽ chiếm dần ổ đĩa; PO cần chọn chính sách giữ (ví dụ 30 bản gần nhất) hoặc giao người dùng tự dọn. |
+| Ai được sao lưu / khôi phục | Chỉ Quản trị hệ thống (`Permission.BACKUP_RESTORE`) | Thủ quỹ không thấy mục menu và bị chặn ở tầng service (AC-US38-04). Cần PO xác nhận cùng ma trận vai trò (OQ-04). |
+| Tên tệp / phần mở rộng | `bluemoon_backup_yyyyMMdd_HHmmss.bmbak` (thêm `_2`, `_3` nếu trùng giây) | Tên theo đồng hồ ứng dụng (múi giờ Việt Nam). |
+
+### 6.4 Sau khôi phục người dùng phải đăng nhập lại — chờ PO xác nhận
+Khôi phục thay cả bảng tài khoản, nên tài khoản đang đăng nhập có thể không còn trong bản sao lưu hoặc có mật khẩu / vai trò khác. Đã chọn: khôi phục thành công thì **kết thúc phiên** và đưa về màn hình đăng nhập (đăng nhập bằng tài khoản có trong bản sao lưu). Nếu khôi phục thất bại thì giữ nguyên dữ liệu và phiên.
+Phòng khóa mình ngoài hệ thống: tệp không có tài khoản Quản trị nào bị từ chối trước khi xóa bất cứ gì. Không kiểm tra thêm việc tài khoản Quản trị trong tệp có đang bị vô hiệu hóa hay không (nếu tất cả Quản trị trong tệp bị vô hiệu hóa thì không ai đăng nhập được; quản trị cơ sở dữ liệu phải sửa bảng `account_status` bằng tay).
+Xác nhận: hộp thoại cảnh báo ba dòng (dữ liệu hiện tại bị thay thế hoàn toàn, thay đổi sau lúc sao lưu mất và không hoàn tác, phải đăng nhập lại), nút mặc định là "Hủy", kèm bản xem trước (thời điểm sao lưu, số bản ghi từng bảng, tổng tiền đã thu). Không bắt gõ lại mật khẩu hay gõ chữ xác nhận; nếu PO muốn mạnh hơn thì thêm trong `BackupActions.restore`.
+
+### 6.5 Sao lưu tự động là tác vụ hệ thống
+Bộ lập lịch chạy từ lúc mở ứng dụng (kể cả khi chưa ai đăng nhập) nên không thể kiểm quyền theo phiên; nó gọi hàm nội bộ không kiểm phiên, quyền của nó là cấu hình `backup.schedule` trong file cục bộ (người sửa được file này đã có quyền trên máy). Mọi thao tác bằng tay vẫn kiểm `BACKUP_RESTORE`. Bản tự động cũng chứa mã băm mật khẩu (mục 6.1).
+Chỉ chạy khi ứng dụng đang mở; chưa có thông báo trên giao diện khi sao lưu tự động thất bại (chỉ ghi log). Nhiều máy cùng dùng một MySQL: mỗi máy tự sao lưu theo thư mục riêng của nó, có thể trùng ngày; chưa có khóa điều phối.
+
+### 6.6 Khôi phục là THAY THẾ, không trộn
+Đã chọn: xóa sạch rồi nạp lại đúng nội dung tệp; không có chế độ "trộn" hay "chỉ khôi phục một bảng". Mọi thay đổi sau thời điểm sao lưu (kể cả thanh toán mới) mất. Khuyến nghị cho PO: sao lưu một bản NGAY TRƯỚC khi khôi phục (chưa tự động hóa việc này); đóng các bản ứng dụng đang mở trên máy khác trước khi khôi phục (chưa có cơ chế khóa: người đang làm việc trong lúc khôi phục có thể gặp lỗi hoặc ghi đè dữ liệu vừa khôi phục).
+
+### 6.7 Khôi phục cần cùng cấu trúc bảng
+Tệp ghi tên cột; khôi phục so với cột thật của CSDL và từ chối nếu khác. Khi một sprint sau thêm cột hoặc bảng, tệp cũ sẽ không khôi phục được vào CSDL mới (chưa có cơ chế nâng cấp tệp); thêm bảng thì phải thêm vào `BackupService.TABLES` (có test canh).
+
+### 6.8 Chưa kiểm chứng trên MySQL thật
+Mọi kiểm thử chạy trên H2 chế độ MySQL. Điểm cần chạy thử trên MySQL 8 (S3-T46 trở đi, người thật): (1) sao lưu và khôi phục trọn vòng với dữ liệu trình diễn lớn (S3-T29); (2) `AUTO_INCREMENT` sau khôi phục: MySQL InnoDB tự đẩy bộ đếm lên theo id lớn nhất khi chèn id tường minh nên thêm bản ghi mới không trùng id (theo tài liệu MySQL, chưa thử); lệnh `DELETE` không làm bộ đếm lùi nên không xung đột; (3) ảnh chụp `REPEATABLE READ` khi đang có người ghi thanh toán (H2 mặc định READ COMMITTED nên test không chứng minh được tính nhất quán này); (4) một giao dịch khôi phục lớn không vượt giới hạn của MySQL (`innodb_buffer_pool`, `max_allowed_packet` với lô 500 dòng đã được giữ nhỏ).
+<!-- <<< [S3-T22][S3-T23][S3-T24] kết thúc -->
 
 
 

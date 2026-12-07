@@ -86,6 +86,24 @@ Ghi chú:
 - Kết quả tìm nhân khẩu kèm số căn hộ và tên chủ hộ chỉ với `RESIDENT_VIEW` (xem `Luu_Y_Cho_PO_S3.md` mục 5.7). **Số giấy tờ trong kết quả tìm kiếm chưa được che** ở khối này; `ID_VIEW_FULL` (chỉ Quản trị xem đầy đủ) và việc che số là S3-T26 / T27, sẽ cập nhật ma trận ở đó.
 <!-- <<< [S3-T16][S3-T17][S3-T19][S3-T20] kết thúc -->
 
+<!-- >>> [S3-T22][S3-T24] bắt đầu: ma trận quyền cho sao lưu và khôi phục dữ liệu (khối 5), thêm quyền BACKUP_RESTORE -->
+## Khối 5 – Sao lưu và khôi phục dữ liệu (US-38)
+
+**Thêm quyền mới `BACKUP_RESTORE`** ("Sao lưu và khôi phục dữ liệu") — ĐỀ XUẤT, chờ PO (xem `Luu_Y_Cho_PO_S3.md` mục 6.3). Khai báo ở `Permission` (vùng `[S3-T22]`). `PermissionMatrix` **không phải sửa mã**: Quản trị đã có mọi quyền (`EnumSet.allOf`), Thủ quỹ không được liệt kê quyền này nên bị cấm.
+
+| Chức năng | Quyền kiểm tra ở tầng service (`BackupService`) | Quản trị hệ thống | Thủ quỹ |
+|---|---|:-:|:-:|
+| Sao lưu toàn bộ dữ liệu bằng một thao tác (`backup`) | `BACKUP_RESTORE` | ✔ | ✘ |
+| Xem trước tệp sao lưu (`preview`) | `BACKUP_RESTORE` | ✔ | ✘ |
+| Khôi phục từ tệp sao lưu (`restore`) | `BACKUP_RESTORE` (và phải xác nhận: `confirmed = true`) | ✔ | ✘ |
+| Mục menu "Sao lưu dữ liệu..." và "Khôi phục dữ liệu..." trong menu Hệ thống | `BACKUP_RESTORE` (giao diện chỉ ẩn / hiện mục) | ✔ | không hiện |
+| Sao lưu tự động theo lịch (`BackupScheduler`) | **Không theo phiên**: tác vụ hệ thống, bật bằng cấu hình `backup.schedule` trong file cục bộ | (không có người dùng) | (không có người dùng) |
+
+Ghi chú:
+- Chưa đăng nhập ném `AuthenticationRequiredException`, Thủ quỹ ném `AccessDeniedException` (test `BackupRestoreTest.ac_us38_04_only_admin_can_back_up_and_restore` kiểm cả ba hàm, kiểm Thủ quỹ không tạo được tệp và không đổi được dữ liệu; test này đồng thời kiểm ô Quản trị / Thủ quỹ của `BACKUP_RESTORE` trong ma trận). Ô cấm của Thủ quỹ còn do `PermissionTest.ac_us05_matrix_every_cell` kiểm (tập mong đợi của Thủ quỹ không có quyền này).
+- **Ngoại lệ duy nhất của quy tắc "mọi hàm service kiểm quyền":** `BackupService.writeBackup` (không công khai, cùng gói) không kiểm phiên vì chỉ `BackupScheduler` gọi, trong lúc ứng dụng mở nhưng chưa ai đăng nhập. Test `BackupSchedulerTest.scheduled_backup_is_a_system_job_while_manual_backup_still_needs_the_permission` ghi nhận ranh giới này. Khối kiểm tra quyền toàn diện (S3-T38) cần duyệt hàm công khai `BackupScheduler.start / stop` (không đụng dữ liệu) và nhớ hàm `writeBackup` KHÔNG được mở rộng thành công khai.
+- Khôi phục kết thúc phiên đăng nhập hiện tại (xem `Luu_Y_Cho_PO_S3.md` mục 6.4).
+<!-- <<< [S3-T22][S3-T24] kết thúc -->
 
 
 

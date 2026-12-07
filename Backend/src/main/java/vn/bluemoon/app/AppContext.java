@@ -21,6 +21,7 @@ import vn.bluemoon.db.SchemaLoader;
 import vn.bluemoon.service.AccountService;
 import vn.bluemoon.service.AdminSeeder;
 import vn.bluemoon.service.AuthService;
+import vn.bluemoon.service.BackupScheduler;
 import vn.bluemoon.service.BackupService;
 import vn.bluemoon.service.ContributionStatisticsService;
 import vn.bluemoon.service.FeeService;
@@ -89,6 +90,9 @@ public final class AppContext {
     // >>> [S3-T22] bắt đầu: dịch vụ sao lưu và khôi phục dữ liệu (US-38)
     public final BackupService backups;  // [S3-T22][S3-T23] sao lưu một thao tác, xem trước và khôi phục tệp sao lưu (cần quyền BACKUP_RESTORE)
     // <<< [S3-T22] kết thúc
+    // >>> [S3-T24] bắt đầu: bộ lập lịch sao lưu tự động (US-38, tùy chọn); chỉ được khởi chạy ở Frontend (App), không chạy trong kiểm thử
+    public final BackupScheduler backupScheduler;  // [S3-T24] theo cấu hình backup.schedule và backup.dir
+    // <<< [S3-T24] kết thúc
     // >>> [S1-T02] bắt đầu: các thành phần riêng và hàm tạo của AppContext
 
     private final AccountDao accountDao = new AccountDao();
@@ -152,6 +156,9 @@ public final class AppContext {
         // >>> [S3-T22] bắt đầu: lắp ráp dịch vụ sao lưu (đọc / ghi trực tiếp qua Database, không có DAO riêng)
         this.backups = new BackupService(database, session, clock);
         // <<< [S3-T22] kết thúc
+        // >>> [S3-T24] bắt đầu: lắp ráp bộ lập lịch sao lưu (sai giá trị backup.schedule thì báo lỗi cấu hình ngay khi khởi động)
+        this.backupScheduler = new BackupScheduler(this.backups, config.backupSchedule(), config.backupDir(), clock);
+        // <<< [S3-T24] kết thúc
         // >>> [S1-T02] bắt đầu: đóng hàm tạo AppContext
     }
     // <<< [S1-T02] kết thúc
