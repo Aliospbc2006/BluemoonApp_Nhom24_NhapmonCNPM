@@ -12,6 +12,7 @@ import vn.bluemoon.model.MovementType;
 import vn.bluemoon.model.Resident;
 import vn.bluemoon.service.InputParsers;
 import vn.bluemoon.service.MovementForm;
+import vn.bluemoon.service.Permission;
 import vn.bluemoon.service.ResidentForm;
 
 /**
@@ -77,6 +78,11 @@ final class ResidentFormDialog extends FormDialog {
             Resident profile = context.residents.get(existing.id());
             idNumber.setText(profile.idNumber() == null ? "" : profile.idNumber());
             // <<< [S3-T26] kết thúc
+            // >>> [S3-T27] bắt đầu: người không có quyền xem đầy đủ chỉ thấy bản che nên không sửa được ô số giấy tờ (service giữ nguyên số đang lưu)
+            if (!context.session.requireLogin().can(Permission.ID_VIEW_FULL)) {
+                idNumber.setEditable(false);
+            }
+            // <<< [S3-T27] kết thúc
             // >>> [S1-T33] bắt đầu: hết khối điền sẵn dữ liệu khi sửa
         }
         // <<< [S1-T33] kết thúc

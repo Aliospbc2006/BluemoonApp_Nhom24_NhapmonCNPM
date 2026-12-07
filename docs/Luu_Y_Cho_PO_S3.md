@@ -180,6 +180,37 @@ Tệp ghi tên cột; khôi phục so với cột thật của CSDL và từ ch�
 Mọi kiểm thử chạy trên H2 chế độ MySQL. Điểm cần chạy thử trên MySQL 8 (S3-T46 trở đi, người thật): (1) sao lưu và khôi phục trọn vòng với dữ liệu trình diễn lớn (S3-T29); (2) `AUTO_INCREMENT` sau khôi phục: MySQL InnoDB tự đẩy bộ đếm lên theo id lớn nhất khi chèn id tường minh nên thêm bản ghi mới không trùng id (theo tài liệu MySQL, chưa thử); lệnh `DELETE` không làm bộ đếm lùi nên không xung đột; (3) ảnh chụp `REPEATABLE READ` khi đang có người ghi thanh toán (H2 mặc định READ COMMITTED nên test không chứng minh được tính nhất quán này); (4) một giao dịch khôi phục lớn không vượt giới hạn của MySQL (`innodb_buffer_pool`, `max_allowed_packet` với lô 500 dòng đã được giữ nhỏ).
 <!-- <<< [S3-T22][S3-T23][S3-T24] kết thúc -->
 
+<!-- >>> [S3-T26][S3-T27] bắt đầu: điểm cần PO quyết định của khối 6 (US-35 che số giấy tờ tùy thân) -->
+## Khối 6 – Che số giấy tờ tùy thân (US-35)
+
+### 7.1 Cách che: 4 ký tự cuối — chờ PO xác nhận
+AC-US35-01 ghi "chỉ hiển thị 4 ký tự cuối (mục tiêu đề xuất, chưa chốt)". Đã chọn: giữ **4 ký tự cuối**, **mỗi ký tự bị che là một dấu `*`** (số 9 chữ số hiện `*****6789`, số 12 chữ số hiện `********6789`).
+Hai điểm nhỏ cần PO biết: (a) số dài hiện nhiều dấu sao hơn số ngắn, nên người nhìn biết số có 9 hay 12 chữ số (nếu PO muốn giấu cả độ dài: dùng số dấu sao cố định, sửa ở `IdNumberMask.mask`); (b) số có **không quá 4 ký tự thì che hết** (`****`), vì hiện cả 4 ký tự của số 4 ký tự là lộ nguyên số (hệ thống hiện chỉ nhận số 9 hoặc 12 chữ số nên trường hợp này không xảy ra trong thực tế). Nhân khẩu chưa có số: ô để trống.
+Nơi sửa: `IdNumberMask` (`VISIBLE_TAIL`, `MASK_CHAR`, `mask`).
+
+### 7.2 Danh sách luôn che, kể cả với Quản trị; số đầy đủ chỉ ở hồ sơ — chờ PO xác nhận
+AC-US35-01 áp dụng cho "danh sách hoặc kết quả tìm kiếm" không phân vai trò; AC-US35-02/03 nói việc xem đầy đủ khi "mở một nhân khẩu / mở hồ sơ nhân khẩu". Đã chọn: **mọi danh sách và kết quả tìm kiếm là bản che cho cả Quản trị**; số đầy đủ chỉ qua `ResidentService.get` (hồ sơ một nhân khẩu), tức hai nơi trên giao diện: **form sửa nhân khẩu** và nút **"Xem số giấy tờ"** (có hộp thoại xác nhận) ở màn hình Nhân khẩu và Chi tiết hộ.
+Phương án khác: cho Quản trị thấy số đầy đủ ngay trong danh sách (khi đó AC-US35-01 chỉ đúng với Thủ quỹ; cần thêm cột và sửa `ResidentViewBuilder`). Danh sách Nhân khẩu của Sprint 1 vốn không có cột số giấy tờ nên không đổi hình dạng.
+
+### 7.3 Ai được xem đầy đủ: `ID_VIEW_FULL` chỉ Quản trị — chờ PO xác nhận (cùng OQ-04)
+Đã thêm quyền mới `Permission.ID_VIEW_FULL` ("Xem đầy đủ số giấy tờ tùy thân"): **Quản trị hệ thống có, Thủ quỹ không** (đề bài US-35 và BRIEF). Kiểm ở **tầng service** (`ResidentService.get`): Thủ quỹ gọi thẳng service cũng chỉ nhận bản che. Nếu PO muốn Thủ quỹ cũng xem được (ví dụ để đối chiếu khi thu phí): thêm `Permission.ID_VIEW_FULL` vào tập của Thủ quỹ trong `PermissionMatrix` và `PermissionTest.TREASURER_ALLOWED`.
+Ghi chú vai trò sau này: nếu PO tạo vai trò có `RESIDENT_EDIT` mà không có `ID_VIEW_FULL`, người đó thấy ô số giấy tờ ở form sửa dạng chỉ đọc (bản che) và lưu form thì số đang lưu được giữ nguyên; không thể xóa hay đổi số của người khác qua form đó, nhưng có thể thêm nhân khẩu mới kèm số tự nhập. Cần PO xác nhận nếu muốn chặn cả việc nhập số ở form thêm.
+
+### 7.4 Tệp sao lưu và việc "xuất" dữ liệu (AC-US35-02) — cần PO biết
+- Ứng dụng **chưa có** chức năng xuất danh sách nhân khẩu. Việc xuất duy nhất tạo ra tệp chứa dữ liệu cá nhân là **sao lưu** (khối 5), chỉ Quản trị (`BACKUP_RESTORE`); Thủ quỹ bị từ chối và không tạo được tệp (test). Coi đó là phần "xuất bị từ chối" của AC-US35-02 trong phạm vi hiện có.
+- **Tệp sao lưu chứa số giấy tờ ĐẦY ĐỦ** (và mã băm mật khẩu), không che, không mã hóa. Cố ý không đổi: khôi phục cần đủ dữ liệu. Rủi ro đã nêu ở mục 6.1; US-35 không giải quyết được vì tệp không phải màn hình. Đề xuất giữ nguyên: bảo vệ bằng quyền thư mục `backup.dir`, và mã hóa tệp là quyết định riêng của PO (chưa làm).
+- Khi sau này thêm chức năng xuất (US-36 có nhắc "lần xuất dữ liệu"), chức năng đó phải kiểm `ID_VIEW_FULL` hoặc dùng `IdNumberMask`.
+
+### 7.5 Xác nhận có lưu số giấy tờ hay không (OQ-08) — chờ PO
+Mục tiêu "Xác nhận có lưu số giấy tờ hay không (OQ-08)" của US-35 là việc của PO, không phải của mã. Hệ thống hiện **vẫn lưu** số CCCD/CMND (tùy chọn, 9 hoặc 12 chữ số) ở bảng `residents` và dữ liệu trình diễn có 6 số giả. Nếu PO quyết định không lưu: bỏ ô số ở form và cột `id_number` (phải sửa cả script `03_nhan_khau.sql`, sao lưu và test), che số khi đó không còn cần.
+
+### 7.6 Việc xem số đầy đủ chưa được ghi nhật ký
+Mỗi lần Quản trị xem số đầy đủ (nút hoặc form sửa) hiện **không để lại dấu vết**. US-36 (nhật ký thao tác) là khối sau; nếu PO muốn truy vết ai đã xem số giấy tờ của ai, khối đó cần ghi một dòng cho mỗi lần gọi `ResidentService.get` của người có `ID_VIEW_FULL`.
+
+### 7.7 Số giấy tờ không được tìm kiếm (nối mục 5.6 và 5.8)
+Đã giữ: tìm nhân khẩu **không** tìm theo số giấy tờ (kể cả 4 ký tự cuối), nếu không người chỉ thấy bản che vẫn dò ra số. Điều kiện ở mục 5.8 ("không nên phát hành trước khi T26 và T27 xong") nay đã được đáp ứng ở tầng mã: số giấy tờ trong kết quả tìm kiếm và mọi danh sách là bản che; việc nghiệm thu giao diện là việc của con người.
+- Chưa chạy thử giao diện (nút xem số, hộp thoại xác nhận, ô chỉ đọc) bằng tay; việc PO nghiệm thu US-35 là việc của con người.
+<!-- <<< [S3-T26][S3-T27] kết thúc -->
 
 
 

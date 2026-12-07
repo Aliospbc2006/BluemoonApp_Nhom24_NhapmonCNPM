@@ -25,6 +25,9 @@ public enum Permission {
     // >>> [S3-T22] bắt đầu: quyền sao lưu và khôi phục dữ liệu (chỉ Quản trị: ma trận cấp mọi quyền cho Quản trị và không cấp cho Thủ quỹ; ĐỀ XUẤT, chờ PO). Gắn T22 vì BackupService.backup là nơi đầu tiên cần quyền này
     BACKUP_RESTORE("Sao lưu và khôi phục dữ liệu"),
     // <<< [S3-T22] kết thúc
+    // >>> [S3-T27] bắt đầu: quyền xem số giấy tờ tùy thân đầy đủ (chỉ Quản trị: ma trận cấp mọi quyền cho Quản trị và không cấp cho Thủ quỹ; ĐỀ XUẤT, chờ PO)
+    ID_VIEW_FULL("Xem đầy đủ số giấy tờ tùy thân"),
+    // <<< [S3-T27] kết thúc
     // >>> [S1-T46][S1-T47] bắt đầu: quyền quản lý tài khoản và phần nhãn của enum
     ACCOUNT_MANAGE("Quản lý tài khoản và vai trò");
 
