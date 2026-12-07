@@ -154,6 +154,13 @@ final class MainFrame extends JFrame {
             menu.add(backup);
         }
         // <<< [S3-T22] kết thúc
+        // >>> [S3-T23] bắt đầu: mục Khôi phục dữ liệu... (US-38): chỉ hiện với quyền BACKUP_RESTORE; khôi phục xong thì về màn hình đăng nhập
+        if (session.can(Permission.BACKUP_RESTORE)) {
+            JMenuItem restore = new JMenuItem("Khôi phục dữ liệu...");
+            restore.addActionListener(e -> BackupActions.restore(this, context, onLogout));
+            menu.add(restore);
+        }
+        // <<< [S3-T23] kết thúc
         // >>> [S1-T04] bắt đầu: đăng xuất, thoát và chuyển màn hình
         menu.addSeparator();
         JMenuItem logout = new JMenuItem("Đăng xuất");
