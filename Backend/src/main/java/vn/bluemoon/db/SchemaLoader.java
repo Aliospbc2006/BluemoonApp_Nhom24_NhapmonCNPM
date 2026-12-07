@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -141,6 +142,51 @@ public final class SchemaLoader {
     }
     // <<< [S1-T26] kết thúc
 
+    // >>> [S3-T29] bắt đầu: dữ liệu giả LỚN (500 hộ) nạp bằng hàm riêng, từ chối nạp trùng
+    /** Script dữ liệu giả lớn (US-39), do {@code tools/gen_large_demo.js} sinh ra. Nạp bằng {@link #loadLargeDemoData}, KHÔNG nằm trong {@link #loadDemoData}. */
+    public static final String LARGE_DEMO_SCRIPT = "92_du_lieu_lon.sql";
+
+    /** Mẫu số căn hộ của bộ dữ liệu lớn (T1-0101 đến T5-2005; trong LIKE, dấu gạch dưới là một ký tự bất kỳ). Hộ giả nhỏ (A-101...) không khớp mẫu này. */
+    public static final String LARGE_DEMO_APARTMENT_PATTERN = "T_-____";
+
+    /**
+     * Nạp bộ dữ liệu giả lớn (500 hộ, 2.000 nhân khẩu, 2.000 khoản phải thu, thanh toán) trong MỘT giao dịch: lỗi thì không đổi gì. Chạy được trên CSDL trống
+     * lẫn sau {@link #loadDemoData} (hai bộ không trùng số căn hộ lẫn khoản thu). Từ chối ({@link IllegalStateException}) nếu bộ lớn đã được nạp (đã có hộ
+     * khớp {@link #LARGE_DEMO_APARTMENT_PATTERN}) hoặc nếu đã có khoản thu trùng tên và kỳ với khoản thu của bộ này (Phí vệ sinh, Phí an ninh, Quỹ khuyến học).
+     */
+    public static void loadLargeDemoData(Database db) {
+        boolean alreadyLoaded = db.read(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement("SELECT COUNT(*) FROM households WHERE apartment_number LIKE ?")) {
+                ps.setString(1, LARGE_DEMO_APARTMENT_PATTERN);
+                try (ResultSet rs = ps.executeQuery()) {
+                    rs.next();
+                    return rs.getLong(1) > 0;
+                }
+            }
+        });
+        if (alreadyLoaded) {
+            throw new IllegalStateException("Đã có dữ liệu giả lớn (các hộ T1-0101 trở đi), không nạp lại để tránh trùng lặp.");
+        }
+        try {
+            run(db, LARGE_DEMO_SCRIPT);
+        } catch (DataAccessException e) {
+            if (causedByDuplicateKey(e)) {
+                throw new IllegalStateException("Không nạp được dữ liệu giả lớn vì đã có khoản thu hoặc hộ trùng tên / kỳ / số căn hộ với bộ này; "
+                        + "chưa có gì được ghi.", e);
+            }
+            throw e;
+        }
+    }
+
+    private static boolean causedByDuplicateKey(Throwable error) {
+        for (Throwable t = error; t != null; t = t.getCause()) {
+            if (t instanceof SQLException sql && SqlErrors.isDuplicateKey(sql)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    // <<< [S3-T29] kết thúc
 
 
     // >>> [S1-T03] bắt đầu: chạy script trong một giao dịch, tách câu lệnh, đọc script từ /db

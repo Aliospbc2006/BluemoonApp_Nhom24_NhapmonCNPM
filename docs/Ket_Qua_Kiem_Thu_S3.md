@@ -350,6 +350,30 @@ Giới hạn của biên bản:
 Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 6): **0 vi phạm khớp cặp / lồng vùng**; T26, T27, T28 đều có vùng; các task chưa có vùng còn lại (T29 trở đi, trừ task của con người) là việc của khối sau.
 <!-- <<< [S3-T28] kết thúc -->
 
+<!-- >>> [S3-T29] bắt đầu: bản ghi kiểm thử của khối 7 (US-39 hiệu năng), phần dữ liệu lớn -->
+## Khối 7 – Dữ liệu lớn, chỉ mục và đo thời gian phản hồi (S3-T29 đến S3-T31)
+
+> BẢN NHÁP ghi kết quả chạy tự động, **chờ người thật xác nhận**. Không thay thế nghiệm thu của PO. Không có số liệu đo bằng tay trong phần này.
+
+| Mục | Giá trị |
+|---|---|
+| Môi trường | **H2 2.2.224 chế độ MySQL, CSDL trong bộ nhớ, KHÔNG phải MySQL thật**. Máy: Windows 11, Intel Core i7-10870H 2,20 GHz (8 nhân, 16 luồng), 15,8 GB RAM, Java Temurin 25.0.1, bộ nhớ tối đa của JVM 4.044 MB (chạy bằng `./mvnw -o test` trong `sprint3_code`) |
+| Phạm vi của phần này | script `92_du_lieu_lon.sql`, `SchemaLoader.loadLargeDemoData` và cờ `--demo-large` (chỉ biên dịch, chưa bấm chạy ứng dụng); lớp `LargeDemoDataTest` có 9 test |
+
+### Bộ dữ liệu lớn (S3-T29)
+
+| Test | Kiểm tra |
+|---|---|
+| `counts_match_the_generated_header` | 500 hộ, 2.000 nhân khẩu, 6 khoản thu, 5 phiên bản đơn giá, 2.000 khoản phải thu, 2.225 thanh toán còn hiệu lực, 415 đã hủy, 415 dòng lịch sử hủy |
+| `apartments_are_unique_and_households_are_well_formed` | 500 số căn hộ khác nhau, đều khớp `T_-____`; mỗi hộ đúng một chủ hộ và 2 đến 6 nhân khẩu; tên chủ hộ trùng nhân khẩu chủ hộ; diện tích 40 đến 130 m2; số giấy tờ không trùng nhau |
+| `foreign_keys_and_money_are_consistent` | thanh toán khớp hộ và khoản thu của khoản phải thu; `amount_due` đúng công thức làm tròn; tổng phải đóng 400.150.000 đ và tổng thanh toán còn hiệu lực 283.880.000 đ khớp dòng tổng cộng của script; không khoản nào nộp vượt; khoản tự nguyện không có khoản phải thu; ngày nộp từ 01/09/2026 đến 03/11/2026 |
+| `covers_every_payment_situation` | Phí vệ sinh 11/2026: mỗi trạng thái Chưa đóng / Đóng một phần / Đã đóng có ít nhất 50 hộ; có hộ đóng nhiều lần; có thanh toán bắt buộc đã hủy và khoản phải thu chỉ có thanh toán đã hủy; đợt tự nguyện có đóng góp (không phải hộ nào cũng đóng) và có lượt đã hủy |
+| `services_work_on_the_large_data` | tìm hộ (danh sách đủ 500, hộ đầu `T1-0101`, hộ cuối `T5-2005`, tìm `T3-1005` ra một hộ), tìm nhân khẩu (2.000; "phong" không dấu ra kết quả), hộ chưa đóng khớp số khoản chưa đủ, thống kê tổng khớp 400.150.000 đ và 283.880.000 đ |
+| `second_load_is_refused` | nạp lần hai ném `IllegalStateException` và không đổi dữ liệu |
+| `loads_on_top_of_the_small_demo_without_changing_it` | nạp bộ lớn sau bộ nhỏ: 505 hộ, 2.010 nhân khẩu, 11 khoản thu, `A-101` vẫn còn; nạp lần hai bị từ chối |
+| `conflicting_fee_refuses_and_rolls_back` | đã có "Phí vệ sinh 11/2026": từ chối bằng thông báo rõ, không có hộ nào được ghi |
+| `script_follows_the_portable_conventions` | hơn 4.000 câu, toàn `INSERT INTO`, mỗi câu một `;` cuối dòng, không `;` giữa dòng, không `ON DUPLICATE` / `MERGE INTO` |
+<!-- <<< [S3-T29] kết thúc -->
 
 
 
