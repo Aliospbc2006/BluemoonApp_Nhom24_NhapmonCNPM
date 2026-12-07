@@ -252,6 +252,61 @@ Giới hạn của biên bản:
 Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 4): **0 vi phạm khớp cặp / lồng vùng**; các task chưa có vùng (T22 trở đi, trừ task của con người) là việc của khối sau.
 <!-- <<< [S3-T18][S3-T21] kết thúc -->
 
+<!-- >>> [S3-T25] bắt đầu: bản ghi kiểm thử của khối 5 (US-38 sao lưu và khôi phục dữ liệu) -->
+## Khối 5 – Sao lưu và khôi phục dữ liệu (S3-T22 đến S3-T25)
+
+> BẢN NHÁP ghi kết quả chạy tự động, **chờ người thật xác nhận**. Không thay thế nghiệm thu của PO.
+
+| Mục | Giá trị |
+|---|---|
+| Môi trường | **H2 chế độ MySQL (bộ nhớ), KHÔNG phải MySQL thật**; thư mục sao lưu là thư mục tạm của JUnit (`@TempDir`). Chưa kiểm `REPEATABLE READ`, `AUTO_INCREMENT` và `getObject(LocalDate / LocalDateTime)` trên MySQL 8 |
+| Tổng số test sau khi thêm khối 5 | **326** (307 sau khối 4, cộng 13 của `BackupRestoreTest` và 6 của `BackupSchedulerTest`), 0 lỗi, 0 thất bại, 0 bỏ qua; `BUILD SUCCESS` (lệnh `./mvnw -o test` trong `sprint3_code`) |
+| Thời gian chạy | `BackupRestoreTest` 1,272 giây, `BackupSchedulerTest` 0,104 giây (đọc từ `Backend/target/surefire-reports`) |
+| Phạm vi | Tầng service: bộ dữ liệu trình diễn (`90_` + `91_`) cộng thanh toán đã sửa, đã hủy, tài khoản bị vô hiệu hóa và các dòng dữ liệu đặc biệt, để **cả 11 bảng đều có dữ liệu** (test kiểm từng bảng `> 0` trước khi sao lưu). Giao diện Swing (`BackupActions`, hai mục menu) **không có test tự động và chưa được mở bấm thử** |
+
+| Task | Lớp test | Số test | AC được phủ |
+|---|---|:-:|---|
+| S3-T25 (kiểm thử logic của T22, T23) | `BackupRestoreTest` | 13 | danh sách bảng (1), AC-US38-01 (3), AC-US38-02 (3 + bộ đếm id 1), AC-US38-03 (1), AC-US38-04 (1), tệp hỏng (1), khôi phục lỗi giữa chừng (1), thoát chuỗi (1) |
+| S3-T25 (kiểm thử logic của T24) | `BackupSchedulerTest` | 6 | cấu hình (1), hàm đến hạn (1), tên tệp (1), một lượt kiểm tra (1), tác vụ hệ thống và quyền (1), khởi chạy / dừng (1) |
+
+Chi tiết `BackupRestoreTest`:
+
+| AC | Test | Kiểm tra |
+|---|---|---|
+| (T22) | `backup_table_list_equals_real_tables` | `BackupService.TABLES` (11 bảng) bằng đúng tập bảng thật của CSDL (đọc `DatabaseMetaData`), và bảng con luôn đứng sau bảng cha (tài khoản, hộ, nhân khẩu, khoản thu, khoản phải thu, thanh toán) |
+| AC-US38-01 | `ac_us38_01_one_action_creates_one_timestamped_file` | MỘT lần gọi `backup` vào thư mục chưa có tạo đúng MỘT tệp `bluemoon_backup_20261103_100000.bmbak` (không tệp tạm), đủ 11 bảng, số bản ghi từng bảng bằng số đếm thật, tổng đã thu trong tệp bằng `FeeStatisticsService.total().totalCollected()`, đầu tệp là dấu hiệu + thời điểm, cuối tệp có dòng mã băm; `describe()` có nhãn tiếng Việt và `Money.format` |
+| AC-US38-01 | `ac_us38_01_two_backups_never_overwrite` | Hai lần sao lưu cùng giây: `..._100000.bmbak` và `..._100000_2.bmbak`, tệp đầu còn nguyên; 5 phút sau: `..._100500.bmbak` |
+| AC-US38-01 | `ac_us38_01_unwritable_directory_is_reported` | Thư mục không tạo được (trên đường có một tệp): `ValidationException` "Không ghi được tệp sao lưu"; thư mục null cũng bị từ chối |
+| AC-US38-02 | `ac_us38_02_restore_into_empty_database_matches_everything` | `TestApp` mới, **xóa trống cả 11 bảng** (kiểm từng bảng bằng 0), khôi phục: số bản ghi từng bảng bằng nguồn và bằng tóm tắt; tổng đã thu bằng nguồn (qua SQL và qua thống kê thu phí sau khi đăng nhập lại); **nội dung từng dòng của từng bảng giống hệt** (sao lưu lần hai của CSDL đích bằng tệp gốc, bỏ dòng thời điểm và mã băm); phiên kết thúc, sao lưu bị từ chối khi chưa đăng nhập lại, đăng nhập lại bằng tài khoản và mật khẩu trong tệp; danh sách tài khoản và trạng thái bằng nguồn |
+| AC-US38-02 | `ac_us38_02_special_values_survive_round_trip` | Dấu nháy kép và đơn, chấm phẩy, câu lệnh SQL, xuống dòng (`\r\n`), tab, gạch chéo ngược, chữ `\N`, tiếng Việt, emoji, U+2028; `id_number` là chữ `\N` / NULL / chuỗi rỗng phân biệt đúng; DECIMAL `12.30` giữ hai chữ số lẻ |
+| AC-US38-02 | `ac_us38_02_restore_replaces_existing_data` | CSDL đích đang có hai hộ "CU-1", "CU-2": sau khôi phục hai hộ đó mất, dữ liệu bằng tệp |
+| (T23) | `restored_database_accepts_new_rows_with_fresh_ids` | Sau khôi phục vào CSDL trống (bộ đếm thấp), thêm hộ, nhân khẩu, tài khoản, thanh toán, dòng lịch sử hủy: id mới đều lớn hơn id cũ lớn nhất, không lỗi trùng khóa (bộ đếm tự tăng của H2 chế độ MySQL tiến lên theo id tường minh) |
+| AC-US38-03 | `ac_us38_03_restore_needs_explicit_confirmation_and_warns` | `restore(file, false)`: `ValidationException` khóa `confirm` chứa "thay thế"; `RESTORE_WARNING` chứa "thay thế" và "đăng nhập lại"; dữ liệu và phiên không đổi; `preview` trả đúng tóm tắt của tệp và cũng không đổi gì; xác nhận rồi mới khôi phục (hộ thêm SAU sao lưu bị thay thế) |
+| AC-US38-04 | `ac_us38_04_only_admin_can_back_up_and_restore` | Ma trận: Quản trị có, Thủ quỹ không; chưa đăng nhập: `AuthenticationRequiredException` cho `backup`, `preview`, `restore`; Thủ quỹ: `AccessDeniedException` cho cả ba (và `restore(false)`), không tạo tệp, không đổi dữ liệu, phiên giữ nguyên; mục menu ẩn (`session.can` = false) |
+| (tệp hỏng) | `corrupted_or_malformed_files_are_rejected_and_database_unchanged` | 15 biến thể bị từ chối bởi `preview` và `restore` bằng `ValidationException`, CSDL không đổi và phiên giữ nguyên sau mỗi lần: byte ngẫu nhiên, tệp rỗng, cắt một nửa, mất dòng mã băm, đổi một byte, sai dấu hiệu, phiên bản 2, thiếu bảng cuối, số sai kiểu, ngày sai, chuỗi thoát sai, số bản ghi khai báo sai, cột lạ, không có Quản trị, thừa một giá trị trong dòng (các biến thể có mã băm hợp lệ được ký lại để chỉ hỏng ở đúng lỗi cần thử); tệp không tồn tại và thư mục cũng bị từ chối |
+| (quay lui) | `failure_in_the_middle_of_restore_rolls_everything_back` | Tệp qua kiểm tra định dạng nhưng lỗi ở bước chèn: (1) thanh toán trỏ tới hộ không tồn tại (vi phạm khóa ngoại ở bảng thứ 10, SAU khi mọi bảng đã bị `DELETE` và 9 bảng đã chèn), (2) trùng tên đăng nhập, (3) số tiền âm (ràng buộc CHECK): `ValidationException` "dữ liệu hiện tại được giữ nguyên"; dữ liệu giống hệt trước đó (kể cả hộ thêm sau sao lưu), phiên không bị kết thúc; sau đó khôi phục tệp tốt vẫn thành công |
+| (định dạng) | `escaping_round_trips_every_special_string` | 16 chuỗi đặc biệt đi và về nguyên vẹn qua `escape` / `decode`; chuỗi đã thoát không chứa xuống dòng hay tab thật; NULL (`\N`) khác chữ `\N` (`\\N`); DECIMAL giữ số chữ số lẻ; chuỗi thoát sai bị từ chối |
+
+Chi tiết `BackupSchedulerTest`:
+
+| AC | Test | Kiểm tra |
+|---|---|---|
+| (T24) | `configuration_defaults_and_parsing` | Mặc định `daily` và thư mục `backups`; `off` / `daily` không phân biệt hoa thường, bỏ khoảng trắng; `weekly` bị từ chối bằng tiếng Việt (cả khi tạo `AppContext`) |
+| (T24) | `is_due_is_a_pure_function_of_schedule_last_backup_and_now` | `off` không bao giờ đến hạn; `daily`: chưa có bản nào, qua nửa đêm, nhiều ngày trước thì đến hạn; cùng ngày hoặc đồng hồ chạy lùi thì chưa |
+| (T24) | `latest_backup_time_is_read_from_file_names` | Lấy dấu thời gian lớn nhất trong tên tệp (kể cả hậu tố `_2`); bỏ qua tệp tạm `.tmp`, tên khác, đuôi khác, ngày sai, thư mục chưa có |
+| (T24) | `run_if_due_creates_at_most_one_backup_per_day` | Đồng hồ giả: lượt đầu tạo bản hợp lệ, cùng ngày không tạo thêm (cả khi dựng bộ lập lịch mới, như khởi động lại), sang ngày mới tạo bản mới; lịch `off` không tạo cả thư mục |
+| (T24) | `scheduled_backup_is_a_system_job_while_manual_backup_still_needs_the_permission` | Bản tự động chạy khi chưa ai đăng nhập; sao lưu bằng tay vẫn bị từ chối khi chưa đăng nhập |
+| (T24) | `start_and_stop_are_safe_and_prompt` | `off` không tạo luồng; `daily` khởi chạy hai lần và dừng hai lần trong chưa đến 10 giây, chưa sao lưu trước lượt kiểm tra đầu (chờ 5 giây) |
+
+Giới hạn của biên bản:
+- Test chạy trên H2; chưa có lần chạy nào trên MySQL 8. Tính nhất quán của ảnh chụp `REPEATABLE READ` khi có người ghi đồng thời chưa được test (không có kiểm thử đồng thời cho sao lưu).
+- **Giao diện Swing không có test tự động và chưa được mở bấm thử**: hộp chọn thư mục / tệp, hộp thoại cảnh báo (nút mặc định "Hủy"), thông báo thành công, việc chuyển về đăng nhập sau khôi phục, mục menu ẩn với Thủ quỹ cần người thật kiểm tra (đối chiếu AC-US38-01, 03, 04 trên giao diện).
+- Luồng nền thật của bộ lập lịch (chờ 5 giây rồi mỗi giờ) không được chờ trong test; test kiểm `runIfDue` với đồng hồ giả, khởi chạy / dừng, nhưng chưa kiểm một lượt tự chạy bằng đồng hồ thật.
+- Không có test hiệu năng sao lưu / khôi phục trên dữ liệu lớn (khoảng 500 hộ, S3-T29 / T31 của khối sau).
+- Tệp sao lưu của test chỉ nằm trong thư mục tạm của JUnit, không ghi vào cây dự án.
+
+Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 5): **0 vi phạm khớp cặp / lồng vùng**; T22, T23, T24, T25 đều có vùng; các task chưa có vùng còn lại (T26 trở đi, trừ task của con người) là việc của khối sau.
+<!-- <<< [S3-T25] kết thúc -->
 
 
 

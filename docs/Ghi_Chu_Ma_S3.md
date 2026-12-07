@@ -237,6 +237,68 @@ Các danh sách nhân khẩu cũ (Sprint 1: `ResidentTablePanel`, `ResidentServi
 - Chưa chạy trên MySQL 8 thật; khối này không thêm SQL (dùng lại hai truy vấn của Sprint 2). Chưa đo hiệu năng trên dữ liệu lớn (S3-T31).
 <!-- <<< [S3-T16][S3-T17][S3-T18][S3-T19][S3-T20][S3-T21] kết thúc -->
 
+<!-- >>> [S3-T22][S3-T23][S3-T24][S3-T25] bắt đầu: phần ghi chú mã của khối 5 (US-38 sao lưu và khôi phục dữ liệu) -->
+## 6. Khối 5 – Sao lưu và khôi phục dữ liệu (S3-T22 đến S3-T25): task → file
+
+| Task | Việc | File tạo / sửa |
+|---|---|---|
+| S3-T22 | Sao lưu MỌI bảng bằng MỘT thao tác vào một tệp có dấu thời gian; menu Hệ thống > "Sao lưu dữ liệu..."; quyền `BACKUP_RESTORE` | `Backend/.../service/BackupService.java` (`TABLES`, `backup`, `writeBackup`, `fileName`), `BackupFormat.java` (định dạng tệp, bộ ghi, thoát chuỗi), `BackupSummary.java`, `BackupResult.java`; `Permission.java` (hằng `BACKUP_RESTORE`, vùng riêng); `AppContext.java` (trường `backups` và dòng lắp ráp); `Frontend/.../ui/BackupActions.java` (`backup`); `MainFrame.java` (mục menu) |
+| S3-T23 | Khôi phục có xác nhận, một giao dịch; phiên đăng nhập kết thúc sau khôi phục | `BackupService.preview`, `restore`, `RESTORE_WARNING`; `BackupFormat.parse` (bộ đọc và kiểm tra); `BackupActions.restore`; `MainFrame.java` (mục "Khôi phục dữ liệu...") |
+| S3-T24 | Sao lưu theo lịch (tùy chọn) | `Backend/.../service/BackupScheduler.java`; `Backend/.../config/BackupSchedule.java`; `AppConfig.backupSchedule()` và `backupDir()`; `AppContext.backupScheduler`; `Frontend/.../ui/App.java` (`startScheduledBackup`); `bluemoon.local.properties.example`; `.gitignore` |
+| S3-T25 | Test AC-US38-01..04 | `Backend/src/test/.../service/BackupRestoreTest.java` (13 test), `BackupSchedulerTest.java` (6 test); `docs/Ket_Qua_Kiem_Thu_S3.md` |
+
+**Về thẻ của `Permission.BACKUP_RESTORE`:** đề bài đặt việc thêm quyền ở T24, nhưng `BackupService.backup` (T22) đã phải kiểm quyền và menu (T22) đã phải gọi `session.can(...)`, mà mỗi vùng phải biên dịch được ở bước của nó. Vì vậy vùng khai báo hằng ở `Permission.java` mang thẻ **`[S3-T22]`**. `PermissionMatrix` **không đổi mã**: Quản trị đã có `EnumSet.allOf`, Thủ quỹ không được liệt kê quyền này. `PermissionTest` không phải sửa vì test duyệt mọi `Permission.values()` và tự suy ra ô cấm của Thủ quỹ từ tập `TREASURER_ALLOWED`.
+
+### 6.1 API công khai (khối sau cần dùng)
+
+| API | Ý nghĩa |
+|---|---|
+| `AppContext.backups` (`BackupService`) | Mọi hàm công khai kiểm `Permission.BACKUP_RESTORE` ở tầng service. Chưa đăng nhập: `AuthenticationRequiredException`; Thủ quỹ: `AccessDeniedException`. |
+| `BackupService.TABLES` | Danh sách MỌI bảng theo thứ tự khóa ngoại (bảng cha trước). **Thêm bảng mới ở sprint sau thì phải thêm vào đây**; test `backup_table_list_equals_real_tables` so với bảng thật của CSDL nên quên thì test đỏ. Script 12 (chỉ mục, T30) không thêm bảng nên không ảnh hưởng. |
+| `backup(Path directory)` → `BackupResult` | Tạo thư mục nếu chưa có; ghi `bluemoon_backup_yyyyMMdd_HHmmss.bmbak` (đồng hồ của ứng dụng, múi giờ Việt Nam); trùng giây thì thêm `_2`, `_3`. `BackupResult`: `file()`, `fileName()`, `summary()`. |
+| `BackupSummary` | `createdAt()`, `rowCounts()` (map bảng → số bản ghi, theo thứ tự `TABLES`), `rowCount(bảng)`, `totalRows()`, `totalCollected()` (tổng cột `amount` của thanh toán còn hiệu lực, bằng `FeeStatisticsService.total().totalCollected()`), `describe()` (chữ tiếng Việt, tiền theo `Money.format`). |
+| `preview(Path)` → `BackupSummary` | Đọc và kiểm tra TOÀN BỘ tệp (không đổi dữ liệu, không kết thúc phiên); cho người dùng xem trước khi xác nhận. Tệp sai: `ValidationException` (khóa `file`). |
+| `restore(Path, boolean confirmed)` → `BackupSummary` | `confirmed = false`: `ValidationException` (khóa `confirm`, kèm cảnh báo), không đổi gì. Thành công: **kết thúc phiên đăng nhập** (`SessionContext.end()`). Lỗi: CSDL và phiên giữ nguyên. |
+| `BackupService.RESTORE_WARNING` | Đoạn cảnh báo (ba dòng) mà giao diện hiện trước khi người dùng xác nhận. |
+| `BackupScheduler` | `isDue(lịch, lần sao lưu gần nhất, bây giờ)` (hàm thuần, `static`), `latestBackupTime(Path)` (đọc dấu thời gian trong TÊN tệp), `start()`, `stop()`, `lastError()`. `runIfDue(now)` chỉ dùng trong gói. |
+| `AppConfig.backupSchedule()` → `BackupSchedule` (`OFF`, `DAILY`), `AppConfig.backupDir()` → `Path` | Cấu hình `backup.schedule` (mặc định `daily`) và `backup.dir` (mặc định `backups`). Giá trị `backup.schedule` lạ: `IllegalArgumentException` tiếng Việt ngay khi tạo `AppContext`. |
+
+### 6.2 Định dạng tệp sao lưu (`BackupFormat`)
+
+Văn bản UTF-8, mỗi dòng một bản ghi, các trường cách nhau bằng dấu tab, KHÔNG dùng thư viện ngoài (không JSON, không ZIP):
+`BLUEMOON-BACKUP<TAB>1`, `created<TAB>thời điểm`, rồi với từng bảng theo thứ tự khóa ngoại: `table<TAB>tên`, `columns<TAB>tên:KIỂU...`, các dòng `row<TAB>giá trị...`, `endtable<TAB>tên<TAB>số bản ghi`; dòng cuối `end<TAB>sha256=<mã băm của mọi byte đứng trước>`.
+Kiểu theo mã `java.sql.Types` (không theo tên kiểu vì H2 và MySQL đặt tên khác): `INT` (BIGINT, INTEGER...), `DEC` (DECIMAL, ghi bằng `toPlainString` nên giữ số chữ số lẻ: `12.30`), `STR`, `DATE`, `TS` (DATETIME, đọc bằng `LocalDateTime` nên không lệch múi giờ). Kiểu khác thì sao lưu dừng ngay chứ không bỏ cột lặng lẽ.
+Chuỗi thoát: `\\`, `\t`, `\n`, `\r`; **NULL là `\N`** nên chữ `\N` thật được ghi `\\N`; chuỗi rỗng là trường rỗng. Dấu nháy, dấu chấm phẩy, Unicode và emoji đi qua nguyên vẹn (không dùng câu lệnh SQL làm định dạng nên không có vấn đề thoát dấu nháy hay tách câu lệnh theo dấu chấm phẩy như `SchemaLoader.splitStatements`). Ký tự không mã hóa được UTF-8 bị từ chối khi ghi (không bị thay bằng dấu hỏi).
+Mã băm SHA-256 phát hiện tệp bị cắt, sửa hoặc hỏng **do sơ ý**; nó KHÔNG chống người cố ý sửa rồi tính lại mã băm (không có khóa bí mật).
+
+### 6.3 Cách làm
+
+- **Sao lưu nhất quán:** một kết nối, `autocommit` tắt, mức cô lập `REPEATABLE READ`, đọc 11 bảng bằng `SELECT * ... ORDER BY 1`; MySQL InnoDB cho một ảnh chụp duy nhất nên thanh toán ghi giữa chừng không làm tệp vi phạm khóa ngoại (H2 mặc định READ COMMITTED, ảnh chụp chặt chẽ chỉ có ở MySQL; xem `Luu_Y_Cho_PO_S3.md` mục 6.8). Tệp được ghi vào `<tên>.bmbak.tmp` (quyền `rw-------` nếu hệ điều hành hỗ trợ POSIX) rồi đổi tên; lỗi thì xóa tệp tạm, không bao giờ có tệp dở dang mang tên thật.
+- **Khôi phục:** (1) đọc và kiểm tra tệp trong bộ nhớ (dấu hiệu nhận dạng, phiên bản, mã băm, UTF-8, đủ và đúng thứ tự 11 bảng, số cột, số bản ghi, từng giá trị đúng kiểu, còn ít nhất một tài khoản Quản trị để không ai bị khóa ngoài), (2) MỘT giao dịch: kiểm tra tập cột của từng bảng bằng cột thật của CSDL, `DELETE` theo thứ tự NGƯỢC khóa ngoại, `INSERT` theo thứ tự khóa ngoại (lô 500 dòng), đối chiếu số bản ghi từng bảng và tổng số tiền đã thu, rồi commit. Lỗi ở bất cứ bước nào: quay lui, CSDL giữ nguyên (test chèn lỗi khóa ngoại ở bảng thứ 10 SAU khi đã xóa mọi bảng chứng minh điều này).
+- **Không dùng `TRUNCATE`, `ALTER`, `SET FOREIGN_KEY_CHECKS`:** trên MySQL các lệnh này tự commit nên phá tính "một giao dịch".
+- **Bộ đếm tự tăng:** chèn id tường minh. Đã kiểm trên H2 (chế độ MySQL) bằng test: sau khôi phục vào CSDL trống, hộ / nhân khẩu / tài khoản / thanh toán / dòng lịch sử mới đều có id lớn hơn id cũ lớn nhất. MySQL InnoDB cũng đẩy `AUTO_INCREMENT` lên theo id tường minh (chưa chạy trên MySQL thật; xem Luu_Y mục 6.8).
+- **Phiên đăng nhập:** khôi phục thay cả bảng tài khoản nên tài khoản đang đăng nhập có thể không còn hoặc khác. Sau khôi phục thành công `restore` gọi `session.end()`; giao diện báo thành công rồi gọi lại `App.showLogin` (đúng thao tác của "Đăng xuất").
+- **Sao lưu theo lịch:** `App.start` gọi `context.backupScheduler.start()` sau khi CSDL sẵn sàng. Luồng nền kiểu daemon (`ScheduledExecutorService`, một luồng), kiểm tra lần đầu sau 5 giây rồi mỗi giờ; đến hạn (chưa có bản nào trong ngày dương lịch, tính từ dấu thời gian trong tên tệp của `backup.dir`) thì sao lưu. Móc tắt (`Runtime.addShutdownHook`) gọi `stop()` (chờ tối đa 15 giây cho lượt đang chạy). Lỗi của lượt nền chỉ được ghi log và `lastError()`, không làm luồng dừng.
+- **Ngoại lệ kiểm quyền duy nhất:** `BackupScheduler` gọi hàm nội bộ `BackupService.writeBackup` (cùng gói, không kiểm phiên) vì tác vụ nền chạy từ lúc mở ứng dụng, khi chưa ai đăng nhập; quyền của nó là cấu hình `backup.schedule` trong file cục bộ. Mọi hàm công khai của `BackupService` vẫn kiểm quyền. Test `scheduled_backup_is_a_system_job_while_manual_backup_still_needs_the_permission` ghi nhận điều này.
+
+### 6.4 Sửa trong vùng S1 / S2 (gộp vào bảng chung)
+
+| File | Thay đổi | Ghi chú |
+|---|---|---|
+| `Backend/.../service/Permission.java` | Thêm hằng `BACKUP_RESTORE` trong vùng `[S3-T22]` riêng (giữa vùng `[S3-T12]` và `[S1-T46][S1-T47]`) | Không sửa dòng cũ |
+| `Backend/.../app/AppContext.java` | Bốn vùng mới (`[S3-T22]`, `[S3-T24]`: trường và dòng lắp ráp) và hai `import` | Không sửa dòng S1/S2/S3 nào có sẵn |
+| `Backend/.../config/AppConfig.java` | Vùng `[S3-T24]` mới (hai getter và hai hằng) đặt giữa vùng `[S1-T07][S1-T12][S1-T16]` và `[S1-T03]` | Mặc định đặt trong getter; không sửa hàm tạo |
+| `Frontend/.../ui/MainFrame.java` | Hai vùng mới `[S3-T22]`, `[S3-T23]` trong `systemMenu`, giữa vùng `[S1-T46]` và `[S1-T04]` | Không phải tách vùng cũ |
+| `Frontend/.../ui/App.java` | Tách vùng `[S1-T02][S1-T04]` của `start`, chèn vùng `[S3-T24]` một dòng gọi `startScheduledBackup()`; thêm vùng `[S3-T24]` chứa hàm đó sau `start` | Cùng bộ thẻ cũ cho hai nửa vùng |
+| `Backend/src/main/resources/bluemoon.local.properties.example`, `.gitignore` | Vùng `[S3-T24]` mới ở cuối file | `.gitignore` bỏ qua `backups/`, `*.bmbak`, `*.bmbak.tmp` |
+
+### 6.5 Chưa làm được / giới hạn
+
+- Hai thao tác Swing (`BackupActions.backup`, `BackupActions.restore`) và hai mục menu **chỉ biên dịch, chưa được mở lên bấm thử bằng tay**. Chạy trên luồng giao diện (con trỏ chờ) nên với CSDL rất lớn sẽ treo cửa sổ trong lúc chạy; dữ liệu cỡ vài trăm hộ chỉ mất dưới một giây.
+- Chưa chạy trên MySQL 8 thật (máy không có MySQL): chưa kiểm `getObject(i, LocalDate.class / LocalDateTime.class)`, `REPEATABLE READ` của ảnh chụp, bộ đếm `AUTO_INCREMENT` và `ORDER BY 1` trên MySQL; mã chỉ dùng API JDBC chuẩn.
+- Không mã hóa, không nén tệp sao lưu; không tự xóa bản sao lưu cũ; không có màn hình cấu hình lịch (chỉ sửa file cấu hình); chưa có thông báo trên giao diện khi sao lưu tự động thất bại (chỉ log).
+- Chỉ sao lưu dữ liệu 11 bảng, không sao lưu cấu trúc bảng (script `Database/*.sql` chạy lại khi khởi động), người dùng MySQL, hay file cấu hình `bluemoon.local.properties`.
+<!-- <<< [S3-T22][S3-T23][S3-T24][S3-T25] kết thúc -->
 
 
 
