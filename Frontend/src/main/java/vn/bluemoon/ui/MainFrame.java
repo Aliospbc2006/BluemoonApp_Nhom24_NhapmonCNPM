@@ -94,6 +94,12 @@ final class MainFrame extends JFrame {
             addScreen(functions, "stats", "Thống kê", statistics, statistics);
         }
         // <<< [S3-T13] kết thúc
+        // >>> [S3-T17] bắt đầu: màn hình Thống kê đợt đóng góp tự nguyện (US-33): menu chỉ hiện với quyền xem thống kê (cùng quyền với màn hình Thống kê), việc chặn thật nằm ở ContributionStatisticsService
+        if (session.can(Permission.REPORT_VIEW) && session.can(Permission.FEE_VIEW)) {  // Rà soát S3-T38: ContributionStatisticsService cần cả REPORT_VIEW và FEE_VIEW
+            ContributionStatisticsPanel contributions = new ContributionStatisticsPanel(context);
+            addScreen(functions, "contributions", "Đóng góp tự nguyện", contributions, contributions);
+        }
+        // <<< [S3-T17] kết thúc
         // >>> [S1-T04] bắt đầu: thanh trạng thái và màn hình đầu tiên khi mở
         bar.add(functions);
         setJMenuBar(bar);
