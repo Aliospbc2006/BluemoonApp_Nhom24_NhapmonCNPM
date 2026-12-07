@@ -7,6 +7,8 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.math.BigDecimal;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.security.DigestOutputStream;
@@ -17,8 +19,14 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Định dạng tệp sao lưu BlueMoon (US-38): văn bản UTF-8, mỗi dòng một bản ghi, các trường cách nhau bằng dấu tab. Không dùng thư viện ngoài.
@@ -209,4 +217,196 @@ final class BackupFormat {
     }
     // <<< [S3-T22] kết thúc
 
+    // >>> [S3-T23] bắt đầu: bộ đọc và kiểm tra tệp sao lưu: dấu hiệu nhận dạng, mã băm, thứ tự bảng, số cột, số bản ghi, kiểu từng giá trị
+    private static final Pattern IDENTIFIER = Pattern.compile("[a-z][a-z0-9_]{0,63}");
+    private static final Pattern HASH = Pattern.compile("[0-9a-f]{64}");
+
+    /** Một bảng đã đọc và đã kiểm tra kiểu từng giá trị. */
+    record TableData(String name, List<Column> columns, List<Object[]> rows) {
+    }
+
+    /** Toàn bộ tệp đã đọc xong (chưa chạm cơ sở dữ liệu). */
+    record Parsed(LocalDateTime createdAt, List<TableData> tables, String hash) {  // Rà soát S3-T41 (O-3): hash = SHA-256 đã kiểm của nội dung tệp, để so giữa lúc xem trước và lúc khôi phục
+        TableData table(String name) {
+            return tables.stream().filter(t -> t.name().equals(name)).findFirst().orElseThrow();
+        }
+    }
+
+    private static ValidationException invalid(String message) {
+        return new ValidationException(Map.of("file", "Tệp sao lưu không hợp lệ: " + message));
+    }
+
+    /**
+     * Đọc và kiểm tra toàn bộ tệp trong bộ nhớ: dấu hiệu nhận dạng và phiên bản, mã băm SHA-256, mã hóa UTF-8, các bảng đúng và đủ theo thứ tự
+     * {@code expectedTables}, số cột, số bản ghi của từng bảng và từng giá trị đúng kiểu. Lỗi: {@link ValidationException} (khóa "file").
+     */
+    static Parsed parse(byte[] bytes, List<String> expectedTables) {
+        byte[] magic = (MAGIC + "\t").getBytes(StandardCharsets.US_ASCII);
+        if (bytes.length < magic.length || !Arrays.equals(Arrays.copyOf(bytes, magic.length), magic)) {
+            throw invalid("đây không phải tệp sao lưu của BlueMoon.");
+        }
+        // Dòng cuối: "end<TAB>sha256=<64 ký tự hex>\n"
+        if (bytes[bytes.length - 1] != '\n') {
+            throw invalid("thiếu dòng kết thúc (tệp có thể bị cắt cụt).");
+        }
+        int lastLineStart = bytes.length - 1;
+        while (lastLineStart > 0 && bytes[lastLineStart - 1] != '\n') {
+            lastLineStart--;
+        }
+        String footer = new String(bytes, lastLineStart, bytes.length - 1 - lastLineStart, StandardCharsets.ISO_8859_1);
+        if (!footer.startsWith(END_PREFIX) || !HASH.matcher(footer.substring(END_PREFIX.length())).matches()) {
+            throw invalid("thiếu dòng mã băm cuối tệp (tệp có thể bị cắt cụt hoặc hỏng).");
+        }
+        String expectedHash = footer.substring(END_PREFIX.length());
+        MessageDigest sha;
+        try {
+            sha = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Máy không có thuật toán SHA-256", e);
+        }
+        sha.update(bytes, 0, lastLineStart);
+        if (!HexFormat.of().formatHex(sha.digest()).equals(expectedHash)) {
+            throw invalid("mã băm không khớp (tệp bị hỏng hoặc đã bị thay đổi sau khi sao lưu).");  // Rà soát S3-T41 (F-03): không hứa phát hiện mọi sửa đổi
+        }
+        String body;
+        try {
+            body = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes, 0, lastLineStart)).toString();
+        } catch (CharacterCodingException e) {
+            throw invalid("nội dung không phải chữ UTF-8 hợp lệ.");
+        }
+        return parseBody(body.split("\n", -1), expectedTables, expectedHash);
+    }
+
+    private static Parsed parseBody(String[] lines, List<String> expectedTables, String hash) {
+        int count = lines.length - 1;  // phần tử cuối rỗng do dòng cuối của thân kết thúc bằng xuống dòng
+        int[] pos = {0};
+        String[] header = fields(lines, count, pos, MAGIC);
+        if (!MAGIC.equals(header[0]) || header.length != 2 || !String.valueOf(VERSION).equals(header[1])) {
+            throw invalid("phiên bản định dạng không được hỗ trợ (cần phiên bản " + VERSION + ").");
+        }
+        String[] created = fields(lines, count, pos, "created");
+        LocalDateTime createdAt;
+        try {
+            createdAt = LocalDateTime.parse(created[1]);
+        } catch (DateTimeParseException | ArrayIndexOutOfBoundsException e) {
+            throw invalid("dòng " + pos[0] + ": thời điểm sao lưu sai định dạng.");
+        }
+        List<TableData> tables = new ArrayList<>();
+        for (String expected : expectedTables) {
+            String[] tableLine = fields(lines, count, pos, "table");
+            if (tableLine.length != 2 || !tableLine[1].equals(expected)) {
+                throw invalid("dòng " + pos[0] + ": mong đợi bảng \"" + expected + "\" nhưng gặp \"" + (tableLine.length > 1 ? tableLine[1] : "") + "\" (thiếu bảng hoặc sai thứ tự).");
+            }
+            String[] columnLine = fields(lines, count, pos, "columns");
+            List<Column> columns = parseColumns(columnLine, expected, pos[0]);
+            List<Object[]> rows = new ArrayList<>();
+            while (pos[0] < count && lines[pos[0]].startsWith("row\t")) {
+                rows.add(parseRow(lines[pos[0]].split("\t", -1), columns, expected, pos[0] + 1));
+                pos[0]++;
+            }
+            String[] endLine = fields(lines, count, pos, "endtable");
+            if (endLine.length != 3 || !endLine[1].equals(expected) || !endLine[2].equals(String.valueOf(rows.size()))) {
+                throw invalid("dòng " + pos[0] + ": bảng \"" + expected + "\" khai báo số bản ghi khác với số dòng thực có (" + rows.size() + ").");
+            }
+            tables.add(new TableData(expected, columns, rows));
+        }
+        if (pos[0] != count) {
+            throw invalid("dòng " + (pos[0] + 1) + ": còn dữ liệu thừa sau bảng cuối cùng.");
+        }
+        return new Parsed(createdAt, tables, hash);
+    }
+
+    /** Đọc dòng tiếp theo, bắt buộc có từ khóa đầu dòng đúng như mong đợi; trả về các trường cách nhau bằng tab. */
+    private static String[] fields(String[] lines, int count, int[] pos, String keyword) {
+        if (pos[0] >= count) {
+            throw invalid("tệp kết thúc sớm, thiếu dòng \"" + keyword + "\".");
+        }
+        String[] parts = lines[pos[0]].split("\t", -1);
+        if (!parts[0].equals(keyword)) {
+            throw invalid("dòng " + (pos[0] + 1) + ": mong đợi \"" + keyword + "\" nhưng gặp \"" + parts[0] + "\".");
+        }
+        pos[0]++;
+        return parts;
+    }
+
+    private static List<Column> parseColumns(String[] line, String table, int lineNumber) {
+        if (line.length < 2) {
+            throw invalid("dòng " + lineNumber + ": bảng \"" + table + "\" không có cột nào.");
+        }
+        List<Column> columns = new ArrayList<>();
+        Map<String, Boolean> seen = new LinkedHashMap<>();
+        for (int i = 1; i < line.length; i++) {
+            int colon = line[i].indexOf(':');
+            if (colon <= 0) {
+                throw invalid("dòng " + lineNumber + ": cột \"" + line[i] + "\" thiếu kiểu.");
+            }
+            String name = line[i].substring(0, colon);
+            if (!IDENTIFIER.matcher(name).matches() || seen.put(name, true) != null) {
+                throw invalid("dòng " + lineNumber + ": tên cột \"" + name + "\" không hợp lệ hoặc bị lặp.");
+            }
+            try {
+                columns.add(new Column(name, Type.valueOf(line[i].substring(colon + 1))));
+            } catch (IllegalArgumentException e) {
+                throw invalid("dòng " + lineNumber + ": kiểu cột \"" + line[i].substring(colon + 1) + "\" không được hỗ trợ.");
+            }
+        }
+        return columns;
+    }
+
+    private static Object[] parseRow(String[] parts, List<Column> columns, String table, int lineNumber) {
+        if (parts.length != columns.size() + 1) {
+            throw invalid("dòng " + lineNumber + ": bảng \"" + table + "\" cần " + columns.size() + " giá trị nhưng có " + (parts.length - 1) + ".");
+        }
+        Object[] values = new Object[columns.size()];
+        for (int i = 0; i < values.length; i++) {
+            Column column = columns.get(i);
+            try {
+                values[i] = decode(column.type(), parts[i + 1]);
+            } catch (RuntimeException e) {
+                throw invalid("dòng " + lineNumber + ": giá trị của cột " + table + "." + column.name() + " không đúng kiểu " + column.type() + ".");
+            }
+        }
+        return values;
+    }
+
+    /** Chữ trong tệp -> giá trị Java đúng kiểu; ném RuntimeException nếu sai kiểu. */
+    static Object decode(Type type, String text) {
+        if (text.equals(NULL_TOKEN)) {
+            return null;
+        }
+        return switch (type) {
+            case INT -> Long.parseLong(text);
+            case DEC -> new BigDecimal(text);
+            case DATE -> LocalDate.parse(text);
+            case TS -> LocalDateTime.parse(text);
+            case STR -> unescape(text);
+        };
+    }
+
+    static String unescape(String text) {
+        if (text.indexOf('\\') < 0) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch != '\\') {
+                out.append(ch);
+                continue;
+            }
+            if (++i >= text.length()) {
+                throw new IllegalArgumentException("Dấu gạch chéo ngược ở cuối chuỗi");
+            }
+            switch (text.charAt(i)) {
+                case '\\' -> out.append('\\');
+                case 't' -> out.append('\t');
+                case 'n' -> out.append('\n');
+                case 'r' -> out.append('\r');
+                default -> throw new IllegalArgumentException("Chuỗi thoát không hợp lệ: \\" + text.charAt(i));
+            }
+        }
+        return out.toString();
+    }
+    // <<< [S3-T23] kết thúc
 }
