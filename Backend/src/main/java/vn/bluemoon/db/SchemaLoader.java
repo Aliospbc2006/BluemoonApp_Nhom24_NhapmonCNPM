@@ -4,12 +4,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * [S1-T03] Chạy các script SQL trong thư mục Database (được đóng gói vào /db của jar) theo thứ tự đặt tên.
@@ -76,6 +80,15 @@ public final class SchemaLoader {
             "11_trang_thai_tai_khoan.sql");  // [S2-T38]
     // <<< [S2-T38] kết thúc
 
+    // >>> [S3-T30] bắt đầu: danh sách script chỉ mục của Sprint 3, chạy sau mọi danh sách tạo bảng và KHÔNG qua run() (xem createIndexes)
+    /**
+     * Script chỉ mục, chạy SAU mọi danh sách tạo bảng ở trên. Khác các script bảng: MySQL 8 KHÔNG có {@code CREATE INDEX IF NOT EXISTS} (H2 thì có) nên
+     * file chỉ chứa câu {@code CREATE INDEX} thuần và {@link #createIndexes} kiểm tra chỉ mục đã tồn tại qua {@link DatabaseMetaData} trước khi tạo.
+     * Số script tiếp theo còn trống: 13.
+     */
+    public static final List<String> INDEX_SCRIPTS_S3 = List.of(
+            "12_chi_muc.sql");               // [S3-T30]
+    // <<< [S3-T30] kết thúc
 
     // >>> [S1-T26] bắt đầu: hằng số tên script dữ liệu giả
     /** [S1-T26] Script dữ liệu giả để trình diễn. */
@@ -116,6 +129,11 @@ public final class SchemaLoader {
             run(db, script);
         }
         // <<< [S2-T38] kết thúc
+        // >>> [S3-T30] bắt đầu: tạo chỉ mục cuối cùng (sau khi mọi bảng đã có), chạy lại không lỗi
+        for (String script : INDEX_SCRIPTS_S3) {
+            createIndexes(db, script);
+        }
+        // <<< [S3-T30] kết thúc
         // >>> [S1-T03] bắt đầu: đóng hàm createSchema
     }
     // <<< [S1-T03] kết thúc
@@ -188,6 +206,60 @@ public final class SchemaLoader {
     }
     // <<< [S3-T29] kết thúc
 
+    // >>> [S3-T30] bắt đầu: tạo chỉ mục chạy lại an toàn trên cả MySQL 8 và H2 (kiểm tra tồn tại qua DatabaseMetaData rồi mới CREATE INDEX)
+    private static final Pattern CREATE_INDEX = Pattern.compile("(?is)^\\s*CREATE\\s+INDEX\\s+(\\w+)\\s+ON\\s+(\\w+)\\s*\\(.*\\)\\s*$");
+
+    /** Mã lỗi "tên chỉ mục đã tồn tại": MySQL ER_DUP_KEYNAME = 1061, H2 INDEX_ALREADY_EXISTS_1 = 42111. Lưới an toàn nếu kiểm tra siêu dữ liệu bỏ sót. */
+    public static boolean isIndexAlreadyExists(SQLException e) {
+        return e.getErrorCode() == 1061 || e.getErrorCode() == 42111;
+    }
+
+    /**
+     * Chạy script chỉ mục: mỗi câu phải có dạng {@code CREATE INDEX tên ON bảng (cột, ...)}; chỉ tạo khi chỉ mục tên đó CHƯA có ở bảng ({@link #indexExists}), nên chạy lại
+     * nhiều lần không lỗi. Chạy ngoài giao dịch vì DDL của MySQL tự commit. Câu không đúng dạng thì báo lỗi cấu hình (không chạy bừa).
+     */
+    static void createIndexes(Database db, String script) {
+        List<String> statements = splitStatements(read(script));
+        db.read(connection -> {
+            for (String sql : statements) {
+                Matcher m = CREATE_INDEX.matcher(sql);
+                if (!m.matches()) {
+                    throw new IllegalStateException("Script " + script + " chỉ được chứa câu CREATE INDEX tên ON bảng (cột...): " + sql);
+                }
+                if (indexExists(connection, m.group(2), m.group(1))) {
+                    continue;
+                }
+                try (Statement st = connection.createStatement()) {
+                    st.execute(sql);
+                } catch (SQLException e) {
+                    if (!isIndexAlreadyExists(e)) {
+                        throw new SQLException("Lỗi khi chạy " + script + ": " + sql, e);
+                    }
+                }
+            }
+            return null;
+        });
+    }
+
+    /**
+     * Chỉ mục tên {@code indexName} đã có ở bảng {@code table} chưa (không phân biệt hoa thường, vì H2 lưu tên viết hoa còn MySQL giữ nguyên). Dùng
+     * {@link DatabaseMetaData#getIndexInfo}, có ở cả hai hệ. Khóa chính, ràng buộc UNIQUE và khóa ngoại cũng là chỉ mục nên cũng được nhận ra theo tên.
+     */
+    public static boolean indexExists(Connection connection, String table, String indexName) throws SQLException {
+        DatabaseMetaData meta = connection.getMetaData();
+        for (String name : new String[] {table, table.toUpperCase(Locale.ROOT), table.toLowerCase(Locale.ROOT)}) {
+            try (ResultSet rs = meta.getIndexInfo(connection.getCatalog(), null, name, false, false)) {
+                while (rs.next()) {
+                    String found = rs.getString("INDEX_NAME");
+                    if (found != null && found.equalsIgnoreCase(indexName)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+    // <<< [S3-T30] kết thúc
 
     // >>> [S1-T03] bắt đầu: chạy script trong một giao dịch, tách câu lệnh, đọc script từ /db
     private static void run(Database db, String script) {
