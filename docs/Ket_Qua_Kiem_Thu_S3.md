@@ -161,6 +161,42 @@ Kết luận của lần chạy: **không có dòng nào lệch** ở cả 2 l�
 Giới hạn: đối chiếu chỉ trên bộ dữ liệu trình diễn rất nhỏ (5 hộ) trên H2; chưa đối chiếu trên bộ dữ liệu lớn (S3-T29) và chưa trên MySQL 8; "tính tay" là tính bằng mã trong test, chưa phải một người thật cộng sổ thu.
 <!-- <<< [S3-T14] kết thúc -->
 
+<!-- >>> [S3-T15] bắt đầu: bản ghi kiểm thử của khối 3b (US-32 thống kê thu phí) -->
+## Khối 3b – Thống kê thu phí (S3-T12 đến S3-T15)
+
+| Mục | Giá trị |
+|---|---|
+| Môi trường | **H2 chế độ MySQL (bộ nhớ), KHÔNG phải MySQL thật**; khối này không thêm câu SQL mới (dùng lại `PaymentDao.mandatoryBalances` và `voluntaryContributions`) |
+| Tổng số test sau khi thêm khối 3 (3a + 3b) | **289** (271 sau khối 2, cộng 8 của `UnpaidHouseholdTest`, 2 của `FeeStatisticsReconciliationTest`, 8 của `FeeStatisticsTest`), 0 lỗi, 0 thất bại, 0 bỏ qua; `BUILD SUCCESS` (lệnh `./mvnw -o -B test` trong `sprint3_code`) |
+| Phạm vi | Tầng service trên bộ dữ liệu trình diễn (`90_` + `91_`), thủ quỹ đã đăng nhập. Màn hình Swing `FeeStatisticsPanel` (T13) **chỉ biên dịch, chưa chạy thử bằng tay**. Không thay thế nghiệm thu PO |
+
+| Task | Lớp test | Số test | AC được phủ |
+|---|---|:-:|---|
+| S3-T14 | `FeeStatisticsReconciliationTest` | 2 | AC-US32-02 (đối chiếu với danh sách thanh toán, xem biên bản ở trên) |
+| S3-T15 (kiểm thử logic của T12; hiển thị T13 chưa test tự động) | `FeeStatisticsTest` | 8 | AC-US32-01 (3), AC-US32-02 (1), AC-US32-03 (2), quyền (1), đọc tháng từ kỳ (1) |
+| S3-T12 (sửa test cũ) | `PermissionTest` | 7 (không đổi số) | Tập quyền mong đợi của Thủ quỹ thêm `REPORT_VIEW` (vùng `[S3-T12]` trong test) |
+
+Chi tiết từng test của `FeeStatisticsTest`:
+
+| AC | Test | Kiểm tra |
+|---|---|---|
+| AC-US32-01 | `ac_us32_01_fee_shows_due_collected_remaining_and_household_counts` | Phí dịch vụ 11/2026: phải thu 1.981.250 đ, đã thu 762.500 đ, còn lại 1.218.750 đ; 5 khoản phải thu: 1 Đã đóng, 2 Đóng một phần, 2 Chưa đóng; còn lại = tổng danh sách hộ chưa đóng (US-31) và 4 hộ còn nợ; `forFee` cùng số với `byFee` |
+| AC-US32-01 | `ac_us32_01_voluntary_fee_has_only_collected_and_totals_include_it` | Quỹ từ thiện: đã thu 250.000 đ, 2 lượt đóng góp, không phải thu / còn lại / hộ chưa đóng; tổng cộng: phải thu 1.981.250 đ, đã thu 1.012.500 đ (gồm 250.000 đ tự nguyện), còn lại 1.218.750 đ |
+| AC-US32-01 | `ac_us32_01_by_month_groups_fees_of_the_same_month` | Theo tháng: thứ tự 12/2026, 11/2026, 10/2026, "Kỳ khác"; tháng 11/2026 cộng 3 khoản thu (phải thu 4.755.000 đ, đã thu 762.500 đ, còn lại 3.992.500 đ, 10 khoản phải thu); tháng 12/2026 phải thu 2.773.750 đ, đã thu 507.500 đ, còn lại 2.266.250 đ; "Kỳ khác" gồm Quỹ từ thiện 250.000 đ |
+| AC-US32-02 | `ac_us32_02_collected_excludes_cancelled_and_uses_edited_amount` | Hủy thanh toán đủ của A-101: đã thu còn 400.000 đ, 3 chưa đóng; sửa 100.000 → 120.000 đ: đã thu 420.000 đ; hủy đóng góp tự nguyện 200.000 đ: còn 50.000 đ, 1 lượt; tổng cộng 470.000 đ = tổng thanh toán còn hiệu lực trong `PaymentService.history` |
+| AC-US32-03 | `ac_us32_03_period_without_data_shows_zero_values` | Phí quản lý 11/2026 (chưa sinh khoản phải thu), Phí quản lý 10/2026 (ngừng áp dụng), Phí gửi xe 11/2026: mọi giá trị 0 (`CollectionFigures.ZERO`); tháng 05/2027 chưa có khoản thu: số liệu 0, không lỗi, hiển thị "0 đ" |
+| AC-US32-03 | `ac_us32_03_empty_system_shows_zero` | Hệ thống chưa có khoản thu: danh sách rỗng, tổng 0, không lỗi |
+| Quyền | `access_requires_login_and_report_view` | Chưa đăng nhập bị từ chối (4 hàm); ma trận: Quản trị và Thủ quỹ có `REPORT_VIEW`; khoản thu không tồn tại: "Không tìm thấy khoản thu."; Quản trị cũng xem được |
+| (T12) | `month_of_period` | "11/2026", "1/2026", " 01 / 2026 " là tháng; "13/2026", "0/2026", "Quý 4/2026", "Đợt Tết 2027", null không phải tháng |
+
+Giới hạn của biên bản:
+- Test chạy trên H2; chưa có lần chạy nào trên MySQL 8 (khối này không thêm SQL mới).
+- **Màn hình Swing (T13) không có test tự động và chưa được mở bấm thử**: hai thẻ, tiêu đề cột, dòng tổng, hiển thị "-" cho khoản tự nguyện cần người thật kiểm tra (đối chiếu AC-US32-01..03 trên giao diện).
+- Chưa kiểm thử nhánh từ chối `AccessDeniedException` của `REPORT_VIEW` (không có vai trò nào thiếu quyền này); việc duyệt quyền toàn diện là S3-T38.
+- Hiệu năng trên dữ liệu lớn thuộc S3-T31.
+
+Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 3): **0 vi phạm khớp cặp / lồng vùng**; các task chưa có vùng (T16 trở đi) là việc của khối sau.
+<!-- <<< [S3-T15] kết thúc -->
 
 
 

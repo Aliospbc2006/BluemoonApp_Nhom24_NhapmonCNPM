@@ -134,6 +134,54 @@ thanh toán đã sửa tính theo số tiền hiện hành, và số liệu trù
 - Chưa có nút "Nhắc / xuất danh sách" (ngoài phạm vi US-31); chưa chạy trên MySQL 8 thật (khối này không thêm SQL).
 <!-- <<< [S3-T09][S3-T10][S3-T11] kết thúc -->
 
+<!-- >>> [S3-T12][S3-T13][S3-T14][S3-T15] bắt đầu: phần ghi chú mã của khối 3b (US-32 thống kê thu phí) -->
+## 4. Khối 3b – Thống kê thu phí (S3-T12 đến S3-T15): task → file
+
+| Task | Việc | File tạo / sửa |
+|---|---|---|
+| S3-T12 | Tổng phải thu / đã thu / còn lại theo khoản thu và theo tháng; quyền `REPORT_VIEW` | `Backend/.../service/FeeStatisticsService.java`, `CollectionFigures.java`, `FeeCollectionStat.java`, `MonthCollectionStat.java`; `Permission.java` (hằng `REPORT_VIEW`, vùng riêng), `PermissionMatrix.java` (Thủ quỹ thêm `REPORT_VIEW`, khối `static` riêng); `AppContext.java` (trường `feeStatistics`, dòng lắp ráp, hai vùng `[S3-T12]`); `Backend/src/test/.../PermissionTest.java` (tập quyền mong đợi của Thủ quỹ thêm `REPORT_VIEW`, vùng `[S3-T12]`) |
+| S3-T13 | Màn hình Thống kê thu phí dạng bảng, thay chỗ giữ chỗ "Thống kê" | `Frontend/.../ui/FeeStatisticsPanel.java` (hai thẻ: theo khoản thu và kỳ, theo tháng; dòng tổng); `Frontend/.../ui/MainFrame.java` (vùng `[S3-T13]` thay chỗ giữ chỗ, cùng khóa `"stats"`) |
+| S3-T14 | Đối chiếu thống kê với danh sách thanh toán trên dữ liệu trình diễn | `Backend/src/test/.../service/FeeStatisticsReconciliationTest.java` (2 test; ghi `Backend/target/doi_chieu_thong_ke_s3_*.txt`); biên bản nháp trong `Ket_Qua_Kiem_Thu_S3.md` |
+| S3-T15 | Test AC-US32-01..03 | `Backend/src/test/.../service/FeeStatisticsTest.java` (8 test) |
+
+### 4.1 API công khai (khối sau cần dùng)
+
+| API | Ý nghĩa |
+|---|---|
+| `AppContext.feeStatistics` (`FeeStatisticsService`) | Mọi hàm kiểm tra `REPORT_VIEW` **và** `FEE_VIEW` ở tầng service. Chưa đăng nhập: `AuthenticationRequiredException`. |
+| `byFee()` → `List<FeeCollectionStat>` | Mỗi khoản thu (kể cả đã ngừng áp dụng và khoản chưa có khoản phải thu: số 0) một dòng; kỳ mới nhất trước, kỳ không theo tháng sau cùng; cùng kỳ theo tên rồi mã. `fee()`, `figures()`, `voluntary()`, `month()` (null nếu kỳ không dạng tháng). |
+| `forFee(long feeId)` → `FeeCollectionStat` | Một khoản thu; không tồn tại: `NotFoundException`; chưa có dữ liệu: `CollectionFigures.ZERO`. |
+| `byMonth()` → `List<MonthCollectionStat>` | Cộng các khoản thu cùng THÁNG CỦA KỲ ("MM/yyyy" hoặc "M/yyyy", tháng 1-12); tháng mới nhất trước; kỳ không có dạng tháng (ví dụ "Đợt Tết 2027") gom vào dòng `OTHER_LABEL` cuối cùng. `month()`, `label()`, `feeCount()`, `figures()`. |
+| `forMonth(YearMonth)` → `MonthCollectionStat` | Một tháng; tháng chưa có khoản thu nào cho số liệu 0, không lỗi. |
+| `total()` → `CollectionFigures` | Cộng mọi khoản thu. |
+| `FeeStatisticsService.monthOf(String kỳ)` | Hàm dùng chung đọc tháng từ kỳ (null nếu không dạng tháng). |
+| `CollectionFigures` | `totalDue()`, `mandatoryCollected()`, `voluntaryCollected()`, `totalCollected()` (= hai khoản trước cộng lại), `totalRemaining()`, `receivableCount()`, `paidCount()`, `partialCount()`, `unpaidCount()`, `owingCount()` (đóng một phần + chưa đóng), `contributionCount()`, `plus(...)`, `ZERO`. Phải thu / còn lại / số khoản chỉ tính khoản BẮT BUỘC; khoản tự nguyện chỉ có số đã thu và số lượt đóng góp. |
+| `Permission.REPORT_VIEW` ("Xem thống kê thu phí") | Quản trị (mọi quyền) và Thủ quỹ; xem `Ma_Tran_Vai_Tro_S3.md`. Khối US-33 (thống kê đợt tự nguyện) và US-34 (thống kê nhân khẩu) nên dùng lại quyền này. |
+
+### 4.2 Cách tính
+
+- Hai truy vấn tổng hợp cho MỌI khoản thu cùng lúc: `PaymentDao.mandatoryBalances(null, null, null)` và `PaymentDao.voluntaryContributions(null, null)`, nên không truy vấn riêng từng khoản thu / hộ. Cả hai chỉ cộng thanh toán `ACTIVE`:
+  thanh toán đã hủy không bao giờ tính, thanh toán đã sửa tính theo số tiền hiện hành (sửa ghi đè `payments.amount`, giá trị cũ nằm ở `payment_revisions`).
+- Đã thu = thanh toán bắt buộc + đóng góp tự nguyện còn hiệu lực = tổng mọi thanh toán còn hiệu lực trong danh sách thanh toán (AC-US32-02; test đối chiếu ở S3-T14). Còn lại = cộng từng khoản phải thu `max(phải đóng − đã nộp, 0)`, trùng `PaymentService.outstandingDues`.
+- Ba số đếm "đã đóng / đóng một phần / chưa đóng" đếm theo khoản phải thu (một hộ trong một khoản thu và kỳ); với MỘT khoản thu đó chính là số hộ.
+- Các hàm công khai đọc lại số liệu mỗi lần gọi (hai lần đọc: danh sách khoản thu rồi số dư), không cùng một ảnh chụp: nếu có người ghi thanh toán đúng giữa hai lần đọc số có thể lệch một nhịp; bấm "Tải lại" là khớp.
+
+### 4.3 Sửa trong vùng S1 / S2 (gộp vào bảng chung)
+
+| File | Thay đổi | Ghi chú |
+|---|---|---|
+| `Frontend/.../ui/MainFrame.java` | Bỏ 3 dòng chỗ giữ chỗ "Thống kê" (dòng mở vùng `[S1-T48]`, `addScreen` với `PlaceholderPanel` hai dòng, dấu đóng vùng) | Thay bằng vùng `[S3-T13]` (màn hình `FeeStatisticsPanel`, cùng khóa `"stats"`, có `Reloadable`); menu chỉ hiện với `REPORT_VIEW`. Nhánh `show("stats")` khi không có `HOUSEHOLD_VIEW` (mã S1) trở thành không làm gì nếu thiếu `REPORT_VIEW`; hiện cả hai vai trò đều có `HOUSEHOLD_VIEW` nên không xảy ra. `PlaceholderPanel` không còn dùng ở đâu nhưng giữ nguyên file |
+| `Backend/.../service/PermissionMatrix.java` | Thêm khối `static` riêng (vùng `[S3-T12]`) thêm `REPORT_VIEW` vào tập của Thủ quỹ | Không sửa dòng S1 nào |
+| `Backend/.../service/Permission.java` | Thêm hằng `REPORT_VIEW` ở vùng `[S3-T12]` | Không sửa dòng S1 nào |
+| `Backend/src/test/.../PermissionTest.java` | Hằng `TREASURER_ALLOWED` (vùng `[S1-T45][S1-T49]`) viết lại trong vùng `[S3-T12]` có thêm `REPORT_VIEW`; vùng `[S1-T45][S1-T49]` tách đôi | Bắt buộc vì test duyệt mọi `Permission` đối chiếu với tập quyền Thủ quỹ |
+| `Backend/.../app/AppContext.java` | Thêm hai vùng `[S3-T12]` (trường `feeStatistics`; dòng lắp ráp) và dòng `import` | Không sửa dòng S1/S2 nào |
+
+### 4.4 Chưa làm được / giới hạn
+
+- `FeeStatisticsPanel` chỉ biên dịch, **chưa được mở lên bấm thử bằng tay**; không có biểu đồ (theo yêu cầu). Màn hình hiện mọi khoản thu và mọi tháng trong hai bảng, chưa có ô chọn một khoản thu / một tháng; "một khoản thu và một kỳ được chọn" của AC-US32-01 được đáp ứng bằng dòng của khoản thu đó trong bảng (và `forFee` / `forMonth` ở tầng service).
+- "Theo tháng" là tháng của KỲ khoản thu, chưa phải tháng nộp tiền (xem `Luu_Y_Cho_PO_S3.md` mục 4.2). Chưa xuất file báo cáo.
+- Chưa chạy trên MySQL 8 thật; khối này không thêm SQL (dùng lại hai truy vấn của Sprint 2).
+<!-- <<< [S3-T12][S3-T13][S3-T14][S3-T15] kết thúc -->
 
 
 
