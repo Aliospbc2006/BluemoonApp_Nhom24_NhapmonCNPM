@@ -420,6 +420,45 @@ Nhận biết hộ của bộ lớn bằng `apartment_number LIKE 'T_-____'`.
 Không test cũ nào phải sửa (336 test cũ vẫn xanh); `SchemaAndSeedTest.demo_data_loads_once` vẫn đúng 5 hộ vì bộ lớn có hàm nạp riêng.
 <!-- <<< [S3-T29] kết thúc -->
 
+<!-- >>> [S3-T30] bắt đầu: phần ghi chú mã của khối 7 (US-39), task T30 chỉ mục -->
+### 8.2 S3-T30 – Chỉ mục cho cột được tìm kiếm / lọc: task → file
+
+| Việc | File tạo / sửa |
+|---|---|
+| Script chỉ mục số 12 | `Database/12_chi_muc.sql` (7 câu `CREATE INDEX`) |
+| Bộ nạp kiểm tra tồn tại rồi mới tạo | `Backend/.../db/SchemaLoader.java`: `INDEX_SCRIPTS_S3` (danh sách riêng, ngay sau `SCHEMA_SCRIPTS_S2_E`), `createIndexes`, `indexExists`, `isIndexAlreadyExists`; vòng lặp riêng trong `createSchema` (chạy SAU mọi danh sách tạo bảng) |
+| Test | `Backend/src/test/.../db/IndexSchemaTest.java` (6 test) |
+
+**Bẫy MySQL / H2 và cách tránh.** MySQL 8 không có `CREATE INDEX IF NOT EXISTS` (H2 có), nên viết như vậy sẽ chạy tốt ở kiểm thử H2 nhưng làm ứng dụng hỏng lúc khởi động với MySQL thật. Vì `createSchema` chạy MỖI lần khởi động ứng dụng nên script chỉ mục phải chạy lại được. Cách làm:
+1. `12_chi_muc.sql` chỉ chứa câu `CREATE INDEX tên ON bảng (cột, ...)` thuần, một câu một dòng (test `script_has_no_if_not_exists` cấm `IF NOT EXISTS`, `DROP INDEX`, `ALTER TABLE`).
+2. `SchemaLoader.createIndexes` tách từng câu, đọc tên chỉ mục và bảng bằng biểu thức chính quy (câu sai dạng thì báo lỗi cấu hình, không chạy bừa), gọi `indexExists` rồi mới chạy câu `CREATE INDEX` nếu chưa có.
+3. `indexExists` dùng `DatabaseMetaData.getIndexInfo(connection.getCatalog(), null, bảng, false, false)` (có ở cả hai hệ), so tên không phân biệt hoa thường và thử tên bảng nguyên văn / viết hoa / viết thường (H2 lưu tên viết hoa, MySQL giữ nguyên).
+4. Lưới an toàn: nếu câu `CREATE INDEX` vẫn báo "tên chỉ mục đã tồn tại" (MySQL mã 1061, H2 mã 42111) thì bỏ qua (`isIndexAlreadyExists`), phòng khi siêu dữ liệu của MySQL trả về khác dự kiến.
+5. Chạy ngoài giao dịch (DDL của MySQL tự commit).
+
+**Chỉ mục đã có (không tạo lại)** và **chỉ mục mới**:
+
+| Bảng.cột | Trước S3-T30 | S3-T30 |
+|---|---|---|
+| `households.apartment_number` | UNIQUE `uq_households_apartment` | giữ nguyên |
+| `households.owner_name` | không | **`ix_households_owner_name`** |
+| `residents.household_id`, `movements.resident_id`, `temporary_periods.resident_id`, `payment_revisions.payment_id` | khóa ngoại (InnoDB và H2 tự tạo chỉ mục) | giữ nguyên |
+| `residents.full_name` | không | **`ix_residents_full_name`** |
+| `receivables.household_id` | UNIQUE (household_id, fee_id, period_key) | giữ nguyên |
+| `receivables` (fee_id, period_key) | chỉ khóa ngoại `fee_id` | **`ix_receivables_fee_period`** |
+| `payments.household_id`, `fee_id`, `receivable_id` | khóa ngoại | giữ nguyên |
+| `payments` (receivable_id, payment_status) | chỉ khóa ngoại `receivable_id` | **`ix_payments_receivable_status`** (phục vụ hai truy vấn con "tổng đã nộp" và "số lần nộp" của `PaymentDao.mandatoryBalances`) |
+| `payments.paid_on` | không | **`ix_payments_paid_on`** |
+| `payments` (fee_id, period_label) | chỉ khóa ngoại `fee_id` | **`ix_payments_fee_period`** |
+| `fees.period_key` | UNIQUE (name_key, period_key) dẫn đầu bằng `name_key` | **`ix_fees_period`** |
+
+Test `every_searched_column_has_a_leading_index` kiểm mỗi cột trong danh sách trên là cột đầu của ít nhất một chỉ mục; `every_declared_index_exists` kiểm 7 chỉ mục có đúng bảng và cột; `create_schema_is_repeatable` chạy `createSchema` hai lần và `createIndexes` thêm một lần mà số chỉ mục không đổi;
+`missing_index_is_recreated` bỏ một chỉ mục rồi chạy lại để thấy được tạo lại (chứng tỏ nhánh "kiểm tra tồn tại" chạy thật).
+Số script tiếp theo còn trống: **13**.
+
+**Giới hạn cần biết.** (a) CHƯA kiểm trên MySQL 8 thật: cả cách `getIndexInfo` trả về tên chỉ mục trên MySQL, mã lỗi 1061 và việc MySQL tự bỏ chỉ mục ngầm của khóa ngoại khi có chỉ mục ghép dẫn đầu cùng cột. (b) Chỉ mục KHÔNG giúp so khớp "chứa chuỗi": tìm hộ dùng `LIKE '%từ khóa%'` (`HouseholdDao.search`) và lọc trong Java sau khi bỏ dấu
+(`HouseholdSearchService.matches`, `ResidentSearchService.matches`), nên `ix_households_owner_name` và `ix_residents_full_name` chủ yếu giúp sắp xếp và nối bảng; tìm theo từ khóa vẫn quét toàn bảng (500 hộ, 2.000 nhân khẩu: vài chục mili giây). Nếu dữ liệu lớn hơn nhiều, cần đổi cách tìm (cột đã chuẩn hóa không dấu + `LIKE 'từ khóa%'`, hoặc chỉ mục toàn văn): CHƯA làm, ghi vào `Luu_Y_Cho_PO_S3.md` mục 8.3.
+<!-- <<< [S3-T30] kết thúc -->
 
 
 

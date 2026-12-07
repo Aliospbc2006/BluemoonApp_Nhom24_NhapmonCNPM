@@ -375,6 +375,20 @@ Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 6): 
 | `script_follows_the_portable_conventions` | hơn 4.000 câu, toàn `INSERT INTO`, mỗi câu một `;` cuối dòng, không `;` giữa dòng, không `ON DUPLICATE` / `MERGE INTO` |
 <!-- <<< [S3-T29] kết thúc -->
 
+<!-- >>> [S3-T30] bắt đầu: bản ghi kiểm thử của khối 7 (US-39 hiệu năng), phần chỉ mục -->
+### Chỉ mục (S3-T30)
+
+| Test | Kiểm tra |
+|---|---|
+| `every_declared_index_exists` | 7 chỉ mục trong `12_chi_muc.sql` đều có, đúng bảng và đúng thứ tự cột (đọc thẳng bằng `DatabaseMetaData`), tên không quá 64 ký tự; `indexExists` nhận ra từng chỉ mục |
+| `every_searched_column_has_a_leading_index` | số căn hộ, tên chủ hộ, họ tên, mã hộ / khoản thu / khoản phải thu của thanh toán, ngày nộp, kỳ khoản thu... đều là cột đầu của một chỉ mục |
+| `create_schema_is_repeatable` | `createSchema` hai lần và `createIndexes` một lần nữa: không lỗi, số chỉ mục của 10 bảng không đổi |
+| `missing_index_is_recreated` | bỏ `ix_payments_paid_on` thì `indexExists` báo false, chạy lại `createSchema` thì có lại đúng một cột `paid_on` |
+| `duplicate_index_error_is_recognised` | tạo chỉ mục trùng tên trực tiếp trên H2 báo lỗi mà `isIndexAlreadyExists` nhận ra (mã 42111); mã lỗi khác không bị nhận nhầm |
+| `script_has_no_if_not_exists` | không có `IF NOT EXISTS`, `DROP INDEX`, `ALTER TABLE`; mọi câu đúng dạng `CREATE INDEX tên ON bảng (cột...)` |
+
+**Chưa kiểm chứng**: chạy lại trên MySQL 8 thật (cách `getIndexInfo` trả tên chỉ mục, mã lỗi 1061, việc MySQL tự bỏ chỉ mục khóa ngoại ngầm), xem `Luu_Y_Cho_PO_S3.md` mục 8.2. Test chạy trên H2 nên không phát hiện được lỗi nếu có người sửa script thành `IF NOT EXISTS`; test `script_has_no_if_not_exists` chặn điều đó bằng cách kiểm chữ.
+<!-- <<< [S3-T30] kết thúc -->
 
 
 

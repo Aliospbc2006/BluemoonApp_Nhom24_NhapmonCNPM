@@ -222,6 +222,16 @@ Không có biến động, tạm trú, tài khoản trong bộ lớn. Phân bố
 Nạp lần hai bằng `--demo-large` làm ứng dụng báo lỗi rồi thoát (giống `--demo`); dùng cờ này một lần cho mỗi CSDL.
 <!-- <<< [S3-T29] kết thúc -->
 
+<!-- >>> [S3-T30] bắt đầu: điểm cần PO quyết định của khối 7 (US-39 hiệu năng), phần chỉ mục -->
+### 8.2 Chỉ mục: chưa chạy trên MySQL thật
+Đã thêm 7 chỉ mục (`Database/12_chi_muc.sql`: tên chủ hộ, họ tên nhân khẩu, khoản phải thu theo khoản thu và kỳ, thanh toán theo khoản phải thu và trạng thái, theo ngày nộp, theo khoản thu và kỳ, khoản thu theo kỳ). Các cột còn lại được tìm kiếm (số căn hộ, mã hộ, mã khoản thu) đã có chỉ mục từ khóa duy nhất hoặc khóa ngoại.
+**Chưa được chạy trên MySQL 8 thật** (máy không có MySQL). Bộ nạp tránh `CREATE INDEX IF NOT EXISTS` (MySQL 8 không có) bằng cách hỏi `DatabaseMetaData.getIndexInfo` rồi mới tạo, và bỏ qua lỗi "tên chỉ mục đã tồn tại" (mã 1061) làm lưới an toàn; cả hai chỉ được kiểm trên H2.
+Người chạy thử đầu tiên trên MySQL cần kiểm: (1) khởi động ứng dụng hai lần liên tiếp không lỗi; (2) `SHOW INDEX FROM payments` thấy `ix_payments_receivable_status`, `ix_payments_paid_on`, `ix_payments_fee_period` (và MySQL có thể tự bỏ chỉ mục ngầm của khóa ngoại `receivable_id`, `fee_id` vì đã có chỉ mục ghép dẫn đầu cùng cột, đó là bình thường); (3) không chạy trực tiếp file `12_chi_muc.sql` hai lần bằng công cụ dòng lệnh MySQL (lần hai báo "Duplicate key name", chỉ ứng dụng mới chạy lại được an toàn).
+Thứ tự chạy: sau mọi script tạo bảng, mỗi lần khởi động ứng dụng.
+
+### 8.3 Tìm kiếm vẫn quét toàn bảng — cần PO biết khi số hộ tăng
+Tìm hộ và tìm nhân khẩu (bỏ dấu, không phân biệt hoa thường) hiện tải hết hộ / nhân khẩu rồi lọc trong Java (tìm hộ còn dùng `LIKE '%từ khóa%'` ở tầng DAO); chỉ mục không làm cách này nhanh hơn. Ở 500 hộ và 2.000 nhân khẩu tốn vài chục mili giây. Khi số hộ lên hàng chục nghìn thì cần đổi cách tìm (cột chuẩn hóa không dấu, hoặc chỉ mục toàn văn): chưa làm vì ngoài phạm vi US-39 và chưa cần ở quy mô của tòa nhà.
+<!-- <<< [S3-T30] kết thúc -->
 
 
 
