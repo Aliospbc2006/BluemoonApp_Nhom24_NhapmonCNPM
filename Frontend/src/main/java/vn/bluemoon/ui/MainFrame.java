@@ -42,58 +42,6 @@ final class MainFrame extends JFrame {
         JMenu functions = new JMenu("Chức năng");
         // <<< [S1-T04] kết thúc
 
-        // >>> [S1-T48] bắt đầu: menu chỉ hiện màn hình mà vai trò được phép
-        if (session.can(Permission.HOUSEHOLD_VIEW)) {
-            HouseholdPanel households = new HouseholdPanel(context);
-            addScreen(functions, "households", "Hộ gia đình", households, households);
-        }
-        if (session.can(Permission.RESIDENT_VIEW)) {
-            ResidentPanel residents = new ResidentPanel(context);
-            addScreen(functions, "residents", "Nhân khẩu", residents, residents);
-        }
-        // <<< [S1-T48] kết thúc
-        // >>> [S2-T02][S2-T06] bắt đầu: màn hình Khoản thu thật thay cho chỗ giữ chỗ (menu vẫn chỉ hiện với quyền xem khoản thu)
-        if (session.can(Permission.FEE_VIEW)) {
-            FeePanel fees = new FeePanel(context);
-            addScreen(functions, "fees", "Khoản thu", fees, fees);
-        }
-        // <<< [S2-T02][S2-T06] kết thúc
-        // >>> [S2-T13][S2-T15] bắt đầu: màn hình Khoản phải thu (sinh khoản phải thu, xem, diễn giải cách tính); màn hình Thanh toán ở vùng riêng ngay dưới
-        if (session.can(Permission.FEE_VIEW)) {
-            ReceivablePanel receivables = new ReceivablePanel(context);
-            addScreen(functions, "receivables", "Khoản phải thu", receivables, receivables);
-        }
-        // <<< [S2-T13][S2-T15] kết thúc
-        // >>> [S2-T18][S2-T24] bắt đầu: màn hình Thanh toán (ghi nhận thanh toán, số dư và trạng thái đóng phí); màn hình Lịch sử thanh toán ở vùng riêng ngay dưới
-        if (session.can(Permission.FEE_VIEW)) {
-            PaymentPanel payments = new PaymentPanel(context);
-            addScreen(functions, "payments", "Thanh toán", payments, payments);
-        }
-        // <<< [S2-T18][S2-T24] kết thúc
-        // >>> [S2-T31][S2-T35] bắt đầu: màn hình Lịch sử thanh toán (sửa, hủy kèm lý do, biên lai); menu hiện với quyền xem khoản thu, nút sửa / hủy / biên lai chỉ hiện với PAYMENT_RECORD
-        if (session.can(Permission.FEE_VIEW)) {
-            PaymentHistoryPanel paymentHistory = new PaymentHistoryPanel(context);
-            addScreen(functions, "paymentHistory", "Lịch sử thanh toán", paymentHistory, paymentHistory);
-        }
-        // <<< [S2-T31][S2-T35] kết thúc
-        // >>> [S3-T01] bắt đầu: màn hình Tìm kiếm hộ gia đình thật thay cho chỗ giữ chỗ (menu vẫn chỉ hiện với quyền xem hộ); các màn hình tìm kiếm khác của Sprint 3 thêm vùng riêng ngay dưới
-        if (session.can(Permission.HOUSEHOLD_VIEW)) {
-            HouseholdSearchPanel householdSearch = new HouseholdSearchPanel(context);
-            addScreen(functions, "search", "Tìm kiếm", householdSearch, householdSearch);
-        }
-        // <<< [S3-T01] kết thúc
-        // >>> [S3-T10] bắt đầu: màn hình Hộ chưa đóng (US-31): menu hiện với người xem được hộ và khoản thu; việc chặn thật nằm ở UnpaidHouseholdService
-        if (session.can(Permission.HOUSEHOLD_VIEW) && session.can(Permission.FEE_VIEW)) {
-            UnpaidHouseholdPanel unpaid = new UnpaidHouseholdPanel(context);
-            addScreen(functions, "unpaid", "Hộ chưa đóng", unpaid, unpaid);
-        }
-        // <<< [S3-T10] kết thúc
-        // >>> [S3-T13] bắt đầu: màn hình Thống kê thu phí thật thay cho chỗ giữ chỗ (cùng khóa "stats"); menu chỉ hiện với quyền xem thống kê, việc chặn thật nằm ở FeeStatisticsService
-        if (session.can(Permission.REPORT_VIEW) && session.can(Permission.FEE_VIEW)) {  // Rà soát S3-T38: FeeStatisticsService cần cả REPORT_VIEW và FEE_VIEW
-            FeeStatisticsPanel statistics = new FeeStatisticsPanel(context);
-            addScreen(functions, "stats", "Thống kê", statistics, statistics);
-        }
-        // <<< [S3-T13] kết thúc
         // >>> [S1-T04] bắt đầu: thanh trạng thái và màn hình đầu tiên khi mở
         bar.add(functions);
         setJMenuBar(bar);
@@ -102,8 +50,6 @@ final class MainFrame extends JFrame {
         getContentPane().add(content, BorderLayout.CENTER);
         getContentPane().add(status, BorderLayout.SOUTH);
 
-        // <<< [S1-T04] kết thúc
-        // >>> [S1-T04] bắt đầu: kích thước cửa sổ và màn hình đầu tiên khi mở
         setSize(960, 600);
         setLocationRelativeTo(null);
         if (session.can(Permission.HOUSEHOLD_VIEW)) {
@@ -113,7 +59,6 @@ final class MainFrame extends JFrame {
         }
     }
     // <<< [S1-T04] kết thúc
-
 
     // >>> [S1-T15] bắt đầu: menu Hệ thống: Đổi mật khẩu
     private JMenu systemMenu(Session session, Runnable onLogout) {
@@ -128,13 +73,6 @@ final class MainFrame extends JFrame {
         });
         menu.add(changePassword);
         // <<< [S1-T15] kết thúc
-        // >>> [S1-T46] bắt đầu: menu Quản lý tài khoản (chỉ Quản trị hệ thống)
-        if (session.can(Permission.ACCOUNT_MANAGE)) {
-            JMenuItem accounts = new JMenuItem("Quản lý tài khoản...");
-            accounts.addActionListener(e -> new AccountsDialog(this, context).setVisible(true));
-            menu.add(accounts);
-        }
-        // <<< [S1-T46] kết thúc
         // >>> [S1-T04] bắt đầu: đăng xuất, thoát và chuyển màn hình
         menu.addSeparator();
         JMenuItem logout = new JMenuItem("Đăng xuất");

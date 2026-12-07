@@ -28,17 +28,4 @@ final class ChangePasswordDialog extends FormDialog {
     }
     // <<< [S1-T15] kết thúc
 
-    // >>> [S1-T16] bắt đầu: gọi AuthService.changePassword rồi xóa chữ trong ô mật khẩu
-    @Override
-    protected void save() {
-        try {
-            context.auth.changePassword(new String(current.getPassword()), new String(next.getPassword()),
-                    new String(confirm.getPassword()));
-        } finally {
-            current.setText("");
-            next.setText("");
-            confirm.setText("");
-        }
-    }
-    // <<< [S1-T16] kết thúc
 }
