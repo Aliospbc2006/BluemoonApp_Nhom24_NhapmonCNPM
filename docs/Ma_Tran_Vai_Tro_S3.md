@@ -66,6 +66,25 @@ Ghi chú: chưa đăng nhập ném `AuthenticationRequiredException` (có test `
 Hiện không có vai trò nào thiếu `REPORT_VIEW` nên nhánh từ chối (`AccessDeniedException`) của service chưa có test riêng; việc duyệt mọi quyền x mọi vai trò x hàm service công khai là S3-T38.
 <!-- <<< [S3-T12][S3-T13] kết thúc -->
 
+<!-- >>> [S3-T16][S3-T17][S3-T19][S3-T20] bắt đầu: ma trận quyền cho thống kê đợt đóng góp (US-33) và tìm nhân khẩu (US-28), khối 4 -->
+## Khối 4 – Đợt đóng góp tự nguyện (US-33) và tìm nhân khẩu (US-28)
+
+**Không thêm quyền mới**: dùng lại `REPORT_VIEW` (khối 3b), `FEE_VIEW` và `RESIDENT_VIEW` (vùng `[S1-T45]`, `[S1-T47]`, không sửa).
+
+| Chức năng | Quyền kiểm tra ở tầng service | Quản trị hệ thống | Thủ quỹ |
+|---|---|:-:|:-:|
+| Danh sách đợt đóng góp kèm tổng (`ContributionStatisticsService.periods`) | `REPORT_VIEW` và `FEE_VIEW` | ✔ | ✔ |
+| Tổng và danh sách hộ đóng góp của một đợt (`ContributionStatisticsService.forFee`) | `REPORT_VIEW` và `FEE_VIEW` | ✔ | ✔ |
+| Mở màn hình "Đóng góp tự nguyện" trên menu | `REPORT_VIEW` (giao diện chỉ ẩn / hiện menu) | ✔ | ✔ |
+| Tìm nhân khẩu theo họ tên / thông tin cơ bản (`ResidentSearchService.search`) | `RESIDENT_VIEW` | ✔ | ✔ |
+| Mở màn hình "Tìm nhân khẩu" trên menu | `RESIDENT_VIEW` (giao diện chỉ ẩn / hiện menu) | ✔ | ✔ |
+| Nút "Chi tiết hộ" ở màn hình Tìm nhân khẩu | `HOUSEHOLD_VIEW` (giao diện ẩn nút; hộp thoại gọi lại service chi tiết hộ tự kiểm quyền) | ✔ | ✔ |
+
+Ghi chú:
+- Chưa đăng nhập ném `AuthenticationRequiredException` (có test `ContributionStatisticsTest.access_requires_login_and_voluntary_fee` và `ResidentSearchTest.access_requires_login_and_resident_view`; cùng kiểm tra ô Quản trị / Thủ quỹ của `REPORT_VIEW` và `RESIDENT_VIEW` trong ma trận).
+- Hiện không có vai trò nào thiếu các quyền trên nên nhánh từ chối (`AccessDeniedException`) chưa có test riêng; việc duyệt mọi quyền x mọi vai trò x hàm service công khai là S3-T38.
+- Kết quả tìm nhân khẩu kèm số căn hộ và tên chủ hộ chỉ với `RESIDENT_VIEW` (xem `Luu_Y_Cho_PO_S3.md` mục 5.7). **Số giấy tờ trong kết quả tìm kiếm chưa được che** ở khối này; `ID_VIEW_FULL` (chỉ Quản trị xem đầy đủ) và việc che số là S3-T26 / T27, sẽ cập nhật ma trận ở đó.
+<!-- <<< [S3-T16][S3-T17][S3-T19][S3-T20] kết thúc -->
 
 
 

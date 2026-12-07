@@ -100,6 +100,12 @@ final class MainFrame extends JFrame {
             addScreen(functions, "contributions", "Đóng góp tự nguyện", contributions, contributions);
         }
         // <<< [S3-T17] kết thúc
+        // >>> [S3-T20] bắt đầu: màn hình Tìm nhân khẩu (US-28): menu chỉ hiện với quyền xem nhân khẩu, việc chặn thật nằm ở ResidentSearchService
+        if (session.can(Permission.RESIDENT_VIEW)) {
+            ResidentSearchPanel residentSearch = new ResidentSearchPanel(context);
+            addScreen(functions, "residentSearch", "Tìm nhân khẩu", residentSearch, residentSearch);
+        }
+        // <<< [S3-T20] kết thúc
         // >>> [S1-T04] bắt đầu: thanh trạng thái và màn hình đầu tiên khi mở
         bar.add(functions);
         setJMenuBar(bar);
