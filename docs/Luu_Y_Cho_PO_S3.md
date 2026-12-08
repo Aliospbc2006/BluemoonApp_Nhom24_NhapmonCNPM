@@ -262,4 +262,16 @@ AC-US40-02 viết "đơn vị VND"; toàn ứng dụng viết "7.000 đ" từ Sp
 Ô nhập ở form nhân khẩu ghi "Số CCCD/CMND" (đúng loại giấy tờ được chấp nhận), các màn hình tìm ghi "Số giấy tờ". PO có muốn thống nhất một tên?
 <!-- <<< [S3-T33] kết thúc -->
 
+<!-- >>> [S3-T37] bắt đầu: điểm cần PO biết từ hồi quy ba sprint (khối 8): ô tìm cũ, phiên đang mở, ngày sinh và biến động -->
+### 9.6 Ô tìm cũ khác ô tìm mới (quan sát O-05, không phải lỗi) — cần PO quyết định
+Ô tìm của màn hình Hộ gia đình và Nhân khẩu (Sprint 1) phân biệt dấu gạch và dấu tiếng Việt ("A101" không ra "A-101", "mau" không ra "Mẫu"), còn màn hình Tìm kiếm và Tìm nhân khẩu (Sprint 3) thì không. AC Sprint 1 không yêu cầu bỏ dấu. Không có AC nào bị vi phạm nên KHÔNG ghi là lỗi. PO có muốn làm hai nơi giống nhau (nếu có, việc của S3-T41, dùng chung `SearchText`) hay giữ nguyên hành vi Sprint 1? Xem `Ket_Qua_Hoi_Quy_S3.md` mục 3.2.
+
+### 9.7 Phiên đang mở không bị kết thúc khi tài khoản bị vô hiệu hóa hoặc hạ vai trò (O-01)
+Đã ghi từ Sprint 2 (Javadoc của `AccountService.deactivate`: "phiên đang mở của tài khoản đó chỉ kết thúc khi người đó đăng xuất") và kiểm lại ở hồi quy: quản trị tự vô hiệu hóa (còn quản trị khác) hoặc tự hạ vai trò vẫn dùng đủ quyền Quản trị đến khi đăng xuất. Mỗi máy giữ phiên riêng trong bộ nhớ nên việc thu hồi phiên của người khác cần thêm cơ chế kiểm tra lại CSDL mỗi lần gọi. PO có cần không, hay chấp nhận cho một ứng dụng chạy trên máy nội bộ?
+
+### 9.8 Quy tắc ngày sinh và biến động (L-01) — chờ PO xác nhận cách xử lý
+Đề xuất khi sửa (S3-T39): sửa ngày sinh bị từ chối nếu ngày sinh mới sau ngày hiệu lực sớm nhất của biến động hoặc ngày bắt đầu sớm nhất của tạm trú / tạm vắng, kèm thông báo nêu ngày đó. Phương án khác: cho phép sửa nhưng yêu cầu sửa biến động trước (hiện chưa có chức năng sửa biến động). Xem `Ket_Qua_Hoi_Quy_S3.md` mục 1.1.
+
+**Cập nhật khối 9: ĐÃ LÀM theo đề xuất trên** (S3-T39). Ngày sinh bằng đúng ngày hiệu lực vẫn cho; thông báo nêu ngày và loại bản ghi đang cản. PO vẫn có thể đổi sang phương án khác; hiện bị chặn thì người dùng không có đường sửa biến động sai (không có chức năng sửa biến động), chỉ có thể giữ nguyên ngày sinh.
+<!-- <<< [S3-T37] kết thúc -->
 
