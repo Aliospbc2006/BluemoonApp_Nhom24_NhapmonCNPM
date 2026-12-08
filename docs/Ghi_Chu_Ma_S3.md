@@ -460,7 +460,37 @@ Số script tiếp theo còn trống: **13**.
 (`HouseholdSearchService.matches`, `ResidentSearchService.matches`), nên `ix_households_owner_name` và `ix_residents_full_name` chủ yếu giúp sắp xếp và nối bảng; tìm theo từ khóa vẫn quét toàn bảng (500 hộ, 2.000 nhân khẩu: vài chục mili giây). Nếu dữ liệu lớn hơn nhiều, cần đổi cách tìm (cột đã chuẩn hóa không dấu + `LIKE 'từ khóa%'`, hoặc chỉ mục toàn văn): CHƯA làm, ghi vào `Luu_Y_Cho_PO_S3.md` mục 8.3.
 <!-- <<< [S3-T30] kết thúc -->
 
+<!-- >>> [S3-T31] bắt đầu: phần ghi chú mã của khối 7 (US-39), task T31 đo thời gian phản hồi -->
+### 8.3 S3-T31 – Đo thời gian phản hồi: task → file
 
+| Việc | File |
+|---|---|
+| Test đo, ghi số thật ra `Backend/target/response-time-s3.txt` | `Backend/src/test/.../service/ResponseTimeTest.java` (1 test) |
+| Biên bản nháp | `docs/Ket_Qua_Kiem_Thu_S3.md` mục "Khối 7" |
+
+**Cách đo.** Nạp bộ dữ liệu lớn (mục 8.1) rồi, với mỗi lượt: một lần chạy đầu (nguội) ghi riêng, tiếp theo 30 lần tuần tự (AC-US39 "chạy 30 lần"), sau đó 3 luồng cùng bắt đầu một lúc, mỗi luồng 30 lần (90 mẫu; tương ứng "tối đa 3 người dùng đồng thời").
+Trung vị, p95 (hạng gần nhất) và lớn nhất tính trên các mẫu; test đòi ít nhất 95% số lần trong 3.000 ms, tức đúng mục tiêu, KHÔNG đặt ngưỡng khắt khe hơn để máy chậm không làm đỏ test; số đo thật nằm trong file báo cáo.
+Các lượt đo (13): tìm hộ theo số căn hộ, tìm hộ theo tên (nhiều kết quả), danh sách tất cả hộ, tìm nhân khẩu, danh sách tất cả nhân khẩu, hộ chưa đóng (hai khoản thu), danh sách thanh toán lọc theo khoản thu và theo hộ, tổng quan khoản thu của một hộ, thống kê theo khoản thu, thống kê theo tháng, thống kê đợt tự nguyện.
+
+**Điểm chậm.** Không có: mọi lượt có p95 dưới 100 ms (chậm nhất là danh sách tất cả nhân khẩu, trung vị khoảng 50 ms), cách xa mục tiêu 3 giây, nên KHÔNG có tối ưu nào trong vùng `[S3-T31]` (không có mã sản xuất đổi ở bước này). Đã rà tìm N+1: `HouseholdSearchService` gom nợ bằng MỘT truy vấn tổng hợp; `ResidentSearchService` tải toàn bộ nhân khẩu, biến động và tạm trú bằng ba truy vấn; thống kê và hộ chưa đóng dùng các truy vấn tổng hợp của `PaymentDao`, không truy vấn theo từng hộ.
+Còn lọc trong Java (tìm hộ và tìm nhân khẩu tải hết rồi lọc): chấp nhận được ở quy mô này, ghi nhận ở mục 8.2(b).
+
+**Tác dụng của chỉ mục (T30) chưa chứng minh được.** Trên H2 với bộ dữ liệu lớn, đã thử đo bằng một test tạm (đã xóa, không thuộc bộ test): trung vị 80 lần sau 40 lần khởi động, ba vòng "có 7 chỉ mục mới, bỏ 7 chỉ mục, tạo lại bằng `createSchema`". Hộ chưa đóng: có chỉ mục 4,7 / 3,6 / 2,8 ms, không có 2,4 / 1,9 / 2,3 ms;
+thống kê theo khoản thu: 9,3 / 8,9 / 8,4 ms so với 9,1 / 8,4 / 7,9 ms; các lượt khác chênh lệch lẫn trong nhiễu. Kết luận: trên H2 các chỉ mục mới **không làm nhanh hơn**, riêng danh sách hộ chưa đóng còn chậm hơn vài mili giây ở hai vòng đầu (không rõ nguyên nhân; chưa điều tra, có thể H2 chọn kế hoạch truy vấn khác; số đo cũng giảm dần qua các vòng nên có phần do khởi động JIT).
+Giữ lại các chỉ mục vì AC-US39 yêu cầu và chi phí thấp, nhưng giá trị của chúng chỉ nên được đánh giá lại trên MySQL thật với dữ liệu lớn hơn; nếu số đo trên MySQL cũng không có lợi thì nên bỏ `ix_payments_receivable_status` trước tiên.
+
+**Điều chưa đo / không chứng minh được**: thời gian dựng bảng Swing và vẽ màn hình; MySQL 8 thật (đĩa, mạng, bộ nhớ đệm); ba người dùng thật ở ba máy (test dùng ba luồng chung một phiên Thủ quỹ); khối lượng lớn hơn 500 hộ. Chi tiết ở `Ket_Qua_Kiem_Thu_S3.md`.
+<!-- <<< [S3-T31] kết thúc -->
+
+<!-- >>> [S3-T29][S3-T30][S3-T31] bắt đầu: bảng sửa trong vùng S1 / S2 của khối 7 -->
+### 8.4 Sửa trong vùng S1 / S2 (gộp vào bảng chung)
+
+| File | Thay đổi | Ghi chú |
+|---|---|---|
+| `Backend/.../db/SchemaLoader.java` | Chỉ THÊM: bốn vùng (`[S3-T30]` danh sách `INDEX_SCRIPTS_S3` ngay sau `SCHEMA_SCRIPTS_S2_E`, `[S3-T30]` vòng lặp `createIndexes` trong `createSchema`, `[S3-T29]` và `[S3-T30]` hàm sau `loadDemoData`) và import | Không sửa dòng cũ; vùng S1/S2 không phải tách |
+| `Frontend/.../ui/App.java` | Một dòng cũ `SwingUtilities.invokeLater(() -> start(Arrays.asList(args).contains("--demo")))` thay bằng vùng `[S3-T29]` (đọc cờ `--demo-large`, cùng câu lệnh cũ); thêm vùng `[S3-T29]` gọi `loadLargeDemoData` trong `start` và vùng `[S3-T29]` khai báo `loadLargeDemo`; vùng `[S1-T02][S1-T04]` tách hai chỗ; thêm `import java.util.List` | Điểm nối cho cờ dòng lệnh |
+| `AppContext`, `Permission`, `PermissionMatrix`, `MainFrame` | **Không sửa** | Khối này không thêm service, quyền hay màn hình |
+<!-- <<< [S3-T29][S3-T30][S3-T31] kết thúc -->
 
 
 

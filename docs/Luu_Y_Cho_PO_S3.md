@@ -233,6 +233,15 @@ Thứ tự chạy: sau mọi script tạo bảng, mỗi lần khởi động ứ
 Tìm hộ và tìm nhân khẩu (bỏ dấu, không phân biệt hoa thường) hiện tải hết hộ / nhân khẩu rồi lọc trong Java (tìm hộ còn dùng `LIKE '%từ khóa%'` ở tầng DAO); chỉ mục không làm cách này nhanh hơn. Ở 500 hộ và 2.000 nhân khẩu tốn vài chục mili giây. Khi số hộ lên hàng chục nghìn thì cần đổi cách tìm (cột chuẩn hóa không dấu, hoặc chỉ mục toàn văn): chưa làm vì ngoài phạm vi US-39 và chưa cần ở quy mô của tòa nhà.
 <!-- <<< [S3-T30] kết thúc -->
 
+<!-- >>> [S3-T31] bắt đầu: điểm cần PO quyết định của khối 7 (US-39 hiệu năng), phần đo thời gian -->
+### 8.4 Mục tiêu 3 giây và cách đo — chờ PO xác nhận
+Mục tiêu "ít nhất 95% số lần chạy trong 3 giây, tối đa 3 người dùng đồng thời" là đề xuất chưa chốt của AC-US39. Đã đo đúng theo đó (30 lần mỗi lượt, 3 luồng đồng thời) ở **tầng service trên H2 trong bộ nhớ**: mọi lượt đều 100% trong 3 giây, chậm nhất p95 khoảng 80 ms (số liệu trong `Ket_Qua_Kiem_Thu_S3.md`, mục Khối 7).
+Số này **không** chứng minh được mục tiêu trên máy người dùng thật: chưa tính dựng bảng Swing, chưa có MySQL thật qua đĩa và mạng nội bộ, chưa có ba máy thật. Việc đo lại trên MySQL và đo giao diện (bấm nút tới khi bảng hiện đủ) là việc của con người (nên làm cùng lần chạy thử MySQL ở mục 8.2).
+Nếu PO muốn mục tiêu chặt hơn (ví dụ 1 giây) thì kết quả hiện tại vẫn đạt trên H2, nhưng nên đo lại trên MySQL trước khi cam kết.
+
+### 8.5 Tác dụng của chỉ mục chưa chứng minh được
+Thử trên H2 với bộ dữ liệu lớn cho thấy 7 chỉ mục mới không làm các truy vấn nhanh hơn (danh sách hộ chưa đóng còn chậm hơn vài mili giây khi có chỉ mục, chưa rõ nguyên nhân; số liệu ở `Ket_Qua_Kiem_Thu_S3.md` mục Khối 7). Giữ lại vì AC-US39 yêu cầu đánh chỉ mục và chi phí thấp; PO nên coi giá trị của chúng là CHƯA CHỨNG MINH cho tới khi đo trên MySQL thật, và nếu đo không có lợi thì bỏ chỉ mục trước tiên là `ix_payments_receivable_status`.
+<!-- <<< [S3-T31] kết thúc -->
 
 
 
