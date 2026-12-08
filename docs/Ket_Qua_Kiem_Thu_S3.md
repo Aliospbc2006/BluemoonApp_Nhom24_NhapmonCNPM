@@ -469,6 +469,47 @@ Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 7): 
 Số liệu 352 test lấy từ lệnh `./mvnw -o test` đầy đủ (không có lớp test nào bị bỏ qua). `Backend/target/response-time-s3.txt` bị ghi đè mỗi lần chạy `ResponseTimeTest`, nên bảng số đo ở trên chỉ là ảnh chụp của một lần chạy.
 <!-- <<< [S3-T29][S3-T30][S3-T31] kết thúc -->
 
+<!-- >>> [S3-T38] bắt đầu: bản ghi kiểm thử của khối 8 (rà soát chữ, hồi quy ba sprint, rà soát phân quyền) -->
+## Khối 8 – Rà soát chữ, hồi quy ba sprint và rà soát phân quyền (S3-T32 đến S3-T38)
+
+| Mục | Kết quả |
+|---|---|
+| Tổng số test sau khối 8 | **399** (352 sau khối 7, cộng 47 của khối 8: 16 + 9 + 12 + 10), 0 lỗi, 0 thất bại, **1 bỏ qua có chủ đích** (L-01, `@Disabled`), `BUILD SUCCESS`. **Số liệu LÚC KHỐI 8; khối 9 sửa L-01 nên nay 0 bỏ qua, xem mục "Khối 9" bên dưới** |
+| Lệnh | `./mvnw -o test` trong `sprint3_code` (đủ hai module Backend và Frontend; Frontend biên dịch cùng ba sửa nhỏ của T38) |
+| Phạm vi | Tầng service và đọc văn bản mã nguồn Frontend trên H2 chế độ MySQL. Giao diện Swing **không có test tự động** và **chưa được chạy bằng mắt** trong khối này (kể cả chữ tiếng Việt của hộp thoại chuẩn ở T33) |
+| Không có test cũ nào phải sửa ở T38 | Duy nhất `ReceivableExplainTest` được thay một đoạn ở T33 (ghi chú làm tròn không còn mã `VND_HALF_UP`), xem `Ra_Soat_Chu_Va_Thong_Bao_S3.md` |
+
+| Task | Lớp test | Số test | Phủ |
+|---|---|:-:|---|
+| S3-T35 | `RegressionSprint1Test` | 16 (lúc khối 8: 15 xanh, 1 tắt; **sau khối 9: 16 xanh**) | AC-US01, 02, 03, 05, 06, 07, 08, 10, 11, 12, 14 trong tương tác với tìm hộ, tìm nhân khẩu, tổng quan khoản thu, che số giấy tờ, vô hiệu hóa tài khoản; một test lỗi L-01 |
+| S3-T36 | `RegressionSprint2Test` | 9 | AC-US16, 17, 19, 20, 21, 22, 23, 25, 26, 41; nhất quán số nợ giữa năm đường tính sau mọi thao tác tiền |
+| S3-T37 | `RegressionSprint3Test` | 12 | AC-US27, 28, 29, 31, 32, 33, 35, 38, 39 (khói), 40; sao lưu / khôi phục với cả 11 bảng |
+| S3-T38 | `PermissionAuditTest` | 10 | 69 hàm service (khối 9: 70) gọi thật với 3 trạng thái, ma trận, hàm nội bộ, menu và nút giao diện, `ID_VIEW_FULL` |
+
+Kết quả từng test và lỗi thật tìm được (L-01, đã sửa ở khối 9) ghi ở `Ket_Qua_Hoi_Quy_S3.md` (mục 1 đến 4). Danh sách chữ và thông báo đã sửa ở T33 ghi ở `Ra_Soat_Chu_Va_Thong_Bao_S3.md`.
+
+### Báo cáo rà soát phân quyền (S3-T38)
+
+**Cách làm.** `PermissionAuditTest` lấy BẰNG PHẢN CHIẾU mọi hàm công khai (không tĩnh) của 16 service gắn ở `AppContext` rồi gọi từng hàm với giá trị mẫu: (1) chưa đăng nhập, (2) Thủ quỹ, (3) Quản trị. Bảng "hàm nào cần quyền gì" viết tay trong test (đọc từ mã nguồn), so với kết quả thật.
+
+| Khẳng định | Kết quả |
+|---|---|
+| Hàm service công khai có trong bảng quyền của test (hàm mới thêm mà chưa rà thì test đỏ) | 69 hàm đòi quyền (lúc khối 8; **khối 9 thêm `BackupService.previewDetails` nên nay 70**) + 2 ngoại lệ có chủ đích (`login`, `logout`) + 5 hàm nội bộ nhận `Connection`; **không sót hàm nào** |
+| Chưa đăng nhập: mọi hàm đòi phiên | **69/69** lúc khối 8 (nay **70/70** sau khối 9) ném `AuthenticationRequiredException` |
+| Thủ quỹ | bị `AccessDeniedException` đúng ở các hàm thiếu quyền và **không** bị chặn ở các hàm đủ quyền (sai lệch: 0) |
+| Quản trị | không bị chặn ở hàm nào |
+| Quyền ma trận | `PermissionMatrix` khớp bảng viết tay (Quản trị mọi quyền, Thủ quỹ đúng 5 quyền); mọi quyền trong enum đều có ít nhất một hàm dùng |
+| `BackupService.writeBackup` | không công khai (ngoại lệ có chủ đích: chỉ `BackupScheduler` gọi, không có phiên) |
+| Hàm nội bộ nhận `Connection` | Frontend không gọi hàm nào trong số đó |
+| Menu và nút của giao diện | 11 menu chức năng khớp quyền của các hàm service mà màn hình tải; 3 mục menu Hệ thống đúng; quyền gắn với nút ở 10 tệp giao diện đúng danh sách đã rà |
+| `ID_VIEW_FULL` | Thủ quỹ gọi thẳng `ResidentService.get` nhận bản che, Quản trị nhận số đầy đủ |
+
+**Kết luận về mã:** **không có hàm service nào thiếu kiểm quyền**; các hàm tưởng không kiểm quyền khi lướt qua (`FeeService.listSelectable`, `deactivate`, `reactivate`, `ReceivableService.explain`) đều kiểm qua hàm họ gọi (`list`, `changeStatus`, `get`). **Không phải sửa mã ở tầng service.**
+
+**Ba chỗ lệch tiềm ẩn giữa giao diện và service đã sửa** (chi tiết ở `Ma_Tran_Vai_Tro_S3.md` mục 8.3): menu Thống kê và menu Đóng góp tự nguyện chỉ đòi `REPORT_VIEW` trong khi service đòi thêm `FEE_VIEW`; nút Khoản thu và thanh toán ở màn hình Tìm kiếm luôn hiện trong khi service đòi thêm `FEE_VIEW`. Với hai vai trò hiện có không ai gặp được. Test menu đã được thử bằng cách lùi một dòng sửa và chuyển sang đỏ đúng như mong đợi.
+
+**Giới hạn:** Quản trị có mọi quyền nên hai quyền dùng chung với Thủ quỹ không phân biệt được bằng gọi thật; nhánh `PRICE_EDIT` của `FeeService.update` chưa gọi thật được; giao diện kiểm bằng đọc văn bản mã, không chạy Swing. Chi tiết ở `Ma_Tran_Vai_Tro_S3.md` mục 8.4.
+<!-- <<< [S3-T38] kết thúc -->
 
 
 

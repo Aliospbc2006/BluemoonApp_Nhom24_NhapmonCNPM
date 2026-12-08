@@ -124,4 +124,89 @@ Ghi chú:
 - Chỉ có hai vai trò; chưa có vai trò "có `RESIDENT_VIEW` mà thiếu `ID_VIEW_FULL` và có `RESIDENT_EDIT`" nên nhánh form chỉ đọc chỉ được kiểm ở tầng service (`keepStoredIdNumber`). Việc duyệt mọi quyền x mọi vai trò x hàm service công khai là S3-T38 (cần thêm `ResidentService.get` vào danh sách duyệt: kết quả phụ thuộc quyền `ID_VIEW_FULL`, không chỉ có / không có quyền gọi).
 <!-- <<< [S3-T26][S3-T27] kết thúc -->
 
+<!-- >>> [S3-T38] bắt đầu: ma trận vai trò hợp nhất Sprint 1 + 2 + 3, kèm cột "hàm service kiểm quyền" (khối 8) -->
+## Khối 8 – Ma trận hợp nhất S1 + S2 + S3 (rà soát phân quyền, T38)
+
+Bảng này gộp MỌI chức năng của ba sprint, một dòng một nhóm hàm service, và là kết quả rà soát bằng cách **đọc mã và gọi thật** (`PermissionAuditTest`, 10 test). Không thay thế `Ma_Tran_Vai_Tro_S1.md` và `Ma_Tran_Vai_Tro_S2.md`; khi lệch nhau thì bảng này đúng với mã hiện tại. Vẫn là **bản nháp chờ PO xác nhận** (như các khối trước).
+
+**Quy tắc đã kiểm:** chưa đăng nhập thì `AuthenticationRequiredException`; có đăng nhập nhưng thiếu một quyền cần thiết thì `AccessDeniedException`; kiểm quyền nằm ở dòng đầu của hàm service (`context.require(Permission.X)`), giao diện chỉ ẩn / hiện thêm. Cột "Hàm service kiểm quyền" ghi hàm nào đòi quyền nào (đã đọc trong mã, và `PermissionAuditTest` gọi từng hàm với ba trạng thái để xác nhận).
+
+### 8.1 Bảng hợp nhất
+
+| Chức năng | Hàm service kiểm quyền | Quyền cần (tầng service) | Quản trị | Thủ quỹ | Giao diện (menu / nút) |
+|---|---|---|:-:|:-:|---|
+| Đăng nhập, đăng xuất | `AuthService.login`, `logout` | **không kiểm quyền** (chạy khi chưa có phiên) | ✔ | ✔ | màn hình đăng nhập; mục Đăng xuất |
+| Đổi mật khẩu của chính mình | `AuthService.changePassword` | chỉ cần đăng nhập | ✔ | ✔ | Hệ thống > Đổi mật khẩu (luôn hiện) |
+| Xem danh sách tài khoản | `AccountService.list`, `listDetailed` | `ACCOUNT_MANAGE` | ✔ | ✘ | Hệ thống > Quản lý tài khoản (ẩn với Thủ quỹ) |
+| Tạo tài khoản, đổi vai trò, vô hiệu hóa, kích hoạt lại, đặt lại mật khẩu | `AccountService.create`, `assignRole`, `deactivate`, `reactivate`, `resetPassword` | `ACCOUNT_MANAGE` | ✔ | ✘ | nút trong hộp thoại Quản lý tài khoản |
+| Tìm, xem hộ, chi tiết hộ | `HouseholdService.search`, `get`, `getDetail` | `HOUSEHOLD_VIEW` | ✔ | ✔ | menu Hộ gia đình; nút Chi tiết |
+| Thêm, sửa hộ | `HouseholdService.create`, `update` | `HOUSEHOLD_EDIT` | ✔ | ✘ | nút Thêm hộ, Sửa (ẩn với Thủ quỹ) |
+| Danh sách nhân khẩu, nhân khẩu của hộ, hồ sơ nhân khẩu | `ResidentService.listAll`, `listByHousehold`, `get` | `RESIDENT_VIEW` (số giấy tờ đầy đủ chỉ khi có thêm `ID_VIEW_FULL`, nếu không nhận bản che) | ✔ (đầy đủ ở `get`) | ✔ (luôn bản che) | menu Nhân khẩu; nút Xem số giấy tờ chỉ hiện với `ID_VIEW_FULL` |
+| Thêm, sửa nhân khẩu | `ResidentService.add`, `update` | `RESIDENT_EDIT` | ✔ | ✘ | nút Thêm nhân khẩu, Sửa |
+| Ghi biến động cho nhân khẩu đã có | `MovementService.record` | `MOVEMENT_RECORD` | ✔ | ✘ | nút Ghi biến động |
+| Thêm người mới bằng chuyển đến / sinh | `MovementService.recordArrival` | `MOVEMENT_RECORD` **và** `RESIDENT_EDIT` | ✔ | ✘ | nút Chuyển đến / sinh (hiện khi có cả hai quyền) |
+| Xem lịch sử biến động | `MovementService.history` | `RESIDENT_VIEW` | ✔ | ✔ | nút Xem lịch sử |
+| Ghi tạm trú / tạm vắng | `TemporaryPeriodService.record` | `TEMP_PERIOD_RECORD` | ✔ | ✘ | nút Tạm trú / tạm vắng |
+| Xem các đợt tạm trú / tạm vắng | `TemporaryPeriodService.list` | `RESIDENT_VIEW` | ✔ | ✔ | trong chi tiết hộ |
+| Tạo khoản thu | `FeeService.create` | `FEE_EDIT` | ✔ | ✘ | nút Thêm khoản thu |
+| Sửa khoản thu (hạn nộp; đổi đơn giá) | `FeeService.update` | `FEE_EDIT`; **đổi đơn giá cần thêm `PRICE_EDIT`** (kiểm có điều kiện khi đơn giá thật sự đổi) | ✔ | ✘ | nút Sửa; ô đơn giá chỉ bật khi có `PRICE_EDIT` |
+| Ngừng áp dụng, áp dụng lại, xóa khoản thu | `FeeService.deactivate`, `reactivate`, `delete` | `FEE_EDIT` | ✔ | ✘ | nút tương ứng ở màn hình Khoản thu |
+| Xem khoản thu, danh sách chọn, giá hiện hành, lịch sử giá | `FeeService.list`, `listSelectable`, `get`, `currentUnitPrice(long)`, `priceHistory` | `FEE_VIEW` | ✔ | ✔ | menu Khoản thu |
+| Sinh khoản phải thu | `ReceivableService.generate` | `FEE_EDIT` | ✔ | ✘ | nút Sinh khoản phải thu (ẩn với Thủ quỹ) |
+| Xem khoản phải thu, diễn giải cách tính | `ReceivableService.listByFee`, `listByHousehold`, `find`, `get`, `explain` | `FEE_VIEW` | ✔ | ✔ | menu Khoản phải thu; nút Xem cách tính |
+| Ghi nhận thanh toán, gợi ý số tiền | `PaymentService.record`, `suggestForm` | `PAYMENT_RECORD` | ✔ | ✔ | menu Thanh toán; nút Ghi nhận thanh toán |
+| Sửa, hủy thanh toán, in biên lai | `PaymentService.edit`, `cancel`, `receipt` | `PAYMENT_RECORD` | ✔ | ✔ | menu Lịch sử thanh toán; nút Sửa, Hủy, Biên lai |
+| Xem số dư, danh sách thanh toán, nợ, lịch sử thay đổi | `PaymentService.balanceOf`, `balancesOfHousehold`, `balancesOfFee`, `history`, `get`, `outstandingDues`, `totalOutstanding`, `revisions`, `revisionsOf` | `FEE_VIEW` | ✔ | ✔ | menu Thanh toán, Lịch sử thanh toán; nút Lịch sử thay đổi |
+| Tìm hộ kèm tổng nợ | `HouseholdSearchService.listAll`, `search` | `HOUSEHOLD_VIEW` | ✔ | ✔ | menu Tìm kiếm |
+| Khoản thu và lịch sử thanh toán của một hộ | `HouseholdFeeOverviewService.overview`, `paymentHistory` | `HOUSEHOLD_VIEW` **và** `FEE_VIEW` | ✔ | ✔ | nút Khoản thu và thanh toán (màn hình Tìm kiếm; **từ T38 chỉ hiện khi có `FEE_VIEW`**) |
+| Hộ chưa đóng của một khoản thu | `UnpaidHouseholdService.list` | `HOUSEHOLD_VIEW` **và** `FEE_VIEW` | ✔ | ✔ | menu Hộ chưa đóng (cần cả hai quyền) |
+| Thống kê thu phí | `FeeStatisticsService.byFee`, `forFee`, `total`, `byMonth`, `forMonth` | `REPORT_VIEW` **và** `FEE_VIEW` | ✔ | ✔ | menu Thống kê (**từ T38 cần cả hai quyền**) |
+| Thống kê đợt đóng góp tự nguyện | `ContributionStatisticsService.periods`, `forFee` | `REPORT_VIEW` **và** `FEE_VIEW` | ✔ | ✔ | menu Đóng góp tự nguyện (**từ T38 cần cả hai quyền**) |
+| Tìm nhân khẩu | `ResidentSearchService.search` | `RESIDENT_VIEW` (kết quả luôn bản che) | ✔ | ✔ | menu Tìm nhân khẩu |
+| Sao lưu, xem trước, khôi phục | `BackupService.backup`, `preview`, `restore` | `BACKUP_RESTORE` (khôi phục thêm `confirmed = true`) | ✔ | ✘ | Hệ thống > Sao lưu dữ liệu, Khôi phục dữ liệu |
+| Xem trước chi tiết (có danh sách tài khoản trong tệp) | `BackupService.previewDetails` (hàm MỚI của khối 9, S3-T41) | `BACKUP_RESTORE` | ✔ | ✘ | hộp thoại Khôi phục dữ liệu (thay cho `preview`) |
+| Sao lưu tự động theo lịch | `BackupService.writeBackup` (không công khai, chỉ `BackupScheduler` gọi) | **ngoại lệ có chủ đích**: không theo phiên | (hệ thống) | (hệ thống) | không có (cấu hình `backup.schedule`) |
+
+**Hàm công khai nhận `java.sql.Connection` (nội bộ, không tự kiểm quyền, không có đường gọi từ giao diện):** `FeeService.requireActive`, `currentUnitPrice(Connection, long)`, `latestUnitPrice`, `unitPriceAt`, `PaymentService.balanceOfReceivable`. Chúng chỉ được các service đã kiểm quyền gọi trong giao dịch của mình; test `internal_functions_are_unreachable_from_the_ui` kiểm Frontend không gọi chúng và kiểm `writeBackup` không công khai.
+
+### 8.2 Quyền theo vai trò (14 quyền)
+
+| Quyền | Quản trị | Thủ quỹ | Dùng ở các hàm |
+|---|:-:|:-:|---|
+| `HOUSEHOLD_VIEW` | ✔ | ✔ | tìm, xem hộ; tìm hộ; tổng quan khoản thu của hộ; hộ chưa đóng |
+| `HOUSEHOLD_EDIT` | ✔ | ✘ | thêm, sửa hộ |
+| `RESIDENT_VIEW` | ✔ | ✔ | nhân khẩu, lịch sử biến động, tạm trú, tìm nhân khẩu |
+| `RESIDENT_EDIT` | ✔ | ✘ | thêm, sửa nhân khẩu; thêm người mới bằng chuyển đến |
+| `MOVEMENT_RECORD` | ✔ | ✘ | ghi biến động; chuyển đến / sinh |
+| `TEMP_PERIOD_RECORD` | ✔ | ✘ | tạm trú / tạm vắng |
+| `FEE_VIEW` | ✔ | ✔ | khoản thu, khoản phải thu, số dư, danh sách thanh toán, và cùng với quyền khác ở tổng quan hộ, hộ chưa đóng, thống kê, đóng góp |
+| `FEE_EDIT` | ✔ | ✘ | tạo, sửa, ngừng, xóa khoản thu; sinh khoản phải thu |
+| `PRICE_EDIT` | ✔ | ✘ | đổi đơn giá (kiểm có điều kiện trong `FeeService.update`) |
+| `PAYMENT_RECORD` | ✔ | ✔ | ghi nhận, sửa, hủy thanh toán, biên lai, gợi ý số tiền |
+| `REPORT_VIEW` | ✔ | ✔ | thống kê thu phí, thống kê đóng góp |
+| `BACKUP_RESTORE` | ✔ | ✘ | sao lưu, xem trước, khôi phục |
+| `ID_VIEW_FULL` | ✔ | ✘ | nhận số giấy tờ đầy đủ ở `ResidentService.get` |
+| `ACCOUNT_MANAGE` | ✔ | ✘ | mọi hàm của `AccountService` |
+
+### 8.3 Điểm lệch giữa giao diện và service đã tìm thấy và sửa (T38)
+
+Ba chỗ giao diện đòi QUYỀN ÍT HƠN service. Với hai vai trò hiện có không ai gặp được (Thủ quỹ có cả hai quyền), nên chỉ là **lệch tiềm ẩn**, nhưng sẽ lộ ngay khi có vai trò thứ ba (ví dụ "chỉ xem báo cáo"): menu hiện, bấm vào thì nhận thông báo "không có quyền". Dịch vụ vẫn chặn đúng (không lộ dữ liệu); sửa để giao diện hiện đúng điều service cho phép.
+
+| Chỗ lệch | Trước | Sau (đã sửa) |
+|---|---|---|
+| Menu Thống kê (`MainFrame`, vùng `[S3-T13]`) | `REPORT_VIEW` | `REPORT_VIEW` và `FEE_VIEW` (khớp `FeeStatisticsService.requireAccess`) |
+| Menu Đóng góp tự nguyện (`MainFrame`, vùng `[S3-T17]`) | `REPORT_VIEW` | `REPORT_VIEW` và `FEE_VIEW` (khớp `ContributionStatisticsService.requireAccess`) |
+| Nút Khoản thu và thanh toán ở màn hình Tìm kiếm (`HouseholdSearchPanel`, vùng `[S3-T06]`) | luôn hiện (cần `HOUSEHOLD_VIEW` của màn hình) | hiện khi có `FEE_VIEW` (khớp `HouseholdFeeOverviewService`, cần cả hai) |
+
+Ba sửa này nằm TRONG vùng của task S3 cũ (sửa tại chỗ, kèm chú thích "Rà soát S3-T38" ở cuối dòng) vì tách vùng sẽ để lỗ hổng khi dựng lại lịch sử commit; xem `Ghi_Chu_Ma_S3.md` mục 9. Test `menu_conditions_match_the_services_each_screen_uses` đọc `MainFrame.java` và so từng menu với quyền của các hàm service mà màn hình tải khi mở; thử lùi một dòng đã làm test đỏ.
+
+### 8.4 Phạm vi và giới hạn của cuộc rà soát
+
+- **Đã phủ:** 69 hàm service công khai lúc khối 8 (khối 9 thêm `BackupService.previewDetails` nên nay **70 hàm**, 70 mục trong bảng quyền của test) gọi với ba trạng thái (chưa đăng nhập, Thủ quỹ, Quản trị); danh sách hàm lấy bằng phản chiếu từ `AppContext` nên hàm mới ở sprint sau mà chưa rà quyền làm test đỏ; 11 menu chức năng và 3 mục menu Hệ thống; quyền gắn với nút / ô nhập ở 10 tệp giao diện (so với danh sách đã rà, thêm một điều kiện quyền mới làm test đỏ).
+- **Quản trị có MỌI quyền** nên hai quyền mà Thủ quỹ cùng có (ví dụ `FEE_VIEW` và `REPORT_VIEW`) không phân biệt được bằng cách gọi thật: nếu một hàm đòi nhầm `FEE_VIEW` thay `REPORT_VIEW` thì không test nào đỏ. Phần này được kiểm bằng đọc mã (cột "Quyền cần" ở trên) và bằng bảng viết tay trong test. Khi thêm vai trò thứ ba có quyền lẻ, hãy thêm vai trò đó vào `PermissionAuditTest` để phân biệt được từng quyền.
+- **Hàm có kiểm quyền có điều kiện** (`FeeService.update` cần `PRICE_EDIT` chỉ khi đơn giá đổi) chỉ được test gọi thật ở nhánh `FEE_EDIT`. Nhánh `PRICE_EDIT` chưa gọi thật được vì chưa có vai trò nào có `FEE_EDIT` mà thiếu `PRICE_EDIT` (Quản trị có cả hai, Thủ quỹ không có `FEE_EDIT`); hiện chỉ ma trận được kiểm (`FeeEditTest`, mục "Quyền").
+- **Số giấy tờ đầy đủ** (`ID_VIEW_FULL`) kiểm bằng test riêng `id_view_full_is_enforced_in_service` vì quyền này quyết định NỘI DUNG chứ không quyết định việc gọi được hay không.
+- **Giao diện Swing không có test tự động**: phần so menu và nút dựa trên đọc văn bản mã nguồn bằng biểu thức chính quy, không chạy giao diện thật.
+- Một vai trò không có `HOUSEHOLD_VIEW` mở màn hình đầu tiên là "stats" (`show("stats")` trong `MainFrame`); nếu vai trò đó cũng không có quyền thống kê thì lời gọi không làm gì (không lỗi). Chưa xảy ra với hai vai trò hiện có.
+<!-- <<< [S3-T38] kết thúc -->
 
