@@ -79,8 +79,11 @@ class ReceivableExplainTest {
 
         assertEquals("72,5 m² × 6.543,21 đ/m² = 474.383 đ", explanation.formula());
         assertTrue(explanation.roundingNote().contains("474.382,725"), explanation.roundingNote());
-        assertTrue(explanation.roundingNote().contains("VND_HALF_UP"), explanation.roundingNote());
     // <<< [S2-T16] kết thúc
+    // >>> [S3-T33] bắt đầu: ghi chú làm tròn nêu mô tả tiếng Việt của quy tắc và không còn mã nội bộ (rà soát R-02)
+        assertTrue(explanation.roundingNote().contains(vn.bluemoon.model.RoundingRule.VND_HALF_UP.description()), explanation.roundingNote());
+        assertFalse(explanation.roundingNote().contains("VND_HALF_UP"), explanation.roundingNote());
+    // <<< [S3-T33] kết thúc
     // >>> [S2-T16] bắt đầu: tiếp tục test AC-US20-01 (số tiền sau làm tròn)
         assertTrue(explanation.roundingNote().contains("474.383 đ"), explanation.roundingNote());
     }

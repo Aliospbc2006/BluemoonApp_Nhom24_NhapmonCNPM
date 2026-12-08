@@ -243,5 +243,23 @@ Nếu PO muốn mục tiêu chặt hơn (ví dụ 1 giây) thì kết quả hi�
 Thử trên H2 với bộ dữ liệu lớn cho thấy 7 chỉ mục mới không làm các truy vấn nhanh hơn (danh sách hộ chưa đóng còn chậm hơn vài mili giây khi có chỉ mục, chưa rõ nguyên nhân; số liệu ở `Ket_Qua_Kiem_Thu_S3.md` mục Khối 7). Giữ lại vì AC-US39 yêu cầu đánh chỉ mục và chi phí thấp; PO nên coi giá trị của chúng là CHƯA CHỨNG MINH cho tới khi đo trên MySQL thật, và nếu đo không có lợi thì bỏ chỉ mục trước tiên là `ix_payments_receivable_status`.
 <!-- <<< [S3-T31] kết thúc -->
 
+<!-- >>> [S3-T33] bắt đầu: điểm cần PO biết từ việc rà soát chữ và thông báo (khối 8, US-40) -->
+## Khối 8 – Chữ, thông báo và hồi quy (US-40 và các điểm đã tìm thấy)
+
+### 9.1 Diện tích hiện dạng "72,5" ở mọi danh sách — đề xuất, chờ PO
+Trước đây các danh sách hộ hiện diện tích thô ("72.50"), màn hình khác hiện "72,5". Từ T33 mọi nơi dùng `Money.formatNumber` ("72,5"; "65" khi không có phần lẻ). Đây là quyết định hiển thị của người viết mã, chưa có AC nêu cụ thể (`Ra_Soat_Chu_Va_Thong_Bao_S3.md`, R-09). Số lưu và số tính tiền không đổi.
+
+### 9.2 Chữ tiếng Việt của hộp thoại chuẩn Swing chưa được xem bằng mắt (R-04)
+Nút "OK / Cancel / Yes / No" của hộp thoại và chữ của hộp chọn tệp được đặt sang tiếng Việt qua `UIManager` (`Ui.useVietnameseStandardTexts`, gọi một lần lúc khởi động). Việc này **chưa được mở giao diện thật để xem**: tùy giao diện Swing (Look and Feel) một số khóa có thể không có tác dụng. Cần người chạy ứng dụng nhìn các hộp thoại Xác nhận, Chọn tệp sao lưu, Khôi phục. Nếu một khóa không có tác dụng thì chữ đó vẫn hiện bằng tiếng Anh.
+
+### 9.3 Giữ "Chi tiết kỹ thuật" khi không kết nối được MySQL lúc khởi động (R-13)
+Thông báo lỗi khởi động còn kèm thông báo gốc của trình điều khiển để người cài đặt chẩn đoán cấu hình. Ứng dụng chưa ghi nhật ký ra tệp nên đây là chỗ duy nhất có thông tin đó. PO có muốn ẩn đi (người dùng cuối không thấy) hay giữ như hiện nay?
+
+### 9.4 "đ" hay "VND" (R-17)
+AC-US40-02 viết "đơn vị VND"; toàn ứng dụng viết "7.000 đ" từ Sprint 2. Giữ "đ" hay đổi toàn bộ sang "VND"? Đổi chỉ cần sửa `Money.format` nhưng ảnh hưởng mọi test so chuỗi tiền.
+
+### 9.5 Tên ô "Số CCCD/CMND" và cột "Số giấy tờ" (R-15)
+Ô nhập ở form nhân khẩu ghi "Số CCCD/CMND" (đúng loại giấy tờ được chấp nhận), các màn hình tìm ghi "Số giấy tờ". PO có muốn thống nhất một tên?
+<!-- <<< [S3-T33] kết thúc -->
 
 

@@ -5,6 +5,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import javax.swing.JOptionPane;
+import javax.swing.UIManager;
 
 import vn.bluemoon.db.DataAccessException;
 import vn.bluemoon.service.AccessDeniedException;
@@ -67,4 +68,42 @@ final class Ui {
     }
     // <<< [S1-T04] kết thúc
 
+    // >>> [S3-T33] bắt đầu: chữ tiếng Việt cho các nút và hộp chọn tệp chuẩn của Swing (OK, Cancel, Look in...) mà JOptionPane và JFileChooser tự sinh theo ngôn ngữ máy (US-40, rà soát R-04)
+    /**
+     * Swing không có gói chữ tiếng Việt nên các hộp thoại chuẩn hiện "OK", "Cancel", "File name"... bằng tiếng Anh. Gọi MỘT lần lúc khởi động, SAU
+     * {@code UIManager.setLookAndFeel} (đổi giao diện sẽ nạp lại các giá trị mặc định). Không đổi lời gọi ở từng hộp thoại.
+     */
+    static void useVietnameseStandardTexts() {
+        for (String[] entry : STANDARD_TEXTS) {
+            UIManager.put(entry[0], entry[1]);
+        }
+    }
+
+    /** Các khóa chuẩn của UIManager và chữ tiếng Việt tương ứng (khóa không dùng ở một giao diện cụ thể thì vô hại). */
+    static final String[][] STANDARD_TEXTS = {
+        {"OptionPane.okButtonText", "Đồng ý"},
+        {"OptionPane.cancelButtonText", "Hủy"},
+        {"OptionPane.yesButtonText", "Có"},
+        {"OptionPane.noButtonText", "Không"},
+        {"OptionPane.titleText", "Chọn một mục"},
+        {"OptionPane.inputDialogTitle", "Nhập thông tin"},
+        {"OptionPane.messageDialogTitle", "Thông báo"},
+        {"FileChooser.openButtonText", "Mở"},
+        {"FileChooser.saveButtonText", "Lưu"},
+        {"FileChooser.cancelButtonText", "Hủy"},
+        {"FileChooser.openDialogTitleText", "Mở"},
+        {"FileChooser.saveDialogTitleText", "Lưu"},
+        {"FileChooser.lookInLabelText", "Tìm trong:"},
+        {"FileChooser.saveInLabelText", "Lưu trong:"},
+        {"FileChooser.fileNameLabelText", "Tên tệp:"},
+        {"FileChooser.folderNameLabelText", "Tên thư mục:"},
+        {"FileChooser.filesOfTypeLabelText", "Loại tệp:"},
+        {"FileChooser.upFolderToolTipText", "Lên một cấp"},
+        {"FileChooser.homeFolderToolTipText", "Thư mục cá nhân"},
+        {"FileChooser.newFolderToolTipText", "Tạo thư mục mới"},
+        {"FileChooser.listViewButtonToolTipText", "Danh sách"},
+        {"FileChooser.detailsViewButtonToolTipText", "Chi tiết"},
+        {"FileChooser.acceptAllFileFilterText", "Tất cả các tệp"},
+    };
+    // <<< [S3-T33] kết thúc
 }

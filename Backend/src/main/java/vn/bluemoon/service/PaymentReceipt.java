@@ -24,8 +24,10 @@ public record PaymentReceipt(Payment payment, Receivable receivable, List<Paymen
     /** Dòng đánh dấu thanh toán đã hủy; kiểm thử và giao diện dựa vào đúng chữ này. */
     public static final String CANCELLED_MARK = "ĐÃ HỦY";
 
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm dd/MM/uuuu");
 // <<< [S2-T35] kết thúc
+// >>> [S3-T33] bắt đầu: thời điểm trên biên lai viết ngày trước giờ như mọi màn hình khác (rà soát R-10)
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm");
+// <<< [S3-T33] kết thúc
 // >>> [S2-T35] bắt đầu: tiếp tục biên lai
     private static final String RULE = "=".repeat(52);
 

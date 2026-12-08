@@ -148,9 +148,11 @@ final class ReceivablePanel extends JPanel implements Reloadable {
         }
         for (Receivable r : rows) {
         // <<< [S2-T13][S2-T15] kết thúc
+        // >>> [S3-T33] bắt đầu: cột "Cách làm tròn" hiện mô tả tiếng Việt thay cho mã nội bộ VND_HALF_UP (rà soát R-01)
             model.addRow(new Object[] {r.apartmentNumber(), r.ownerName(),
                 r.areaM2() == null ? "-" : Money.formatNumber(r.areaM2()) + " m²", Money.format(r.unitPrice()),
-                r.roundingRule().name(), Money.format(r.amountDue())});
+                r.roundingRule().description(), Money.format(r.amountDue())});
+        // <<< [S3-T33] kết thúc
         // >>> [S2-T13][S2-T15] bắt đầu: đóng vòng lặp điền bảng
         }
         // <<< [S2-T13][S2-T15] kết thúc

@@ -92,9 +92,11 @@ final class PaymentHistoryPanel extends JPanel implements Reloadable {
         top.add(search);
         add(top, BorderLayout.NORTH);
 
-        model = new DefaultTableModel(new String[] {"Mã", "Ngày nộp", "Căn hộ", "Khoản thu", "Kỳ", "Số tiền", "Hình thức", "Người ghi",
 // <<< [S2-T31][S2-T35] kết thúc
+// >>> [S3-T33] bắt đầu: thống nhất tên cột "Người thu" (rà soát R-11)
+        model = new DefaultTableModel(new String[] {"Mã", "Ngày nộp", "Căn hộ", "Khoản thu", "Kỳ", "Số tiền", "Hình thức", "Người thu",
             "Tình trạng", "Ghi chú sửa / hủy"}, 0) {
+// <<< [S3-T33] kết thúc
 // >>> [S2-T31][S2-T35] bắt đầu: tiếp tục màn hình Lịch sử thanh toán
             @Override
             public boolean isCellEditable(int row, int column) {
