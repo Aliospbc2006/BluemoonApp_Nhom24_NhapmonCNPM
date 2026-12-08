@@ -42,6 +42,9 @@ public final class App {
             // dùng giao diện mặc định của Swing
         }
         // <<< [S1-T02][S1-T04] kết thúc
+        // >>> [S3-T33] bắt đầu: chữ tiếng Việt cho nút và hộp chọn tệp chuẩn của Swing, đặt sau khi chọn giao diện (US-40, rà soát R-04)
+        Ui.useVietnameseStandardTexts();
+        // <<< [S3-T33] kết thúc
         // >>> [S1-T02][S1-T04] bắt đầu: nạp cấu hình và kết nối cơ sở dữ liệu
         try {
             context = AppContext.fromLocalConfig();

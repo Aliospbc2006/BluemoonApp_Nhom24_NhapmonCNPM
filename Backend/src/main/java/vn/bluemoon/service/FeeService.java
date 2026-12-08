@@ -89,8 +89,10 @@ public final class FeeService {
 
     private static ValidationException duplicate(Fee fee) {
         // <<< [S2-T03] kết thúc
+        // >>> [S3-T33] bắt đầu: báo trùng khoản thu kèm cách khắc phục (AC-US40-03, rà soát R-12)
         return new ValidationException(Map.of("name",
-                "Khoản thu \"" + fee.name() + "\" của kỳ \"" + fee.period() + "\" đã tồn tại."));
+                "Khoản thu \"" + fee.name() + "\" của kỳ \"" + fee.period() + "\" đã tồn tại. Hãy đổi tên khoản thu hoặc kỳ thu."));
+        // <<< [S3-T33] kết thúc
         // >>> [S2-T03] bắt đầu: đóng hàm báo trùng
     }
 

@@ -51,3 +51,32 @@ Các mục đã kiểm tra và **không thấy vấn đề** (để người xá
 - Thông báo lỗi do `Ui.describe` tạo: lỗi không lường trước chỉ hiện câu chung tiếng Việt, chi tiết ghi log; `LoginFailedException` dùng một câu chung; lỗi theo trường hiện cạnh ô nhập.
 <!-- <<< [S3-T32] kết thúc -->
 
+<!-- >>> [S3-T33] bắt đầu: trạng thái xử lý các mục rà soát R-01 đến R-20 (áp dụng sửa, US-40) -->
+## 3. Trạng thái xử lý (S3-T33)
+
+Kết quả sau khi áp dụng: `./mvnw -o test` giữ nguyên 352 test xanh (chưa gồm các test hồi quy / quyền của T35 đến T38 làm sau); không đổi hành vi nghiệp vụ, chỉ đổi chữ hiển thị.
+Cách bọc vùng: dòng cũ của Sprint 1 / 2 được tách vùng cũ, phiên bản mới nằm trong vùng `[S3-T33]` (mẫu của `MainFrame` Sprint 2). **Ngoại lệ:** các dòng thuộc vùng Sprint 3 của khối trước (`BackupService`, R-05 đến R-07) được **sửa tại chỗ trong vùng `[S3-T22]` / `[S3-T23]`**, không tách thành vùng `[S3-T33]`: tách sẽ để lại "lỗ" ở bước 22 / 23 (câu `throw` bị cắt đôi) vì bộ sinh commit chỉ suy ra phần xóa bằng so sánh với `sprint2_code`, mà các dòng này không có ở đó. Hệ quả: các bước 22 / 23 đã mang sẵn bản chữ mới; hành vi và phần chữ mà test kiểm vẫn như cũ.
+
+| Mã | Trạng thái | Đã làm / lý do để lại |
+|---|---|---|
+| R-01 | Đã sửa | `ReceivablePanel.java`: ô "Cách làm tròn" dùng `description()` (vùng `[S3-T33]`) |
+| R-02 | Đã sửa | `ReceivableExplanation.roundingNote`: bỏ mã `VND_HALF_UP`, chỉ nêu mô tả; `ReceivableExplainTest` AC-US20-01 đổi sang kiểm câu mô tả và kiểm **không** còn mã nội bộ (vùng thay thế `[S3-T33]`) |
+| R-03 | Đã sửa | `ReceivableGenerateDialog.java`: nhãn "Quy tắc làm tròn (mặc định)" |
+| R-04 | Đã sửa (chưa nhìn bằng mắt) | `Ui.useVietnameseStandardTexts()` đặt chữ tiếng Việt cho các khóa `OptionPane.*` và `FileChooser.*` của `UIManager`, gọi một lần ở `App.start` sau `setLookAndFeel`. **Chưa kiểm được bằng giao diện thật** (không có người mở màn hình): giao diện Windows có thể bỏ qua một số khóa của hộp chọn tệp; cần người thật mở hộp thoại Sao lưu / Khôi phục để xác nhận |
+| R-05 | Đã sửa | `BackupService.restore`: bỏ `Chi tiết: ...` thô; chi tiết ghi `Logger`; giữ cụm "dữ liệu hiện tại được giữ nguyên" |
+| R-06 | Đã sửa | `BackupService` (ghi và đọc tệp): thay chữ của hệ điều hành bằng gợi ý tiếng Việt, chi tiết ghi `Logger`; giữ cụm "Không ghi được tệp sao lưu" |
+| R-07 | Đã sửa | `BackupService`: dùng `BackupSummary.label(...)` thay tên bảng |
+| R-08 | Đã sửa | `PaymentReceiptDialog.java`: câu chung tiếng Việt, chi tiết ghi `Logger` |
+| R-09 | Đã sửa | `HouseholdPanel`, `HouseholdSearchPanel`, `HouseholdDetailDialog` dùng `Money.formatNumber` ("72,5"); ô nhập của form sửa hộ **giữ nguyên** (đọc lại bằng `parseArea`) |
+| R-10 | Đã sửa | `PaymentReceipt`: `dd/MM/uuuu HH:mm`; không test nào kiểm chuỗi cũ |
+| R-11 | Đã sửa | Cột "Người thu" ở `PaymentPanel` và `PaymentHistoryPanel` |
+| R-12 | Đã sửa | Ba câu báo trùng (số căn hộ, tên đăng nhập, khoản thu) thêm câu cách khắc phục; các test dùng `contains` nên không đổi |
+| R-13 | **Để lại** | Lỗi khởi động còn kèm "Chi tiết kỹ thuật": ứng dụng chưa ghi nhật ký ra tệp nên đây là cách duy nhất để người cài đặt chẩn đoán cấu hình MySQL; chỉ hiện lúc khởi động, không có câu SQL hay stack trace của nghiệp vụ. Đề xuất ghi chờ PO / nhóm (ghi nhật ký ra tệp rồi mới bỏ chi tiết) |
+| R-14 | **Để lại** | Hiếm gặp, 4 test kiểm đúng chuỗi, giá trị thấp |
+| R-15 | **Để lại** | Hai tên có lý do khác nhau; chờ PO |
+| R-16 | **Để lại (không phải lỗi)** | Cần 4 chữ số thập phân |
+| R-17 | **Để lại** | Chờ PO về "đ" hay "VND" |
+| R-18, R-19, R-20 | **Để lại** | Xem lý do ở bảng mục 2 |
+
+Chưa làm được trong khối này: chạy thử theo kịch bản người dùng không chuyên (AC-US40-04) và nhìn bằng mắt các màn hình; đó là việc của S3-T34 (người thật).
+<!-- <<< [S3-T33] kết thúc -->

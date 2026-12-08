@@ -16,6 +16,7 @@ import javax.swing.table.DefaultTableModel;
 
 import vn.bluemoon.app.AppContext;
 import vn.bluemoon.model.Household;
+import vn.bluemoon.service.Money;
 import vn.bluemoon.service.Permission;
 import vn.bluemoon.service.Session;
 
@@ -88,8 +89,10 @@ final class HouseholdPanel extends JPanel implements Reloadable {
         }
         model.setRowCount(0);
         for (Household h : rows) {
-            model.addRow(new Object[] {h.apartmentNumber(), h.ownerName(), h.areaM2().toPlainString(), h.contact()});
     // <<< [S1-T04] kết thúc
+    // >>> [S3-T33] bắt đầu: diện tích viết dấu phẩy thập phân như các màn hình khác (rà soát R-09)
+            model.addRow(new Object[] {h.apartmentNumber(), h.ownerName(), Money.formatNumber(h.areaM2()), h.contact()});
+    // <<< [S3-T33] kết thúc
     // >>> [S1-T04] bắt đầu: tiếp tục tải lại danh sách
         }
     }

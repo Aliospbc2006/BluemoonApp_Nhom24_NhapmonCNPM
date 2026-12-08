@@ -39,8 +39,11 @@ final class PaymentReceiptDialog extends JDialog {
             try {
                 area.print();
             } catch (PrinterException ex) {
-                Ui.showInfo(this, "Không in được biên lai: " + ex.getMessage());
 // <<< [S2-T35] kết thúc
+// >>> [S3-T33] bắt đầu: không đưa chữ tiếng Anh của trình điều khiển máy in ra người dùng; chi tiết ghi nhật ký (rà soát R-08)
+                java.util.logging.Logger.getLogger(PaymentReceiptDialog.class.getName()).log(java.util.logging.Level.WARNING, "Không in được biên lai", ex);
+                Ui.showInfo(this, "Không in được biên lai. Hãy kiểm tra máy in đã bật và đã chọn đúng, rồi thử lại.");
+// <<< [S3-T33] kết thúc
 // >>> [S2-T35] bắt đầu: tiếp tục hộp thoại biên lai
             }
         });

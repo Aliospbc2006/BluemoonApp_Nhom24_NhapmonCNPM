@@ -49,8 +49,10 @@ public record ReceivableExplanation(Receivable receivable) {
     /** Ghi chú làm tròn: nêu kết quả gốc và quy tắc đã dùng, hoặc cho biết không cần làm tròn. */
     public String roundingNote() {
         BigDecimal raw = rawAmount();
-        String rule = receivable.roundingRule().name() + " (" + receivable.roundingRule().description() + ")";
 // <<< [S2-T15] kết thúc
+// >>> [S3-T33] bắt đầu: quy tắc làm tròn chỉ nêu mô tả tiếng Việt, không lộ mã nội bộ VND_HALF_UP (rà soát R-02)
+        String rule = receivable.roundingRule().description();
+// <<< [S3-T33] kết thúc
 // >>> [S2-T15] bắt đầu: tiếp tục ghi chú làm tròn và hàm định dạng số
         if (raw.compareTo(receivable.amountDue()) == 0) {
             return "Kết quả là số nguyên đồng nên không phải làm tròn. Quy tắc làm tròn đã lưu: " + rule + ".";

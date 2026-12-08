@@ -11,6 +11,7 @@ import javax.swing.JPanel;
 
 import vn.bluemoon.app.AppContext;
 import vn.bluemoon.service.HouseholdDetail;
+import vn.bluemoon.service.Money;
 import vn.bluemoon.service.ResidentRow;
 
 /**
@@ -33,8 +34,10 @@ final class HouseholdDetailDialog extends JDialog {
             HouseholdDetail detail = context.households.getDetail(householdId);
             info.setText("<html><b>Căn hộ " + Ui.html(detail.household().apartmentNumber()) + "</b> &nbsp;|&nbsp; Chủ hộ: "
                     + Ui.html(detail.household().ownerName()) + " &nbsp;|&nbsp; Diện tích: "
-                    + detail.household().areaM2().toPlainString() + " m² &nbsp;|&nbsp; Liên hệ: "
         // <<< [S1-T28] kết thúc
+        // >>> [S3-T33] bắt đầu: diện tích viết dấu phẩy thập phân như các màn hình khác (rà soát R-09)
+                    + Money.formatNumber(detail.household().areaM2()) + " m² &nbsp;|&nbsp; Liên hệ: "
+        // <<< [S3-T33] kết thúc
         // >>> [S1-T28] bắt đầu: tiếp tục dựng nhãn thông tin hộ
                     + Ui.html(detail.household().contact()) + "</html>");
         } catch (RuntimeException e) {

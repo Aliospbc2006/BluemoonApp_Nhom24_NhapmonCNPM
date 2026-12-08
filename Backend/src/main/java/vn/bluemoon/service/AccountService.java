@@ -69,7 +69,9 @@ public final class AccountService {
             long id = db.inTransaction(c -> accounts.insert(c, name, display, role, hasher.hash(password)));
             return new AccountSummary(id, name, display, role);
         } catch (DuplicateKeyException e) {
-            errors.add("username", "Tên đăng nhập " + name + " đã tồn tại.");
+            // >>> [S3-T33] bắt đầu: báo trùng tên đăng nhập kèm cách khắc phục (AC-US40-03, rà soát R-12)
+            errors.add("username", "Tên đăng nhập " + name + " đã tồn tại. Hãy chọn tên đăng nhập khác.");
+            // <<< [S3-T33] kết thúc
             errors.throwIfAny();
             throw e;
         }
