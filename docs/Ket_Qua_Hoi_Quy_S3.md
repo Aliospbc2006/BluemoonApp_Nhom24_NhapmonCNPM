@@ -74,4 +74,51 @@ Trọng tâm là SỰ NHẤT QUÁN SỐ NỢ. Hàm trợ giúp `assertDebtConsis
 **Phạm vi đã kiểm:** tạo / sửa đơn giá / ngừng áp dụng / xóa khoản thu, sinh khoản phải thu (lặp, hộ mới, sửa diện tích), diễn giải sau khi đổi giá và diện tích, đóng góp tự nguyện, ghi nhận thanh toán đủ và vượt, biên lai, sửa và hủy thanh toán, vô hiệu hóa tài khoản người ghi. Ở các nhóm này **không phát hiện lỗi**.
 <!-- <<< [S3-T36] kết thúc -->
 
+<!-- >>> [S3-T37] bắt đầu: kết quả hồi quy Sprint 3 và danh sách lỗi thật tổng hợp (khối 8) -->
+## 3. Hồi quy Sprint 3 (`RegressionSprint3Test`, T37)
+
+**Kết quả lần chạy:** 12 test, **12 xanh**, 0 lỗi, 0 thất bại, 0 bỏ qua. **Không phát hiện lỗi mới ở Sprint 3.**
+
+| Nhóm AC | Test | Điểm giao nhau | Kết quả |
+|---|---|---|---|
+| AC-US38-01, 02 | `us38_restore_then_insert_into_every_table` | Sao lưu dữ liệu giàu (sửa, hủy, đổi đơn giá, tài khoản vô hiệu hóa), khôi phục vào ứng dụng TRỐNG: số bản ghi cả 11 bảng và MỌI số trên các màn hình (tìm hộ, tổng quan, tìm nhân khẩu, thống kê, chưa đóng, đóng góp) giống hệt trước khi sao lưu; khôi phục kết thúc phiên; tài khoản vô hiệu hóa vẫn bị vô hiệu hóa. Sau đó thêm bằng service vào 10 bảng (hộ, nhân khẩu, biến động, tạm trú, khoản thu, phiên bản đơn giá, khoản phải thu, thanh toán, lịch sử sửa, tài khoản) đều thành công và tăng đúng; sao lưu lần hai khôi phục lại y nguyên | xanh |
+| AC-US38-02, 03 | `us38_restore_in_place_reverts_everything` | Khôi phục vào chính ứng dụng đã bị thay đổi (thêm hộ, thanh toán, hủy, đổi tên chủ hộ, vô hiệu hóa Thủ quỹ): không xác nhận thì không đổi gì và phiên giữ; xác nhận thì mọi màn hình về đúng lúc sao lưu, Thủ quỹ (vô hiệu hóa SAU sao lưu) hoạt động trở lại | xanh |
+| AC-US38-03, 04 x AC-US35 | `us38_bad_files_and_roles` | Tệp không phải sao lưu, tệp không tồn tại bị từ chối bằng tiếng Việt, không lộ "Exception" hay "SQL", dữ liệu giữ nguyên; chưa đăng nhập và Thủ quỹ bị chặn cả ba hàm | xanh |
+| AC-US35-01, 03 x AC-US38 | `us35_masking_survives_restore` | Số giấy tờ đầy đủ còn nguyên sau khôi phục (Quản trị thấy); Thủ quỹ vẫn chỉ thấy bản che ở hồ sơ, tìm nhân khẩu, chi tiết hộ, danh sách chung; Thủ quỹ không sửa được | xanh |
+| AC-US35-02 | `us35_id_number_never_leaks_outside_resident_screens` | Lỗi nhập số giấy tờ sai không lặp lại số đã nhập; không tìm theo số giấy tờ; số không có trong biên lai và trong mọi bản chụp số liệu | xanh |
+| AC-US27-01, 02 x AC-US28-01 | `us27_rename_is_reflected_on_every_screen` | Đổi tên chủ hộ (có chữ Đ) và số căn hộ: tìm hộ (có dấu, không dấu), tìm nhân khẩu, lịch sử thanh toán, biên lai, báo cáo đóng góp, hộ chưa đóng, tổng quan đều hiện tên mới; tên cũ không còn; nợ không đổi | xanh |
+| AC-US27-04, AC-US28-01 | `us27_new_household_joins_lists_when_receivable_generated` | Hộ mới chưa có khoản phải thu: nợ 0, không vào danh sách chưa đóng; sinh khoản phải thu thì nợ đúng 75,5 x 7.000 và vào danh sách chưa đóng; nhân khẩu mới tìm thấy | xanh |
+| AC-US29-01, 02, 03 | `us29_overview_and_history_follow_cancel_and_edit` | Hủy một lần nộp: dòng khoản thu "Đóng một phần", đã nộp 200.000, 1 lần hủy 100.000; tổng còn lại của tổng quan bằng cột nợ của tìm hộ; lịch sử có dòng hủy, chỉ gồm thanh toán của đúng hộ | xanh |
+| AC-US31-01, 02, 03 x AC-US32-01 | `us31_us32_unpaid_and_statistics_agree_after_changes` | Sau nộp đủ, nộp rồi hủy, sửa: hộ chưa đóng đúng; khoản tự nguyện không có hộ nào; tổng phải thu và đã thu theo khoản thu = theo tháng = tổng; đã thu bằng tổng thanh toán còn hiệu lực | xanh |
+| AC-US33-01, 02 | `us33_contribution_report_follows_payments` | Hộ góp 2 lần chỉ một dòng; hủy đóng góp đổi tổng ở báo cáo và thống kê cùng lúc; đợt chưa ai góp có thông báo, tổng 0; khoản bắt buộc bị từ chối ở báo cáo | xanh |
+| AC-US39-01, 02 (khói) | `us39_medium_size_smoke` | 85 hộ, 80 nhân khẩu mới, 85 khoản phải thu: các màn hình tìm và thống kê đúng số lượng, xong trong vài giây. KHÔNG thay bài đo 500 hộ (`ResponseTimeTest`) | xanh |
+| AC-US40 | `us40_vietnamese_messages_money_and_dates` | 10 lời gọi sai đi qua các màn hình mới và cũ: thông báo bằng tiếng Việt có dấu, không chứa "Exception", "SQL", "VND_HALF_UP", "null", "java."; tiền theo `Money.format` ("25.000 đ", "1.234.567 đ"); ngày biên lai dạng dd/MM/yyyy, không ISO; 13 kiểu liệt kê có nhãn tiếng Việt khác mã | xanh |
+
+### 3.1 Danh sách lỗi thật tổng hợp (T35, T36, T37)
+
+Một lỗi, tìm được ở T35 (mô tả đầy đủ ở mục 1.1). Lúc khối 8 **chưa sửa** (chỉ ghi nhận, theo BRIEF), test hành vi mong muốn đang `@Disabled`. **Đã sửa ở khối 9 (S3-T39), test đã bật và xanh** (mục 4).
+
+| Mã | Mức | Task sửa | Tóm tắt |
+|---|---|---|---|
+| L-01 | Vừa | **S3-T39** (hộ, nhân khẩu), **ĐÃ SỬA ở khối 9** | Sửa ngày sinh nhân khẩu bỏ qua biến động và tạm trú / tạm vắng đã ghi, cho phép ngày sinh SAU ngày chuyển đến hoặc ngày bắt đầu tạm vắng |
+
+Không có lỗi nào thuộc **S3-T40** (khoản thu, thanh toán): năm đường tính nợ nhất quán sau mọi thao tác thử (tạo, đổi giá, ngừng áp dụng, sinh, ghi, sửa, hủy, khôi phục). Không có lỗi nào thuộc **S3-T41** (tìm kiếm, thống kê); chỉ có quan sát O-05 bên dưới để PO quyết định.
+
+### 3.2 Quan sát không phải lỗi mới (cần PO biết)
+
+| Mã | Quan sát | Trạng thái |
+|---|---|---|
+| O-01 | Phiên đang mở KHÔNG bị kết thúc khi chính tài khoản đó bị vô hiệu hóa hoặc bị hạ vai trò. Đã thử: Quản trị tự vô hiệu hóa khi còn quản trị khác, vẫn gọi được `accounts.listDetailed()`; Quản trị tự hạ xuống Thủ quỹ, phiên đó vẫn là Quản trị và vẫn tạo được hộ cho tới khi đăng xuất | **Đã được ghi nhận là thiết kế từ Sprint 2** (Javadoc `AccountService.deactivate`: "Phiên đang mở của tài khoản đó chỉ kết thúc khi người đó đăng xuất"). Mỗi máy có phiên riêng trong bộ nhớ nên không thể thu hồi phiên của người khác qua CSDL. Không ghi là lỗi; nếu PO muốn chặt hơn (tự thao tác thì kết thúc phiên) thì sửa ở S3-T39 |
+| O-02 | Hai đợt tạm trú / tạm vắng của cùng một nhân khẩu chồng lấn ngày vẫn được lưu | Chưa có quy tắc trong AC; PO quyết định |
+| O-03 | Kỳ thu "13/2026" (tháng không tồn tại) tạo được; thống kê xếp vào nhóm "kỳ không theo tháng" | Kỳ là chữ tự do theo AC-US16; không gây lỗi; PO quyết định có chuẩn hóa kỳ |
+| O-04 | Tệp sao lưu chứa số giấy tờ ĐẦY ĐỦ (người dùng Quản trị mới sao lưu được) | Đã ghi ở `Luu_Y_Cho_PO_S3.md` mục 7.4 |
+| O-05 | Ô tìm của màn hình Hộ gia đình và Nhân khẩu (Sprint 1) so khớp khác màn hình tìm mới (Sprint 3): `households.search("A101")` trả 0 hộ (còn `"a-101"` trả 1: hoa thường đã khớp, chỉ dấu gạch lệch), `households.search("mau")` trả 0 hộ trong khi `householdSearch.search("mau")` trả 1 hộ (chủ hộ "Nguyễn Văn Mẫu"); `residents.listAll("mau")` trả 0 dòng, `"mẫu"` trả 3, `residentSearch.search("mau")` trả 3 | **Không phải lỗi**: không có AC nào của Sprint 1 yêu cầu bỏ dấu hay dấu gạch cho hai ô tìm cũ, và hai ô cũ vẫn đúng như đã nghiệm thu. Chỉ là hai màn hình cho kết quả khác nhau với cùng từ khóa. PO quyết định có thống nhất (nếu có thì dùng chung `SearchText` ở `HouseholdDao.search` và `ResidentService.listAll`, việc của S3-T41). **Khối 9 KHÔNG sửa O-05** (chờ PO, theo chỉ đạo); xem `Luu_Y_Cho_PO_S3.md` mục 9.6. Không có test tắt |
+
+### 3.3 Giới hạn của hồi quy này
+
+- Chỉ phủ tầng service trên H2 (chế độ MySQL); chưa chạy trên MySQL 8 thật; giao diện Swing không có test tự động (xem `Ket_Qua_Kiem_Thu_S3.md` về giao diện đã duyệt bằng đọc mã).
+- Không thử đồng thời nhiều người dùng (đã có `WriteIsolationTest` và `ResponseTimeTest`).
+- Các test tiền dùng dữ liệu trình diễn 5 hộ; cấu hình khác (nhiều đợt, nhiều năm) chưa thử.
+- `us39_medium_size_smoke` chỉ là phép thử khói ở 85 hộ, không thay thế phép đo 500 hộ với 95% trong 3 giây.
+<!-- <<< [S3-T37] kết thúc -->
 
