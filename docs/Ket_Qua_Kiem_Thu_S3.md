@@ -390,7 +390,84 @@ Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 6): 
 **Chưa kiểm chứng**: chạy lại trên MySQL 8 thật (cách `getIndexInfo` trả tên chỉ mục, mã lỗi 1061, việc MySQL tự bỏ chỉ mục khóa ngoại ngầm), xem `Luu_Y_Cho_PO_S3.md` mục 8.2. Test chạy trên H2 nên không phát hiện được lỗi nếu có người sửa script thành `IF NOT EXISTS`; test `script_has_no_if_not_exists` chặn điều đó bằng cách kiểm chữ.
 <!-- <<< [S3-T30] kết thúc -->
 
+<!-- >>> [S3-T31] bắt đầu: bản ghi kiểm thử của khối 7 (US-39 hiệu năng), phần đo thời gian phản hồi -->
+### Đo thời gian phản hồi (S3-T31) – BẢN NHÁP số đo của MỘT lần chạy
 
+| Mục | Giá trị |
+|---|---|
+| Đối tượng đo | các hàm service mà màn hình gọi (`HouseholdSearchService`, `ResidentSearchService`, `UnpaidHouseholdService`, `PaymentService.history`, `HouseholdFeeOverviewService`, `FeeStatisticsService`, `ContributionStatisticsService`), đăng nhập Thủ quỹ, trên bộ dữ liệu lớn (500 hộ, 2.000 nhân khẩu, 2.000 khoản phải thu, 2.640 thanh toán) |
+| Không bao gồm | **thời gian dựng bảng và vẽ màn hình Swing (chưa đo)**; MySQL thật; độ trễ mạng; ba người dùng thật ở ba máy (ba luồng dùng chung một phiên Thủ quỹ) |
+| Cách đo | mỗi lượt: một lần chạy đầu (nguội) ghi riêng, 30 lần liên tiếp, rồi 3 luồng cùng bắt đầu mỗi luồng 30 lần (90 mẫu). Đơn vị mili giây, p95 theo hạng gần nhất |
+| Nạp dữ liệu lớn vào H2 | khoảng 1,5 đến 3 giây (1.579 ms và 2.702 ms ở hai lần chạy), không tính vào số đo |
+| Ngưỡng của test | 3.000 ms, ít nhất 95% số lần trong ngưỡng (đúng mục tiêu đề xuất của AC-US39, không khắt khe hơn) |
+| Kết quả | **Đạt**: 13/13 lượt, cả một người dùng lẫn ba người dùng đồng thời, đều 100% số lần trong 3 giây. Mẫu chậm nhất của cả bảng chỉ khoảng 89 ms (danh sách tất cả nhân khẩu, ba người đồng thời) |
+| Nguồn số đo | `Backend/target/response-time-s3.txt` do test ghi ra mỗi lần chạy; bảng dưới là lần chạy trong lệnh `./mvnw -o test` đầy đủ (JVM đã chạy các test khác trước đó nên đã "ấm"). Chạy lại sẽ ra số khác vài chục phần trăm (lần chạy riêng lẻ trước đó có trung vị 40 ms và p95 51 ms cho danh sách nhân khẩu, còn lần cuối là 52 ms và 73 ms) |
+
+**A. Một người dùng, 30 lần liên tiếp** (cột "Lần đầu" là lần chạy nguội, không nằm trong 30 mẫu)
+
+| Màn hình / lượt | Số mẫu | Lần đầu | Trung vị | p95 | Lớn nhất | Trong 3 giây |
+|---|---:|---:|---:|---:|---:|---:|
+| Tìm hộ theo số căn hộ ("T3-1005") | 30 | 12,7 | 7,9 | 11,1 | 12,1 | 100% |
+| Tìm hộ theo tên chủ hộ, nhiều kết quả ("nguyen") | 30 | 7,7 | 8,0 | 11,9 | 13,4 | 100% |
+| Danh sách tất cả hộ (500 hộ kèm tổng nợ) | 30 | 7,7 | 6,6 | 7,8 | 8,4 | 100% |
+| Tìm nhân khẩu theo họ tên ("phong") | 30 | 12,8 | 9,2 | 15,4 | 15,9 | 100% |
+| Danh sách tất cả nhân khẩu (2.000 người) | 30 | 56,3 | 51,8 | 72,9 | 76,2 | 100% |
+| Hộ chưa đóng, Phí vệ sinh 11/2026 | 30 | 5,4 | 2,6 | 4,3 | 7,9 | 100% |
+| Hộ chưa đóng, Phí an ninh 11/2026 | 30 | 2,4 | 2,4 | 2,8 | 3,0 | 100% |
+| Danh sách thanh toán lọc theo khoản thu (Phí vệ sinh 11/2026) | 30 | 2,5 | 2,1 | 3,3 | 3,8 | 100% |
+| Danh sách thanh toán lọc theo hộ | 30 | 0,2 | 0,1 | 0,1 | 0,1 | 100% |
+| Tổng quan khoản thu của một hộ | 30 | 1,0 | 0,6 | 1,0 | 1,0 | 100% |
+| Thống kê thu phí theo khoản thu | 30 | 17,4 | 13,8 | 23,4 | 25,4 | 100% |
+| Thống kê thu phí theo tháng | 30 | 12,0 | 11,7 | 18,2 | 18,9 | 100% |
+| Thống kê đợt đóng góp tự nguyện | 30 | 3,9 | 2,6 | 3,7 | 4,0 | 100% |
+
+**B. Ba người dùng đồng thời, mỗi người 30 lần (90 mẫu)**
+
+| Màn hình / lượt | Số mẫu | Lần đầu | Trung vị | p95 | Lớn nhất | Trong 3 giây |
+|---|---:|---:|---:|---:|---:|---:|
+| Tìm hộ theo số căn hộ ("T3-1005") | 90 | - | 10,8 | 17,3 | 19,7 | 100% |
+| Tìm hộ theo tên chủ hộ, nhiều kết quả ("nguyen") | 90 | - | 9,2 | 14,0 | 16,0 | 100% |
+| Danh sách tất cả hộ (500 hộ kèm tổng nợ) | 90 | - | 8,5 | 12,9 | 14,1 | 100% |
+| Tìm nhân khẩu theo họ tên ("phong") | 90 | - | 7,9 | 11,6 | 11,9 | 100% |
+| Danh sách tất cả nhân khẩu (2.000 người) | 90 | - | 61,6 | 78,9 | 88,7 | 100% |
+| Hộ chưa đóng, Phí vệ sinh 11/2026 | 90 | - | 3,3 | 4,9 | 5,1 | 100% |
+| Hộ chưa đóng, Phí an ninh 11/2026 | 90 | - | 3,8 | 5,1 | 6,8 | 100% |
+| Danh sách thanh toán lọc theo khoản thu (Phí vệ sinh 11/2026) | 90 | - | 2,2 | 2,5 | 3,3 | 100% |
+| Danh sách thanh toán lọc theo hộ | 90 | - | 0,1 | 0,3 | 0,4 | 100% |
+| Tổng quan khoản thu của một hộ | 90 | - | 0,9 | 1,1 | 1,2 | 100% |
+| Thống kê thu phí theo khoản thu | 90 | - | 21,3 | 41,0 | 70,8 | 100% |
+| Thống kê thu phí theo tháng | 90 | - | 17,1 | 24,5 | 25,1 | 100% |
+| Thống kê đợt đóng góp tự nguyện | 90 | - | 3,2 | 5,1 | 5,2 | 100% |
+
+Nhận xét (của người viết mã, cần người đọc xác nhận):
+- Mọi lượt đều thấp hơn mục tiêu 3 giây từ 30 lần trở lên (trung vị tối đa khoảng 62 ms). Lượt chậm nhất là danh sách tất cả nhân khẩu (tải 2.000 nhân khẩu cùng biến động và tạm trú rồi dựng dòng), kế đến thống kê theo khoản thu. Không có chỗ chậm rõ rệt nên **không tối ưu mã** ở bước này (không có vùng sản xuất `[S3-T31]`).
+- Ba người dùng đồng thời chậm hơn một người dùng nhưng cùng bậc độ lớn (ví dụ danh sách nhân khẩu trung vị 52 ms lên 62 ms), vì 16 luồng của máy đo chưa bị tranh chấp. Kết quả trên máy yếu hơn hoặc trên MySQL qua mạng có thể khác nhiều.
+- Lần chạy đầu (nguội) cao hơn các lần sau, cao nhất 56 ms ở danh sách nhân khẩu, vẫn rất xa 3 giây.
+- **Tác dụng của chỉ mục (T30) chưa chứng minh được, có thể ngược lại trên H2.** Thử ba vòng bằng một test tạm (đã xóa, không thuộc bộ test): mỗi vòng đo trung vị 80 lần (sau 40 lần khởi động) khi CÓ 7 chỉ mục mới, bỏ 7 chỉ mục rồi đo KHÔNG CÓ, tạo lại bằng `createSchema`. Hộ chưa đóng: có chỉ mục 4,7 / 3,6 / 2,8 ms, không có 2,4 / 1,9 / 2,3 ms; thống kê theo khoản thu: 9,3 / 8,9 / 8,4 ms so với 9,1 / 8,4 / 7,9 ms; danh sách tất cả hộ: 8,2 / 6,6 / 6,2 so với 6,9 / 6,0 / 6,3 ms; danh sách thanh toán lọc theo khoản thu: 2,0 / 1,6 / 1,0 so với 1,1 / 1,1 / 1,4 ms. Số đo giảm dần qua các vòng (khởi động JIT) và vòng đầu của mỗi lần đo luôn là vòng có chỉ mục; cả ba vòng đều xếp thứ tự có-rồi-không nên ảnh hưởng của thứ tự chưa loại trừ hoàn toàn, nhưng ở hộ chưa đóng chênh lệch có chỉ mục chậm hơn lặp lại ở vòng 1 và 2 (không rõ nguyên nhân, chưa điều tra, có thể H2 chọn kế hoạch khác). Kết luận duy nhất rút ra được: với dữ liệu này trên H2 chỉ mục không cần cho mục tiêu 3 giây và không đo được lợi ích; cần đo lại trên MySQL thật.
+- Chưa đo: sao lưu / khôi phục trên dữ liệu lớn, sinh khoản phải thu hàng loạt cho 500 hộ, ghi thêm thanh toán khi dữ liệu lớn (ngoài AC-US39).
+
+Việc còn lại là của con người (không thực hiện trong lần chạy tự động này): đo lại trên MySQL 8 thật với bộ `--demo-large`; đo từ lúc bấm nút đến lúc bảng hiện đủ trên giao diện Swing (AC-US39 nói "hiển thị danh sách"); thử với ba người dùng thật; PO chốt mục tiêu 3 giây và 95%.
+
+Kiểm tra vùng đánh dấu (`node tools/check_regions_s3.js`, sau khối 7): **0 vi phạm khớp cặp / lồng vùng**; T29, T30, T31 đều có vùng; các task chưa có vùng còn lại (T32, T33, T35 đến T43, T45) là việc của khối sau.
+<!-- <<< [S3-T31] kết thúc -->
+
+<!-- >>> [S3-T29][S3-T30][S3-T31] bắt đầu: tổng hợp kiểm thử của khối 7 -->
+### Tổng hợp khối 7
+
+| Mục | Giá trị |
+|---|---|
+| Tổng số test sau khi thêm khối 7 | **352** (336 sau khối 6, cộng 16 của khối 7), 0 lỗi, 0 thất bại, 0 bỏ qua; `BUILD SUCCESS` |
+| Phạm vi | Tầng service và script SQL trên H2. Giao diện Swing (không có thay đổi giao diện ngoài cờ `--demo-large` ở `App`) **không có test tự động và chưa được chạy thử**. Cờ `--demo-large` chỉ biên dịch, chưa bấm chạy ứng dụng |
+| Không có test cũ nào phải sửa | Bộ lớn có hàm nạp riêng nên các test đếm dữ liệu giả nhỏ (5 hộ, 10 nhân khẩu) không đổi |
+
+| Task | Lớp test | Số test | Phủ |
+|---|---|:-:|---|
+| S3-T29 | `LargeDemoDataTest` | 9 | số lượng, số căn hộ không trùng, khóa ngoại và tiền, đủ trạng thái, các màn hình đọc dữ liệu lớn, nạp trùng, nạp sau dữ liệu nhỏ, nạp lỗi hoàn tác, quy ước script |
+| S3-T30 | `IndexSchemaTest` | 6 | chỉ mục tồn tại, cột tìm kiếm có chỉ mục, chạy lại an toàn, tạo lại khi thiếu, lưới an toàn, script không có `IF NOT EXISTS` |
+| S3-T31 | `ResponseTimeTest` | 1 | đo 13 lượt, 30 lần tuần tự và 3 người dùng đồng thời (AC-US39-01, AC-US39-02) |
+
+Số liệu 352 test lấy từ lệnh `./mvnw -o test` đầy đủ (không có lớp test nào bị bỏ qua). `Backend/target/response-time-s3.txt` bị ghi đè mỗi lần chạy `ResponseTimeTest`, nên bảng số đo ở trên chỉ là ảnh chụp của một lần chạy.
+<!-- <<< [S3-T29][S3-T30][S3-T31] kết thúc -->
 
 
 
