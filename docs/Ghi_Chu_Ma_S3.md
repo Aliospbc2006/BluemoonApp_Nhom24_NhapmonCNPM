@@ -492,6 +492,43 @@ Giữ lại các chỉ mục vì AC-US39 yêu cầu và chi phí thấp, nhưng 
 | `AppContext`, `Permission`, `PermissionMatrix`, `MainFrame` | **Không sửa** | Khối này không thêm service, quyền hay màn hình |
 <!-- <<< [S3-T29][S3-T30][S3-T31] kết thúc -->
 
+<!-- >>> [S3-T38] bắt đầu: ghi chú mã của khối 8 (rà soát chữ, hồi quy, rà soát phân quyền) -->
+## 9. Khối 8 – Rà soát chữ, hồi quy ba sprint, rà soát phân quyền (S3-T32 đến S3-T38): task → file
+
+| Task | File | Nội dung |
+|---|---|---|
+| S3-T32 | `docs/Ra_Soat_Chu_Va_Thong_Bao_S3.md` | Danh sách R-01 đến R-20 (chỉ ghi nhận, không sửa mã) |
+| S3-T33 | `Frontend/.../ui/ReceivablePanel.java`, `ReceivableGenerateDialog.java`, `PaymentReceiptDialog.java`, `HouseholdPanel.java`, `HouseholdDetailDialog.java`, `HouseholdSearchPanel.java`, `PaymentPanel.java`, `PaymentHistoryPanel.java`, `Ui.java`, `App.java`; `Backend/.../service/ReceivableExplanation.java`, `PaymentReceipt.java`, `BackupService.java`, `HouseholdService.java`, `AccountService.java`, `FeeService.java`; test `ReceivableExplainTest` | Sửa theo R-01 đến R-12; bản thay thế của test chuỗi cũ; chi tiết ở `Ra_Soat_Chu_Va_Thong_Bao_S3.md` |
+| S3-T35 | `Backend/src/test/.../service/RegressionSprint1Test.java` | 15 test hồi quy Sprint 1 + 1 test lỗi bị tắt (L-01) lúc khối 8; **khối 9 đã sửa L-01 và gỡ `@Disabled`: nay 16 test, 16 xanh** |
+| S3-T36 | `Backend/src/test/.../service/RegressionSprint2Test.java` | 9 test hồi quy Sprint 2 với `assertDebtConsistent` (năm đường tính nợ) |
+| S3-T37 | `Backend/src/test/.../service/RegressionSprint3Test.java` | 12 test hồi quy Sprint 3; hàm `snapshot` chụp mọi con số trên các màn hình |
+| S3-T35 đến T37 | `docs/Ket_Qua_Hoi_Quy_S3.md` | Bản nháp kết quả chạy thật, lỗi L-01, quan sát O-01 đến O-05 |
+| S3-T38 | `Backend/src/test/.../service/PermissionAuditTest.java` | 10 test: gọi thật 69 hàm service (khối 9: 70, thêm `backups.previewDetails`) với 3 trạng thái, ma trận, hàm nội bộ, menu và nút giao diện |
+| S3-T38 | `Frontend/.../ui/MainFrame.java` (vùng `[S3-T13]`, `[S3-T17]`), `HouseholdSearchPanel.java` (vùng `[S3-T06]`) | Ba điều kiện quyền của giao diện cho khớp service (xem `Ma_Tran_Vai_Tro_S3.md` mục 8.3) |
+| S3-T38 | `docs/Ma_Tran_Vai_Tro_S3.md` (khối 8), `docs/Ket_Qua_Kiem_Thu_S3.md` (khối 8) | Ma trận hợp nhất có cột "hàm service kiểm quyền"; báo cáo rà soát |
+
+### 9.1 Quy ước sửa mã S3 do task S3 khác viết (tại chỗ, không tách vùng)
+
+Ba sửa của T38 và nhiều sửa của T33 nằm trong vùng của một task S3 CŨ. Đã sửa **tại chỗ trong vùng đó**, kèm chú thích "Rà soát S3-T33 / S3-T38" ở cuối dòng, thay vì tách vùng cũ thành hai vùng quanh một vùng mới như đã làm với mã S1, S2. Lý do: bước dựng lịch sử commit lấy phần xóa bằng cách so với `sprint2_code`; với mã S3 hoàn toàn mới thì không có gì để xóa, nên tách vùng chỉ làm lịch sử rối (lỗ hổng ở các bước giữa). Vì vậy `tools/check_regions_s3.js` không đòi mã T33, T38 trong vùng riêng; vùng `[S3-T38]` có mặt ở `PermissionAuditTest` và các tệp tài liệu.
+
+### 9.2 Thiết kế của `PermissionAuditTest`
+
+- Phản chiếu `AppContext.class.getFields()`: mọi trường kiểu trong gói `vn.bluemoon.service` (trừ `SessionContext` và `BackupScheduler`), mọi hàm công khai KHÔNG tĩnh. Khóa của hàm là `tênTrường.tênHàm(kiểuThamSố,...)`, ví dụ `payments.history(Long,Long)`.
+- Thêm một hàm công khai vào service mà không thêm vào bảng `REQUIRED` của test thì `every_public_service_function_is_in_the_permission_table` đỏ; hàm cố ý không kiểm quyền thêm vào `NO_PERMISSION_BY_DESIGN` (có lý do), hàm nhận `Connection` thêm vào `INTERNAL_WITH_CONNECTION`.
+- Thêm kiểu tham số mới thì hàm `dummy(Class)` ném lỗi nêu rõ cần thêm giá trị mẫu.
+- Thêm vai trò mới: bổ sung hằng quyền của vai trò đó và vòng lặp kiểm; khi đó hai quyền chung của Thủ quỹ và Quản trị mới phân biệt được (giới hạn nêu ở `Ma_Tran_Vai_Tro_S3.md` mục 8.4).
+- Phần giao diện đọc `Frontend/.../MainFrame.java` bằng biểu thức chính quy; nếu thư mục Frontend không có (chạy riêng Backend) thì test được bỏ qua bằng `Assumptions` thay vì đỏ.
+
+### 9.3 Điểm nối cho các khối sau (T39 đến T45)
+
+| Cần làm | Ở đâu | Test đã chờ sẵn |
+|---|---|---|
+| **[ĐÃ LÀM ở khối 9, mục 10]** Sửa L-01 (S3-T39): kiểm ngày sinh với biến động và tạm trú / tạm vắng đã ghi | `ResidentService.update` (vùng `[S1-T34]`, đã có `[S3-T27]` bên trong): đọc `MovementDao.findByResident` và `TemporaryPeriodDao.findByResident` trong cùng giao dịch, thêm lỗi trường `dateOfBirth` | `RegressionSprint1Test.l01_...`: gỡ dòng `@Disabled` |
+| Thống nhất ô tìm cũ với ô tìm mới (quan sát O-05, S3-T41), CHỈ nếu PO đồng ý | `HouseholdDao.search` (hộ), `ResidentService.listAll(keyword)`: dùng `SearchText.fold` và `SearchText.compact` như `HouseholdSearchService` và `ResidentSearchService` | chưa có test; viết kèm khi làm (so kết quả `households.search("a101")` với `householdSearch.search("a101")`) |
+| Thêm hàm service mới ở T39 đến T41 | Thêm mục vào bảng `REQUIRED` của `PermissionAuditTest` và một dòng vào `Ma_Tran_Vai_Tro_S3.md` mục 8.1 | `PermissionAuditTest.every_public_service_function_is_in_the_permission_table` sẽ đỏ nếu quên |
+| Thêm menu hoặc nút gắn quyền ở giao diện | Cập nhật `SCREEN_LOADS` hoặc danh sách `expected` ở `ui_button_permissions_are_the_audited_ones` | `PermissionAuditTest` (hai test giao diện) |
+| Khi sửa chữ ở T39 đến T41 | Đối chiếu `Ra_Soat_Chu_Va_Thong_Bao_S3.md` (R-13 đến R-20 còn để lại) | `RegressionSprint3Test.us40_...` kiểm chữ không lộ mã kỹ thuật |
+<!-- <<< [S3-T38] kết thúc -->
 
 
 
