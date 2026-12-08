@@ -530,6 +530,22 @@ Ba sửa của T38 và nhiều sửa của T33 nằm trong vùng của một tas
 | Khi sửa chữ ở T39 đến T41 | Đối chiếu `Ra_Soat_Chu_Va_Thong_Bao_S3.md` (R-13 đến R-20 còn để lại) | `RegressionSprint3Test.us40_...` kiểm chữ không lộ mã kỹ thuật |
 <!-- <<< [S3-T38] kết thúc -->
 
+<!-- >>> [S3-T39] bắt đầu: ghi chú mã khối 9, phần S3-T39 (sửa L-01) -->
+## 10. Khối 9 – Sửa sau review Opus 5.5 (S3-T39 đến S3-T41)
+
+Khối 9 sửa các lỗi THẬT do review của Opus 5.5 và hồi quy khối 8 tìm ra. Tên mã: **L-01** (hồi quy khối 8), **F-01 đến F-06** (lỗi của review), **O-1 đến O-7** (quan sát của review; không đánh số lại O-01 đến O-05 của `Ket_Qua_Hoi_Quy_S3.md`, đó là dãy khác). **Cách sửa mã:** mã Sprint 2 được sửa bằng cách bọc phần thay thế trong vùng `[S3-T39]` / `[S3-T40]` / `[S3-T41]` MỚI (tách vùng S1/S2 cũ ra hai bên, không lồng vùng); mã S3 của task trước (T12, T24) sửa TẠI CHỖ trong vùng cũ kèm chú thích "Rà soát S3-T41"; mã và test hoàn toàn mới nằm trong vùng mới. Phần khai báo cấp tệp (package, import, khai báo lớp, dấu đóng) nằm ngoài vùng.
+
+### 10.1 S3-T39 – L-01 (ngày sinh nhân khẩu) và O-6
+
+| Mã | Việc | File |
+|---|---|---|
+| L-01 | `ResidentService.update` từ chối ngày sinh SAU ngày hiệu lực của một biến động hoặc SAU ngày bắt đầu của một đợt tạm trú / tạm vắng đã ghi: `ValidationException` ở trường `dateOfBirth`, thông báo nêu ngày và loại, dữ liệu cũ giữ nguyên. Hai DAO đọc trong cùng giao dịch (`MovementDao.findByResident`, `TemporaryPeriodDao.findByResident`). Ngày sinh được lấy trực tiếp từ form để vẫn kiểm được khi trường khác cũng sai (lỗi được gộp). Ngày BẰNG ngày hiệu lực hợp lệ; chỉ xét ngày bắt đầu của tạm trú / tạm vắng | `Backend/.../service/ResidentService.java` (hai trường `movements`, `periods` và khởi tạo ở hàm dựng; vùng `[S3-T39]` giữa `[S3-T27]` và `[S1-T34]` trong `update`; hàm riêng `rejectBirthDateAfterRecordedDates`) |
+| L-01 (test) | Bật lại test hồi quy (gỡ `@Disabled`, kiểm trường `dateOfBirth` chứa "01/10/2026"); thêm 4 test biên | `RegressionSprint1Test.java` (sửa tại chỗ), `ResidentBirthDateGuardTest.java` (mới) |
+| O-6 | Javadoc cũ ở `ResidentSearchService` và chữ ở `ResidentSearchPanel` nói số giấy tờ có thể hiện đầy đủ; thực tế cột LUÔN là bản che (do `ResidentViewBuilder`), chỉ `ResidentService.get` với `ID_VIEW_FULL` trả số đầy đủ. Đã sửa chữ cho đúng, không đổi hành vi | `ResidentSearchService.java`, `Frontend/.../ui/ResidentSearchPanel.java` |
+| O-05 (cũ) | **KHÔNG sửa** (hai ô tìm cũ so khớp khác ô tìm mới): chờ PO, theo chỉ đạo khối 9 | `Luu_Y_Cho_PO_S3.md` mục 9.6 |
+
+Không thêm hàm service công khai nào ở T39 (không phải sửa `PermissionAuditTest`, quyền của `update` giữ `RESIDENT_EDIT`).
+<!-- <<< [S3-T39] kết thúc -->
 
 
 

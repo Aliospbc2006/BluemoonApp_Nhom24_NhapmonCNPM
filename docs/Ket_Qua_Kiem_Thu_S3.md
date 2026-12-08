@@ -511,5 +511,16 @@ Kết quả từng test và lỗi thật tìm được (L-01, đã sửa ở kh�
 **Giới hạn:** Quản trị có mọi quyền nên hai quyền dùng chung với Thủ quỹ không phân biệt được bằng gọi thật; nhánh `PRICE_EDIT` của `FeeService.update` chưa gọi thật được; giao diện kiểm bằng đọc văn bản mã, không chạy Swing. Chi tiết ở `Ma_Tran_Vai_Tro_S3.md` mục 8.4.
 <!-- <<< [S3-T38] kết thúc -->
 
+<!-- >>> [S3-T39] bắt đầu: bản ghi kiểm thử khối 9 phần S3-T39 (sửa L-01) -->
+## Khối 9 – Sửa sau review Opus 5.5 (S3-T39 đến S3-T41)
+
+### S3-T39 – Sửa L-01 (ngày sinh nhân khẩu)
+
+| Mục | Kết quả |
+|---|---|
+| Sửa | `ResidentService.update` từ chối ngày sinh SAU ngày hiệu lực của biến động hoặc SAU ngày bắt đầu tạm trú / tạm vắng đã ghi (`ValidationException` ở trường `dateOfBirth`, nêu ngày) |
+| Test bật lại | `RegressionSprint1Test.l01_birth_date_edit_must_not_pass_existing_movements_and_periods`: **gỡ `@Disabled`**, nay xanh (16/16 xanh, 0 tắt) |
+| Test mới | `ResidentBirthDateGuardTest` **4 test**: biên với biến động (trước, đúng ngày, sau một ngày), biên với tạm trú / tạm vắng và nhiều bản ghi, gộp lỗi với trường khác và lỗi sai định dạng, người không bị ảnh hưởng và Thủ quỹ vẫn bị chặn quyền sửa |
+<!-- <<< [S3-T39] kết thúc -->
 
 

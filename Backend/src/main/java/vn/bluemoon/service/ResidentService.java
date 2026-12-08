@@ -1,5 +1,7 @@
 package vn.bluemoon.service;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -13,7 +15,9 @@ import vn.bluemoon.dao.ResidentDao;
 import vn.bluemoon.dao.TemporaryPeriodDao;
 import vn.bluemoon.db.Database;
 import vn.bluemoon.model.Household;
+import vn.bluemoon.model.Movement;
 import vn.bluemoon.model.Resident;
+import vn.bluemoon.model.TemporaryPeriod;
 
 /**
  * Nghiệp vụ nhân khẩu.
@@ -33,6 +37,10 @@ public final class ResidentService {
     private final Clock clock;
     // <<< [S1-T24][S1-T34][S1-T47] kết thúc
 
+    // >>> [S3-T39] bắt đầu: hai DAO đọc biến động và tạm trú / tạm vắng để chặn sửa ngày sinh sau các ngày đã ghi (L-01)
+    private final MovementDao movements;
+    private final TemporaryPeriodDao periods;
+    // <<< [S3-T39] kết thúc
 
     // >>> [S1-T24][S1-T34][S1-T47] bắt đầu: hàm khởi tạo
     public ResidentService(Database db, ResidentDao residents, HouseholdDao households, MovementDao movements,
@@ -44,6 +52,10 @@ public final class ResidentService {
         this.context = context;
         this.clock = clock;
         // <<< [S1-T24][S1-T34][S1-T47] kết thúc
+        // >>> [S3-T39] bắt đầu: giữ hai DAO cho kiểm tra ngày sinh khi sửa (L-01)
+        this.movements = movements;
+        this.periods = periods;
+        // <<< [S3-T39] kết thúc
         // >>> [S1-T24][S1-T34][S1-T47] bắt đầu: hết hàm khởi tạo
     }
     // <<< [S1-T24][S1-T34][S1-T47] kết thúc
@@ -77,6 +89,9 @@ public final class ResidentService {
             // >>> [S3-T27] bắt đầu: form mang đúng bản che của số đang lưu (người không có ID_VIEW_FULL chỉ thấy bản che) thì giữ nguyên số đang lưu, không báo sai định dạng
             Resident updated = ResidentValidator.validate(residentId, existing.householdId(), keepStoredIdNumber(existing, form), today, errors);
             // <<< [S3-T27] kết thúc
+            // >>> [S3-T39] bắt đầu: ngày sinh mới không được sau ngày hiệu lực của biến động hoặc ngày bắt đầu tạm trú / tạm vắng đã ghi (L-01), đọc trong cùng giao dịch
+            rejectBirthDateAfterRecordedDates(c, residentId, InputParsers.parseDate(form.dateOfBirthText()).orElse(null), errors);
+            // <<< [S3-T39] kết thúc
             // >>> [S1-T34] bắt đầu: hết phần kiểm tra và lưu khi sửa nhân khẩu
             errors.throwIfAny();
             residents.update(c, updated);
@@ -95,6 +110,31 @@ public final class ResidentService {
     }
     // <<< [S3-T27] kết thúc
 
+    // >>> [S3-T39] bắt đầu: hàm phụ của update: chặn ngày sinh sau ngày đã ghi của biến động / tạm trú / tạm vắng (L-01)
+    /**
+     * Ngày sinh mới (đọc từ form, null nếu thiếu hoặc sai định dạng) không được SAU ngày hiệu lực của một biến động hoặc SAU ngày bắt đầu của một đợt tạm trú / tạm vắng
+     * đã ghi, vì các ngày đó vốn bị chặn trước ngày sinh khi ghi. Lỗi gắn vào trường {@code dateOfBirth} và nêu ngày cản; dữ liệu cũ giữ nguyên (lỗi thì không lưu).
+     */
+    private void rejectBirthDateAfterRecordedDates(Connection c, long residentId, LocalDate birth, Errors errors) throws SQLException {
+        if (birth == null) {
+            return;  // thiếu hoặc sai định dạng: lỗi đó đã được ResidentValidator báo
+        }
+        for (Movement m : movements.findByResident(c, residentId)) {
+            if (birth.isAfter(m.effectiveDate())) {
+                errors.add("dateOfBirth", "Ngày sinh không được sau ngày hiệu lực " + InputParsers.format(m.effectiveDate())
+                        + " của biến động \"" + m.type() + "\" đã ghi.");
+                return;
+            }
+        }
+        for (TemporaryPeriod p : periods.findByResident(c, residentId)) {
+            if (birth.isAfter(p.startDate())) {
+                errors.add("dateOfBirth", "Ngày sinh không được sau ngày bắt đầu " + InputParsers.format(p.startDate())
+                        + " của đợt " + p.type().toString().toLowerCase(Locale.ROOT) + " đã ghi.");
+                return;
+            }
+        }
+    }
+    // <<< [S3-T39] kết thúc
 
     // >>> [S3-T27] bắt đầu: hồ sơ một nhân khẩu: số giấy tờ ĐẦY ĐỦ chỉ cho vai trò có ID_VIEW_FULL, vai trò khác nhận bản che (AC-US35-02, AC-US35-03)
     /**
