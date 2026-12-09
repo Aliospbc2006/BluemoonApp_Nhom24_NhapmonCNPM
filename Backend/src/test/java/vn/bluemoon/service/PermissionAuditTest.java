@@ -127,6 +127,9 @@ class PermissionAuditTest {
         need("backups.preview(Path)", Permission.BACKUP_RESTORE);
         need("backups.restore(Path,boolean)", Permission.BACKUP_RESTORE);
         // <<< [S3-T38] kết thúc
+        // >>> [S3-T41] bắt đầu: hàm mới của khối 9 (xem trước kèm danh sách tài khoản trong tệp sao lưu)
+        need("backups.previewDetails(Path)", Permission.BACKUP_RESTORE);
+        // <<< [S3-T41] kết thúc
         // >>> [S3-T38] bắt đầu: hết bảng quyền theo hàm service
     }
 

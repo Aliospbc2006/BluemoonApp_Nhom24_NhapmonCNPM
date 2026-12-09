@@ -4,13 +4,17 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.WindowConstants;
 
 import vn.bluemoon.app.AppContext;
@@ -113,8 +117,10 @@ final class MainFrame extends JFrame {
         JLabel status = new JLabel("  Xin chào, " + session.fullName() + " (" + session.role().label() + ")");
         getContentPane().add(content, BorderLayout.CENTER);
         getContentPane().add(status, BorderLayout.SOUTH);
-
         // <<< [S1-T04] kết thúc
+        // >>> [S3-T41] bắt đầu: cảnh báo sao lưu tự động cho Quản trị (Rà soát F-01): thanh trạng thái đổi màu và một hộp thoại khi mở cửa sổ chính
+        watchBackupWarning(session, status);
+        // <<< [S3-T41] kết thúc
         // >>> [S1-T04] bắt đầu: kích thước cửa sổ và màn hình đầu tiên khi mở
         setSize(960, 600);
         setLocationRelativeTo(null);
@@ -126,6 +132,38 @@ final class MainFrame extends JFrame {
     }
     // <<< [S1-T04] kết thúc
 
+    // >>> [S3-T41] bắt đầu: cảnh báo sao lưu tự động chỉ hiện với người có quyền sao lưu / khôi phục (Quản trị)
+    /** Chu kỳ kiểm tra lại cảnh báo trong lúc cửa sổ chính còn mở. */
+    private static final int WARNING_REFRESH_MILLIS = 5 * 60 * 1000;
+
+    /**
+     * Người có {@code BACKUP_RESTORE}: nếu sao lưu tự động lỗi hoặc đã hơn một ngày chưa có bản mới ({@code BackupScheduler.warning}), thanh trạng thái hiện chữ đỏ ngắn (chữ đầy đủ
+     * ở gợi ý khi rê chuột) và MỘT hộp thoại cảnh báo khi cửa sổ vừa mở; kiểm tra lại mỗi 5 phút. Không hiện chi tiết kỹ thuật (chi tiết nằm ở nhật ký). Người khác không thấy gì.
+     */
+    private void watchBackupWarning(Session session, JLabel status) {
+        if (!session.can(Permission.BACKUP_RESTORE)) {
+            return;
+        }
+        String greeting = status.getText();
+        Runnable refresh = () -> {
+            Optional<String> warning = context.backupScheduler.warning();
+            status.setText(warning.isPresent() ? "<html>" + Ui.html(greeting.strip()) + " &nbsp;&nbsp;<font color='#b00020'><b>Cảnh báo: sao lưu tự động chưa ổn (rê chuột vào đây để xem)</b></font></html>" : greeting);
+            status.setToolTipText(warning.map(w -> "<html><body style='width:380px'>" + Ui.html(w) + "</body></html>").orElse(null));
+        };
+        refresh.run();
+        Timer timer = new Timer(WARNING_REFRESH_MILLIS, null);
+        timer.addActionListener(e -> {
+            if (isDisplayable()) {
+                refresh.run();
+            } else {
+                timer.stop();  // cửa sổ đã đóng (đăng xuất): không giữ bộ đếm thừa
+            }
+        });
+        timer.start();
+        context.backupScheduler.warning().ifPresent(message -> SwingUtilities.invokeLater(
+                () -> JOptionPane.showMessageDialog(this, message, "Cảnh báo sao lưu", JOptionPane.WARNING_MESSAGE)));
+    }
+    // <<< [S3-T41] kết thúc
 
     // >>> [S1-T15] bắt đầu: menu Hệ thống: Đổi mật khẩu
     private JMenu systemMenu(Session session, Runnable onLogout) {

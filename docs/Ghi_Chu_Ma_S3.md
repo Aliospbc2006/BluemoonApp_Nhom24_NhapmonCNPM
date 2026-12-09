@@ -553,5 +553,33 @@ Không thêm hàm service công khai nào ở T39 (không phải sửa `Permissi
 Review không tìm ra lỗi ở nhóm này, hồi quy khối 8 cũng không (năm đường tính nợ nhất quán). Vì vậy **khối 9 không sửa mã nào của S3-T40**; chỉ thêm test bảo vệ `Backend/src/test/.../service/FeeLedgerGuardTest.java` (3 test: năm đường nợ nhất quán sau chuỗi thao tác và sau sao lưu rồi khôi phục, làm tròn tiền ở biên 0,5 đồng và phần dư 1 đồng, khoản tự nguyện không bao giờ là nợ). Ghi rõ để người đọc không đi tìm một thay đổi mã không tồn tại.
 <!-- <<< [S3-T40] kết thúc -->
 
+<!-- >>> [S3-T41] bắt đầu: ghi chú mã khối 9, phần S3-T41 (sao lưu, khôi phục, thống kê) -->
+### 10.3 S3-T41 – Sao lưu, khôi phục, thống kê
+
+| Mã | Vấn đề của review | Cách sửa | File |
+|---|---|---|---|
+| F-01 | `BackupScheduler.tick()` chỉ bắt `RuntimeException`; một `Error` làm luồng định kỳ chết im lặng, Quản trị không biết bản sao lưu đã ngừng | `tick()` (nay cấp gói để test gọi) bắt `Throwable`, ghi `lastError` (tên lớp nếu không có thông điệp), đặt cờ `checkedOnce` ở `finally`. Thêm `warningAt(LocalDateTime)` / `warning()` trả cảnh báo TIẾNG VIỆT, không lộ chi tiết kỹ thuật, khi lịch là hằng ngày và (đang có `lastError`, hoặc đã kiểm tra ít nhất một lượt mà bản sao lưu mới nhất cũ hơn một ngày hoặc không có). Giao diện (`MainFrame.watchBackupWarning`) chỉ cho người có quyền sao lưu / khôi phục: chữ đỏ ở thanh trạng thái kèm chú giải, làm mới mỗi 5 phút, và một hộp thoại cảnh báo MỘT lần mỗi phiên làm việc | `BackupScheduler.java` (sửa tại chỗ vùng T24, thêm vùng `[S3-T41]`), `Frontend/.../ui/MainFrame.java` |
+| F-02 | Tệp sao lưu (chứa số giấy tờ đầy đủ, mã băm mật khẩu) trên Windows không có quyền chủ sở hữu riêng | Tệp tạm tạo trong thư mục đích rồi đổi tên, chỉ chủ sở hữu: POSIX `rw-------`, nếu không thì ACL Windows còn đúng một mục của chủ sở hữu (đã thử thật bằng `icacls`). Thư mục chỉ bị thu quyền khi ứng dụng TỰ tạo (không đổi quyền thư mục có sẵn của người dùng). Không đặt được quyền thì ghi cảnh báo vào nhật ký chứ không làm hỏng sao lưu | `BackupService.java` (`prepareDirectory`, `createPrivateTempFile`, `restrictToOwner`) |
+| F-03 | Javadoc và thông báo hứa "chống sửa" trong khi mã băm SHA-256 không có khóa bí mật | Javadoc `BackupFormat` và thông báo nói đúng: chỉ phát hiện hỏng, cắt cụt, ghi dở do vô ý, KHÔNG chống người cố ý sửa rồi ký lại. Xem trước liệt kê tài khoản trong tệp (tên đăng nhập, vai trò, trạng thái; không hiện mã băm mật khẩu) để Quản trị thấy trước khi khôi phục; hộp thoại thêm cảnh báo chỉ khôi phục tệp tin cậy. **Chưa làm HMAC** (cần khóa bí mật và đổi định dạng): chờ PO | `BackupFormat.java`, `BackupPreview.java` (mới), `BackupService.previewDetails` (hàm công khai mới), `BackupActions.java` |
+| F-04 | Tệp ký lại có thể khôi phục thành CSDL không còn Quản trị nào hoạt động, khóa hết mọi người | `load()` yêu cầu tệp có ít nhất một tài khoản ADMIN không bị vô hiệu hóa (đọc bảng `account_status`); không thì từ chối ở xem trước và khôi phục, dữ liệu cũ giữ nguyên | `BackupService.java` (`disabledAccountIds`) |
+| F-05 | Hai lượt `writeBackup` đồng thời cùng giây có thể ghi đè nhau | Khóa tĩnh `WRITE_LOCK`; tệp tạm `Files.createTempFile` trong thư mục đích; `Files.move` KHÔNG ghi đè, nếu trùng tên thì thử hậu tố `_2`, `_3`, ...; không để lại tệp tạm | `BackupService.java` (`moveIntoPlace`) |
+| F-06 | `--demo-large` chạy lần hai (dữ liệu đã có) làm ứng dụng chết với lỗi | `App` bắt `IllegalStateException` của bước nạp (`loadLargeDemoOrExplain`), hiện hộp thoại THÔNG TIN "... Ứng dụng vẫn tiếp tục với dữ liệu hiện có." rồi mở màn đăng nhập | `Frontend/.../ui/App.java` (vùng `[S3-T29]` sửa tại chỗ) |
+| O-3 | Khôi phục đọc lại tệp, có thể khác tệp Quản trị đã xem trước | `BackupService` nhớ đường dẫn tuyệt đối và mã băm của tệp đã xem trước; khôi phục từ chối tệp đã đổi nội dung kể từ lúc xem trước ("hãy xem trước lại"); tệp chưa xem trước không bị chặn; xóa dấu sau khi khôi phục thành công | `BackupService.java` (`lastPreview`, `requireSameAsPreview`), `BackupFormat.Parsed.hash` |
+| O-7 | Màn Thống kê gọi `byFee`, `byMonth`, `total` ba lần, giữa các lần có thể có thanh toán nên bảng và dòng tổng lệch | `FeeStatisticsService.monthsOf(List)` và `totalOf(List)` (hàm TĨNH thuần, không kiểm quyền, nên không vào bảng quyền) tính từ MỘT danh sách `byFee()`; `total()` và `byMonth()` giữ nguyên chữ ký và gọi các hàm đó; `FeeStatisticsPanel.reload` gọi `byFee()` một lần | `FeeStatisticsService.java` (sửa tại chỗ vùng T12), `Frontend/.../ui/FeeStatisticsPanel.java` |
+| O-5 | `HouseholdSearchService.rows()` đòi `FEE_VIEW`, nên vai trò thiếu `FEE_VIEW` không dùng được cả màn tìm hộ | **Không sửa**: đổi quyền của màn tìm hộ là quyết định phân quyền (ảnh hưởng ma trận), không nhỏ; với hai vai trò hiện có không ai gặp. Ghi ở `Luu_Y_Cho_PO_S3.md` mục 10 | không có |
+| O-1, O-2, O-4 | O-1 khôi phục tệp quá 256 MB bị từ chối; O-2 khi khôi phục chỉ so TÊN cột, không so kiểu; O-4 phiên đăng nhập trên máy khác vẫn còn sau khôi phục | **Không sửa** (giới hạn đã biết, theo chỉ đạo). Ghi ở `Luu_Y_Cho_PO_S3.md` mục 10 và `Ket_Qua_Kiem_Thu_S3.md` | không có |
+
+**Hàm service công khai mới (đã vào `PermissionAuditTest.REQUIRED` và `Ma_Tran_Vai_Tro_S3.md` mục 8.1):** `BackupService.previewDetails(Path)` đòi `BACKUP_RESTORE`. `FeeStatisticsService.monthsOf` / `totalOf` là hàm tĩnh nên bộ phản chiếu của test không xét (bảng 8.1 ghi chú riêng). `BackupScheduler.warningAt` / `warning` không nằm trong `AppContext` nên không phải hàm service có phiên.
+
+**Vùng tệp test (đều `[S3-T41]` trừ ghi chú):** `BackupHardeningTest` (6 test), `BackupSchedulerGuardTest` (4), `FeeStatisticsSnapshotTest` (2); `PermissionAuditTest` thêm một dòng trong vùng `[S3-T41]` (tách vùng `[S3-T38]` làm hai).
+
+### 10.4 Điểm nối cho khối tài liệu T42 đến T45
+
+| Khối tài liệu | Điểm nối trong mã / tài liệu của khối 9 |
+|---|---|
+| T42, T43 (hướng dẫn sử dụng, ảnh chụp, nếu có) | Hộp thoại xem trước khôi phục nay liệt kê tài khoản và cảnh báo tin cậy (`BackupActions`); thanh trạng thái có cảnh báo sao lưu tự động đỏ cho Quản trị (`MainFrame.watchBackupWarning`); `--demo-large` chạy lần hai hiện hộp thoại thông tin (`App`). Các màn này chưa được chụp ảnh hay chạy bằng mắt |
+| T44 (hướng dẫn vận hành) | Cảnh báo "bản sao lưu cũ hơn một ngày" chỉ có khi lịch là HẰNG NGÀY; tệp sao lưu chỉ chủ sở hữu đọc được; không tự xóa bản cũ |
+| T45 (tổng kết, kiểm thử) | Số liệu cuối ở `Ket_Qua_Kiem_Thu_S3.md` mục khối 9; L-01 đã sửa nên 0 bỏ qua; danh sách chưa làm ở `Luu_Y_Cho_PO_S3.md` mục 10 |
+<!-- <<< [S3-T41] kết thúc -->
 
 

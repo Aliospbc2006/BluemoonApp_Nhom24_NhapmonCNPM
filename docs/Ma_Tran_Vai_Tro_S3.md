@@ -210,3 +210,13 @@ Ba sửa này nằm TRONG vùng của task S3 cũ (sửa tại chỗ, kèm chú 
 - Một vai trò không có `HOUSEHOLD_VIEW` mở màn hình đầu tiên là "stats" (`show("stats")` trong `MainFrame`); nếu vai trò đó cũng không có quyền thống kê thì lời gọi không làm gì (không lỗi). Chưa xảy ra với hai vai trò hiện có.
 <!-- <<< [S3-T38] kết thúc -->
 
+<!-- >>> [S3-T41] bắt đầu: ma trận quyền, bổ sung khối 9 (hàm mới và hàm tĩnh không kiểm quyền) -->
+### 8.5 Bổ sung của khối 9 (S3-T41)
+
+| Hàm | Quyền | Ghi chú |
+|---|---|---|
+| `BackupService.previewDetails(Path)` (công khai, MỚI) | `BACKUP_RESTORE`: Quản trị được, Thủ quỹ bị `AccessDeniedException`, chưa đăng nhập bị `AuthenticationRequiredException` | Một dòng trong bảng 8.1 (dòng "Xem trước chi tiết") và một mục trong `PermissionAuditTest.REQUIRED`; trả `BackupPreview` gồm tóm tắt và danh sách tài khoản trong tệp (tên đăng nhập, vai trò, trạng thái; KHÔNG có mã băm mật khẩu) |
+| `FeeStatisticsService.monthsOf(List)`, `totalOf(List)` (công khai, TĨNH) | không kiểm quyền | Hàm thuần tính từ danh sách `byFee()` mà người gọi đã lấy qua hàm có kiểm quyền; không đọc dữ liệu, không phải hàm của phiên nên bộ phản chiếu của `PermissionAuditTest` (chỉ xét hàm KHÔNG tĩnh) không xét |
+| `BackupScheduler.warningAt`, `warning` | không có phiên | `BackupScheduler` không nằm trong `AppContext`, không phải hàm service; chỉ trả chữ cảnh báo chung, không lộ dữ liệu. Giao diện chỉ hiện cảnh báo cho người có `BACKUP_RESTORE` (`MainFrame.watchBackupWarning`) |
+| `ResidentService.update` | `RESIDENT_EDIT` (không đổi) | Khối 9 thêm kiểm ngày sinh (L-01) nhưng không đổi quyền |
+<!-- <<< [S3-T41] kết thúc -->

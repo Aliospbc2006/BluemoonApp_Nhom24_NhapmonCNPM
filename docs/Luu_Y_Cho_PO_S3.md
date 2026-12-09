@@ -275,3 +275,32 @@ AC-US40-02 viết "đơn vị VND"; toàn ứng dụng viết "7.000 đ" từ Sp
 **Cập nhật khối 9: ĐÃ LÀM theo đề xuất trên** (S3-T39). Ngày sinh bằng đúng ngày hiệu lực vẫn cho; thông báo nêu ngày và loại bản ghi đang cản. PO vẫn có thể đổi sang phương án khác; hiện bị chặn thì người dùng không có đường sửa biến động sai (không có chức năng sửa biến động), chỉ có thể giữ nguyên ngày sinh.
 <!-- <<< [S3-T37] kết thúc -->
 
+<!-- >>> [S3-T41] bắt đầu: điểm cần PO biết sau khối 9 (sao lưu, khôi phục, thống kê, giới hạn đã biết) -->
+## Khối 9 – Sau review Opus 5.5 (điểm chờ PO và giới hạn đã biết)
+
+### 10.1 Mã băm của tệp sao lưu KHÔNG chống người cố ý sửa — chờ PO quyết định HMAC (F-03)
+Tệp `.bmbak` có dòng mã băm SHA-256 ở cuối, nhưng không có khóa bí mật, nên ai sửa tệp có thể tính lại mã băm. Khối 9 sửa lời hứa sai: tài liệu và thông báo nay nói mã băm chỉ phát hiện tệp bị cắt cụt, ghi dở hoặc hỏng do vô ý. **Chưa làm HMAC** vì cần khóa bí mật (ai giữ, cất ở đâu, mất khóa thì sao) và đổi định dạng tệp. Giảm thiểu đã làm: xem trước liệt kê tài khoản trong tệp (F-03), khôi phục đòi ít nhất một Quản trị đang hoạt động (F-04), và khôi phục từ chối tệp đã đổi sau khi xem trước (O-3). Hộp thoại nhắc "chỉ khôi phục tệp do chính bạn sao lưu hoặc từ nguồn tin cậy".
+
+### 10.2 Cảnh báo sao lưu tự động (F-01) — ngưỡng và phạm vi chờ PO
+- Cảnh báo (chữ đỏ ở thanh trạng thái, hộp thoại một lần mỗi phiên) chỉ hiện cho người có quyền sao lưu / khôi phục (Quản trị) và chỉ khi lịch là `daily`.
+- **Ngưỡng "quá cũ" là MỘT ngày** (hằng số `STALE_AFTER`), giả định của khối 9, chưa chốt. Chưa kiểm tra lần nào (vừa mở ứng dụng) thì chưa cảnh báo để tránh báo oan.
+- Chưa có nhật ký ra tệp: lỗi chi tiết chỉ nằm ở `lastError` trong bộ nhớ và nhật ký chuẩn của JVM; thông báo cho người dùng cố ý không có chi tiết kỹ thuật. PO có muốn ghi tệp nhật ký không?
+- Mặc định vẫn là `daily` và **không tự xóa bản cũ** (thư mục sao lưu sẽ đầy dần). PO quyết định giữ bao nhiêu bản.
+
+### 10.3 Giới hạn đã biết của sao lưu, khôi phục (O-1, O-2, O-4) — không sửa ở khối 9
+| Mã | Giới hạn | Gợi ý nếu PO muốn xử lý |
+|---|---|---|
+| O-1 | Tệp sao lưu lớn hơn 256 MB bị từ chối khi khôi phục (chống đọc tệp quá lớn vào bộ nhớ) | Tăng ngưỡng hoặc đọc dạng luồng; với 500 hộ tệp chỉ vài MB nên chưa chạm |
+| O-2 | Khi khôi phục chỉ so TÊN cột của từng bảng, không so kiểu dữ liệu | So cả kiểu; chỉ cần khi cấu trúc bảng đổi giữa các phiên bản |
+| O-4 | Sau khôi phục, phiên đăng nhập đang mở trên MÁY KHÁC vẫn còn (mỗi máy giữ phiên trong bộ nhớ). Máy vừa khôi phục thì đăng nhập lại | Cùng nhóm với mục 9.7 (thu hồi phiên cần kiểm CSDL mỗi lần gọi) |
+
+### 10.4 Chưa sửa: màn Tìm kiếm hộ đòi `FEE_VIEW` (O-5), ô tìm cũ (O-05)
+- **O-5:** `HouseholdSearchService` đòi thêm `FEE_VIEW` (cột tổng nợ) nên một vai trò có `HOUSEHOLD_VIEW` mà không có `FEE_VIEW` không dùng được cả màn tìm hộ. Sửa phải đổi phân quyền (có thể tạm ẩn cột nợ cho vai trò đó), không nhỏ nên khối 9 không làm. Với hai vai trò hiện có (Quản trị, Thủ quỹ đều có cả hai quyền) không ai gặp. PO quyết định nếu sau này thêm vai trò mới.
+- **O-05** (mục 9.6): hai ô tìm cũ so khớp khác ô tìm mới. Khối 9 KHÔNG sửa theo chỉ đạo; vẫn chờ PO.
+
+### 10.5 Điều khối 9 đã làm mà PO nên biết
+- Tệp sao lưu tạo ra chỉ chủ sở hữu đọc được (F-02, Windows bằng ACL), hai lượt sao lưu cùng giây không ghi đè nhau (hậu tố `_2`, `_3`; F-05).
+- Xem trước khôi phục nay liệt kê TÊN ĐĂNG NHẬP, VAI TRÒ, TRẠNG THÁI của tài khoản trong tệp, tối đa 15 tài khoản trên một hộp thoại (không hiện mã băm mật khẩu).
+- `--demo-large` chạy lần hai chỉ hiện thông báo rồi tiếp tục (F-06). Màn Thống kê lấy số liệu một lần nên bảng và dòng tổng luôn khớp (O-7).
+- Giao diện Swing của các thay đổi này (thanh trạng thái, hộp thoại) chưa được mở bằng mắt trong khối 9; phần logic có test.
+<!-- <<< [S3-T41] kết thúc -->
