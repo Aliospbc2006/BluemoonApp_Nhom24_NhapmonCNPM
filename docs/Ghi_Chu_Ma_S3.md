@@ -625,3 +625,14 @@ Khối 10 chỉ có **tài liệu**, không sửa mã Java, SQL hay cấu hình.
 - README mới nêu các story chưa xếp Sprint lấy từ `docs/FINAL_DELIVERABLES.md` ở repo gốc (US-04, 09, 13, 15, 18, 24, 30, 34, 36, 37) và tiêu đề từ `deliverables/05_Epic_UserStory.xlsx`; không đối chiếu lại với bảng tính trong lúc viết ngoài việc đọc tiêu đề.
 <!-- <<< [S3-T44] kết thúc -->
 
+<!-- >>> [S3-T45] bắt đầu: ghi chú dựng lịch sử commit sau khi chạy kiểm tra từng bước -->
+## 12. Ghi chú khi dựng thư mục bước (sprint3_steps)
+
+Khi dựng 44 thư mục bước và biên dịch thử từng bước, có ba chỗ phải chỉnh lại thẻ vùng để mỗi bước tự biên dịch được (mã chạy không đổi):
+
+- `BackupPreview.java` và hàm `BackupService.previewDetails` (sửa F-03 ở khối 9) mang thẻ `[S3-T23]` thay vì `[S3-T41]`, vì hộp thoại khôi phục của `BackupActions` (vùng T23) đã gọi chúng; phần sửa `BackupActions` nằm tại chỗ trong vùng T23 như các sửa rà soát khác.
+- `AppConfig.backupDir()` và `DEFAULT_BACKUP_DIR` tách thành vùng `[S3-T22]` riêng (trước đây nằm chung vùng `[S3-T24]`), vì hộp chọn thư mục sao lưu của T22 dùng chúng.
+- `PermissionTest.java`: vùng `[S1-T45][S1-T49]` được tách đôi để vùng `[S3-T12]` (Thủ quỹ có thêm quyền xem thống kê) nằm giữa hằng `TREASURER_ALLOWED`; `MainFrame.java`: vùng `[S3-T01]` đặt trước vùng `[S3-T10]` để các dòng cũ của Sprint 2 bị thay đúng chỗ.
+
+Kết quả kiểm tra: cả 45 trạng thái (nền Sprint 2 và 44 bước) biên dịch được bằng `javac` (mã chính và test), và sau bước cuối mọi file giống hệt `sprint3_code/` (267 file). Việc này chỉ kiểm biên dịch, không chạy test từng bước; test đầy đủ chạy ở trạng thái cuối (418 test, 0 lỗi, 0 bỏ qua).
+<!-- <<< [S3-T45] kết thúc -->
