@@ -535,3 +535,22 @@ Rà soát của Opus 5.5 và hồi quy khối 8 **không tìm thấy lỗi** ở
 | `voluntary_contribution_is_never_debt` | Khoản tự nguyện không bao giờ là nợ ở mọi đường tính, kể cả sau sửa, hủy, ngừng áp dụng và khôi phục |
 <!-- <<< [S3-T40] kết thúc -->
 
+<!-- >>> [S3-T41] bắt đầu: bản ghi kiểm thử khối 9 phần S3-T41 (sao lưu, thống kê) -->
+### S3-T41 – Sao lưu, khôi phục, thống kê (F-01 đến F-06, O-3, O-7)
+
+| Test | Số test | Bảo vệ |
+|---|:-:|---|
+| `BackupSchedulerGuardTest` | 4 | F-01: `tick()` bắt cả `Throwable` (kể cả `Error`, kể cả lỗi không có thông điệp), luồng định kỳ thật của `ScheduledExecutorService` vẫn sống sau lỗi, `warningAt` cảnh báo tiếng Việt không lộ chi tiết kỹ thuật (lỗi, bản mới nhất quá một ngày, chưa kiểm tra lần nào thì chưa báo) |
+| `BackupHardeningTest` | 6 | F-02 (chỉ chủ sở hữu đọc được tệp và thư mục mới), F-03 (xem trước liệt kê tài khoản, thông báo không hứa chống sửa), F-04 (tệp không còn Quản trị hoạt động bị từ chối), F-05 (hai lượt sao lưu đồng thời không ghi đè), O-3 (không khôi phục tệp khác với tệp đã xem trước) |
+| `FeeStatisticsSnapshotTest` | 2 | O-7: bảng theo tháng và dòng tổng tính từ cùng một lần chụp `byFee()` nên không lệch dù có thanh toán ghi giữa các lần gọi |
+| `PermissionAuditTest` (sửa) | 10 (không đổi số test) | thêm hàm `backups.previewDetails(Path)` vào bảng quyền, nay kiểm **70 hàm** |
+
+### Tổng kết khối 9
+
+| Mục | Kết quả |
+|---|---|
+| Tổng số test sau khối 9 | **418** (399 sau khối 8, cộng 19 test mới: 4 + 3 + 6 + 4 + 2), 0 lỗi, 0 thất bại, **0 bỏ qua** (không còn `@Disabled`), `BUILD SUCCESS` |
+| Lệnh | `./mvnw -o test` trong `sprint3_code` (Backend và Frontend); đếm đọc từ `Backend/target/surefire-reports` |
+| Môi trường | H2 chế độ MySQL; quyền tệp Windows (ACL) đã thử thật trên Windows 11 bằng `icacls`, nhánh POSIX chưa thử được (test chấp nhận cả hai nhánh) |
+| Giới hạn | Giao diện Swing (cảnh báo sao lưu ở thanh trạng thái, hộp thoại `--demo-large`, hộp thoại xem trước khôi phục) **không có test tự động và chưa chạy bằng mắt**; logic nằm ở `BackupScheduler.warningAt` và `BackupService.previewDetails` đã có test. Test hai luồng F-05 chạy trong một tiến trình, không thử hai tiến trình ứng dụng cùng ghi |
+<!-- <<< [S3-T41] kết thúc -->

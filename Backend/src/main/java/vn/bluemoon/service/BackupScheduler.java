@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.Optional;
@@ -152,4 +153,41 @@ public final class BackupScheduler {
     }
     // <<< [S3-T24] kết thúc
 
+    // >>> [S3-T41] bắt đầu: cảnh báo cho người quản trị khi sao lưu theo lịch lỗi hoặc đã quá một ngày chưa có bản mới (Rà soát F-01)
+    /** Quá ngần này kể từ bản sao lưu gần nhất (khi lịch bật và đã có ít nhất một lượt kiểm tra) thì cảnh báo. */
+    static final Duration STALE_AFTER = Duration.ofDays(1);
+
+    /**
+     * Cảnh báo tiếng Việt (không kèm chi tiết kỹ thuật; chi tiết ở nhật ký) khi: lượt sao lưu tự động gần nhất bị lỗi, hoặc lịch đang bật, đã kiểm tra ít nhất một lần mà
+     * bản sao lưu gần nhất cách {@code now} hơn {@link #STALE_AFTER} (hoặc chưa có bản nào). Lịch tắt: không cảnh báo vì người dùng chủ động sao lưu bằng tay.
+     */
+    public Optional<String> warningAt(LocalDateTime now) {
+        if (schedule == BackupSchedule.OFF) {
+            return Optional.empty();
+        }
+        if (lastError != null) {
+            return Optional.of("Sao lưu tự động gần đây không thành công. Hãy kiểm tra thư mục sao lưu \"" + directory
+                    + "\" (còn tồn tại, còn dung lượng, có quyền ghi) hoặc sao lưu bằng tay từ menu Hệ thống; chi tiết có trong nhật ký của ứng dụng.");
+        }
+        if (!checkedOnce) {
+            return Optional.empty();
+        }
+        Optional<LocalDateTime> latest = latestBackupTime(directory);
+        if (latest.isEmpty()) {
+            return Optional.of("Chưa có bản sao lưu tự động nào trong thư mục \"" + directory + "\". Hãy kiểm tra thư mục sao lưu hoặc sao lưu bằng tay từ menu Hệ thống.");
+        }
+        if (Duration.between(latest.get(), now).compareTo(STALE_AFTER) > 0) {
+            return Optional.of("Bản sao lưu tự động gần nhất là lúc " + latest.get().format(DISPLAY_TIME)
+                    + ", đã hơn một ngày. Hãy kiểm tra thư mục sao lưu hoặc sao lưu bằng tay từ menu Hệ thống.");
+        }
+        return Optional.empty();
+    }
+
+    private static final DateTimeFormatter DISPLAY_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+    /** {@link #warningAt} theo đồng hồ của ứng dụng. */
+    public Optional<String> warning() {
+        return warningAt(LocalDateTime.now(clock));
+    }
+    // <<< [S3-T41] kết thúc
 }
