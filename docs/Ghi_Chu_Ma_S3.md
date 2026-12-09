@@ -582,4 +582,46 @@ Review không tìm ra lỗi ở nhóm này, hồi quy khối 8 cũng không (nă
 | T45 (tổng kết, kiểm thử) | Số liệu cuối ở `Ket_Qua_Kiem_Thu_S3.md` mục khối 9; L-01 đã sửa nên 0 bỏ qua; danh sách chưa làm ở `Luu_Y_Cho_PO_S3.md` mục 10 |
 <!-- <<< [S3-T41] kết thúc -->
 
+<!-- >>> [S3-T44] bắt đầu: ghi chú mã khối 10, tài liệu T42 đến T45 -->
+## 11. Khối 10: tài liệu T42–T45
+
+Khối 10 chỉ có **tài liệu**, không sửa mã Java, SQL hay cấu hình. Mọi chữ trong tài liệu về màn hình, nút, thông báo và khóa cấu hình được đối chiếu trực tiếp với mã (`Frontend/.../ui/*.java`, `Backend/.../service/*.java`, `AppConfig`, `SchemaLoader`, `App`) lúc viết; **giao diện chưa từng được mở bằng mắt**, nên các tài liệu đều ghi rõ là bản nháp.
+
+### 11.1 Task → file
+
+| Task | File | Nội dung chính | Vùng |
+|---|---|---|---|
+| S3-T42 | `docs/Huong_Dan_Su_Dung.md` (mới) | Hướng dẫn cho Quản trị và Thủ quỹ theo từng màn hình: đăng nhập, hộ, nhân khẩu, che và xem số giấy tờ, khoản thu, sinh khoản phải thu, thanh toán và biên lai, tìm kiếm, hộ chưa đóng, thống kê, đóng góp tự nguyện, tìm nhân khẩu, sao lưu và khôi phục, quản lý tài khoản, lỗi thường gặp | cả file |
+| S3-T43 | `docs/Huong_Dan_Cai_Dat.md` (mới) | JDK 17+, MySQL 8, Maven Wrapper; tạo CSDL; thứ tự `Database/*.sql` kể cả `12_chi_muc.sql` và `92_du_lieu_lon.sql`; khóa trong `bluemoon.local.properties`; tài khoản Quản trị đầu tiên; cờ `--demo`, `--demo-large`; sao lưu, khôi phục, quyền tệp; xử lý sự cố | cả file |
+| S3-T44 | `README.md` (thay toàn bộ bản Sprint 1 cũ) | Tổng quan, chức năng theo vai trò, kiến trúc, build và chạy, tài liệu liên quan, hạn chế đã biết (10 story chưa xếp Sprint), điểm chờ PO, giấy phép (chưa có) | cả file |
+| S3-T45 | `docs/Ket_Qua_Kiem_Thu_Cuoi_S3.md` (mới) | Số liệu kiểm thử cuối chạy lại, giới hạn của kiểm thử, kết quả theo story, thời gian phản hồi, danh sách lỗi và việc còn mở kèm mức độ đề xuất | cả file |
+
+### 11.2 Chỗ mã và tài liệu cũ lệch nhau, thấy khi viết (không sửa mã)
+
+| Chỗ | Mã làm gì | Xử lý |
+|---|---|---|
+| README Sprint 1 cũ | Ghi "5 lần sai liên tiếp trong 15 phút", `--demo` chỉ 5 hộ và 10 nhân khẩu, script `01` đến `05`, "Mã nguồn Sprint 1" | Mã: khóa **15 phút sau** 5 lần sai liên tiếp; `--demo` nạp thêm `91_du_lieu_gia_s2.sql` (khoản thu, khoản phải thu, thanh toán); có `06` đến `12`, `90`, `91`, `92`. README mới đã sửa |
+| `--demo` và `--demo-large` | `--demo` khi đã có hộ: hộp thoại lỗi rồi **thoát** (`App.fatal`, `System.exit(1)`); `--demo-large` khi đã nạp: hộp thoại **thông tin** rồi chạy tiếp (F-06) | Hai cờ cư xử khác nhau; ghi ở `Huong_Dan_Cai_Dat.md` mục 9 và `Ket_Qua_Kiem_Thu_Cuoi_S3.md` (mục việc còn mở). Không sửa mã theo chỉ đạo |
+| Ô tìm của màn Hộ gia đình, Nhân khẩu | Chỉ không phân biệt hoa thường, **không bỏ dấu** (là quan sát O-05, chờ PO); màn Tìm kiếm và Tìm nhân khẩu bỏ dấu | `Huong_Dan_Su_Dung.md` mục 4, 5 dặn dùng màn Tìm kiếm khi cần tìm không dấu |
+| Nhãn "Tìm theo họ tên:" của màn Tìm nhân khẩu | Mã còn khớp **ngày sinh** (dd/MM/yyyy) và **số căn hộ** | `Huong_Dan_Su_Dung.md` mục 17 nói đúng theo mã |
+| Javadoc của `MainFrame` (lớp) | Vẫn gọi "Khoản thu, Tìm kiếm, Thống kê" là chỗ giữ chỗ, trong khi các màn đã có thật | Chỉ là chú thích cũ; không sửa (không sửa mã Java ở khối này) |
+| Dòng T45 của mục 10.4 phía trên viết "số liệu cuối ở `Ket_Qua_Kiem_Thu_S3.md`" | Số liệu cuối của cả Sprint 3 nay nằm ở file riêng `Ket_Qua_Kiem_Thu_Cuoi_S3.md` | Không sửa dòng cũ (thuộc vùng `[S3-T41]`); README mục 6 đã trỏ đúng |
+
+### 11.3 Khi mã đổi thì cập nhật tài liệu nào
+
+| Nếu đổi | Sửa tài liệu |
+|---|---|
+| Tên nút, cột, thông báo trên màn hình | `Huong_Dan_Su_Dung.md` (các câu trong ngoặc kép lấy nguyên văn từ mã) |
+| Khóa cấu hình trong `AppConfig`, giá trị mặc định, thứ tự hay tên file trong `Database/`, cờ dòng lệnh trong `App` | `Huong_Dan_Cai_Dat.md` mục 3, 4, 6 |
+| Ma trận quyền (`PermissionMatrix`) | `Huong_Dan_Su_Dung.md` mục 1, `README.md` mục 2, `Ma_Tran_Vai_Tro_S3.md` |
+| Thêm task, story được xếp vào Sprint | `README.md` mục 7, `Ket_Qua_Kiem_Thu_Cuoi_S3.md` |
+| Chạy lại kiểm thử | `Ket_Qua_Kiem_Thu_Cuoi_S3.md` mục 1 và 5 (số liệu) |
+
+### 11.4 Chưa làm, chưa kiểm chứng
+
+- Chưa có ảnh chụp màn hình trong tài liệu (giao diện chưa chạy bằng mắt).
+- Chưa có người thật làm theo `Huong_Dan_Cai_Dat.md` trên một máy sạch với MySQL 8; chưa chạy sao lưu, khôi phục trên MySQL thật.
+- Các tiêu chí cần con người đánh giá (như AC-US40-04: người dùng đọc hiểu thông báo) chưa kiểm.
+- README mới nêu các story chưa xếp Sprint lấy từ `docs/FINAL_DELIVERABLES.md` ở repo gốc (US-04, 09, 13, 15, 18, 24, 30, 34, 36, 37) và tiêu đề từ `deliverables/05_Epic_UserStory.xlsx`; không đối chiếu lại với bảng tính trong lúc viết ngoài việc đọc tiêu đề.
+<!-- <<< [S3-T44] kết thúc -->
 
