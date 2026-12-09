@@ -523,4 +523,15 @@ Kết quả từng test và lỗi thật tìm được (L-01, đã sửa ở kh�
 | Test mới | `ResidentBirthDateGuardTest` **4 test**: biên với biến động (trước, đúng ngày, sau một ngày), biên với tạm trú / tạm vắng và nhiều bản ghi, gộp lỗi với trường khác và lỗi sai định dạng, người không bị ảnh hưởng và Thủ quỹ vẫn bị chặn quyền sửa |
 <!-- <<< [S3-T39] kết thúc -->
 
+<!-- >>> [S3-T40] bắt đầu: bản ghi kiểm thử khối 9 phần S3-T40 (không có lỗi, thêm test bảo vệ) -->
+### S3-T40 – Khoản thu, thanh toán: KHÔNG có lỗi, chỉ thêm test bảo vệ
+
+Rà soát của Opus 5.5 và hồi quy khối 8 **không tìm thấy lỗi** ở nhóm khoản thu, thanh toán, nên khối 9 **không sửa mã** ở nhóm này (không có dòng mã nào của S3-T40 đổi). Chỉ thêm hàng rào chống hỏng về sau:
+
+| Test (`FeeLedgerGuardTest`, 3 test) | Bảo vệ |
+|---|---|
+| `debt_paths_agree_through_a_chain_of_operations_and_after_restore` | Năm đường tính nợ (tìm hộ, `totalOutstanding`, tổng quan của hộ, hộ chưa đóng, thống kê) cho cùng một con số sau chuỗi tạo, sinh, ghi, sửa, hủy, đổi giá, ngừng áp dụng, và vẫn khớp từng con số sau sao lưu rồi khôi phục vào cơ sở dữ liệu khác |
+| `rounding_boundary_and_one_dong_remainder` | Làm tròn một lần ở cuối, đúng 0,5 đồng thì lên, thiếu 1 đồng vẫn nợ 1 đồng, giữ nguyên sau khôi phục |
+| `voluntary_contribution_is_never_debt` | Khoản tự nguyện không bao giờ là nợ ở mọi đường tính, kể cả sau sửa, hủy, ngừng áp dụng và khôi phục |
+<!-- <<< [S3-T40] kết thúc -->
 

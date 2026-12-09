@@ -547,6 +547,11 @@ Khối 9 sửa các lỗi THẬT do review của Opus 5.5 và hồi quy khối 8
 Không thêm hàm service công khai nào ở T39 (không phải sửa `PermissionAuditTest`, quyền của `update` giữ `RESIDENT_EDIT`).
 <!-- <<< [S3-T39] kết thúc -->
 
+<!-- >>> [S3-T40] bắt đầu: ghi chú mã khối 9, phần S3-T40 (không có lỗi) -->
+### 10.2 S3-T40 – Khoản thu, thanh toán: KHÔNG có lỗi
+
+Review không tìm ra lỗi ở nhóm này, hồi quy khối 8 cũng không (năm đường tính nợ nhất quán). Vì vậy **khối 9 không sửa mã nào của S3-T40**; chỉ thêm test bảo vệ `Backend/src/test/.../service/FeeLedgerGuardTest.java` (3 test: năm đường nợ nhất quán sau chuỗi thao tác và sau sao lưu rồi khôi phục, làm tròn tiền ở biên 0,5 đồng và phần dư 1 đồng, khoản tự nguyện không bao giờ là nợ). Ghi rõ để người đọc không đi tìm một thay đổi mã không tồn tại.
+<!-- <<< [S3-T40] kết thúc -->
 
 
 
